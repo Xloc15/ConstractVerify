@@ -388,179 +388,42 @@ Frontend không tính toán hay kết luận gì. Type TypeScript sinh tự đ�
 
 ```
 constractverify/
-├── README.md                         # chạy 1 lệnh, sơ đồ luồng, disclaimer
-├── Makefile                          # make dev | test | eval | demo | lint | types
-├── .env.example                      # LLM_PROVIDER, LLM_API_KEY, DEMO_MODE, SESSION_TTL_MIN, GREY_ZONE_PP
-├── .gitignore
-│
-├── docs/
-│   ├── architecture.md               # = tài liệu này
-│   ├── extraction_schema.md          # giải thích ExtractionResult + enum (mục 2.1)
-│   ├── TrapCheck.md                  # danh mục bẫy T01–T14
-│   └── decisions/                    # ADR (bản ghi quyết định kiến trúc)
-│       ├── 0001-modular-monolith.md
-│       ├── 0002-legal-rate-vs-economic-rate.md
-│       ├── 0003-rag-metadata-filter-full-context.md
-│       ├── 0004-clause-analysis-runs-in-background.md
-│       └── 0005-explain-template-first.md
-│
-├── knowledge/                        # DỮ LIỆU tri thức (không phải code)
-│   ├── rules.yaml                    # ngưỡng + verified, source_chunk_id, verified_by/date
-│   ├── traps.json                    # T01–T14: applies_to, data_required, exclusions, legal_chunk_ids, template_id
-│   ├── legal_chunks.jsonl            # 1 dòng = 1 Điều/khoản + metadata
-│   ├── glossary.yaml                 # thuật ngữ pháp lý → giải thích dễ hiểu
-│   ├── templates/
-│   │   ├── findings.vi.yaml          # câu giải thích theo trap_code / rule_id
-│   │   └── verdicts.vi.yaml          # câu kết luận tổng
-│   └── SOURCES.md                    # nguồn chính thức, ngày tra, người duyệt
+├── README.md
+├── .env.example
+├── docs/                      # architecture.md, Rule.md, TrapCheck.md, decisions/ (ADR)
+├── knowledge/                 # rules.yaml, traps.json, legal_chunks.jsonl, templates/
 │
 ├── backend/
 │   ├── pyproject.toml
-│   ├── .importlinter                 # ép quy tắc phụ thuộc (mục 5)
 │   ├── app/
-│   │   ├── main.py                   # tạo app, nạp knowledge, mount routes + static frontend
+│   │   ├── main.py
 │   │   ├── config.py
-│   │   │
-│   │   ├── contracts/                # dữ liệu đi giữa các module
-│   │   │   ├── ingest.py             # PageSet, PageQuality
-│   │   │   ├── extraction.py         # ExtractionResult, FieldValue, MoneyItem, MissingItem, Clause, Evidence
-│   │   │   ├── classification.py     # Classification, ContractType, Scope
-│   │   │   ├── loan.py               # ConfirmedLoanInfo, ConfirmedValue, ScheduleItem
-│   │   │   ├── calc.py               # CashFlow, CalculationResult
-│   │   │   ├── finding.py            # Finding, FindingType, FindingSource
-│   │   │   └── report.py             # AggregatedResult, Verdict, ReportDraft, Report, Citation
-│   │   │
-│   │   ├── modules/                  # 9 module theo luồng; mỗi module có service.py là cửa vào duy nhất
+│   │   ├── contracts/         # dữ liệu đi giữa các module (ExtractionResult, ConfirmedLoanInfo, Finding...)
+│   │   ├── modules/           # 9 module theo luồng, mỗi module có service.py làm cửa vào
 │   │   │   ├── ingest/
-│   │   │   │   ├── service.py        # run(files) -> PageSet
-│   │   │   │   ├── pdf.py
-│   │   │   │   ├── image_ops.py      # xoay EXIF, nén
-│   │   │   │   └── quality.py        # Laplacian, lóa
 │   │   │   ├── extraction/
-│   │   │   │   ├── service.py        # run(pages, llm) -> ExtractionResult
-│   │   │   │   ├── prompts/extract.v1.md
-│   │   │   │   ├── postprocess.py    # chuẩn hóa tiền, so số với chữ
-│   │   │   │   ├── vn_money.py       # parse "10tr", "2.000đ/triệu/ngày", "mười triệu đồng"
-│   │   │   │   └── coverage.py       # quét số tiền chưa được giải thích → unaccounted_amounts
 │   │   │   ├── classify/
-│   │   │   │   ├── service.py        # run(extraction, user_choice) -> Classification
-│   │   │   │   └── decision_table.py
 │   │   │   ├── confirm/
-│   │   │   │   ├── service.py        # run(extraction, edits, prev_version) -> ConfirmedLoanInfo
-│   │   │   │   ├── validators.py     # kiểm tra chéo phía server
-│   │   │   │   ├── derive.py         # suy ra amount_received, mở rộng schedule_rule
-│   │   │   │   └── versioning.py     # version + hash
 │   │   │   ├── rule_engine/
-│   │   │   │   ├── service.py        # run(confirmed, classification, rules) -> (CalculationResult, Finding[])
-│   │   │   │   ├── cashflow.py
-│   │   │   │   ├── rates.py          # legal_rate, economic_rate, bisection Decimal
-│   │   │   │   └── checks/
-│   │   │   │       ├── rate_cap.py
-│   │   │   │       ├── late_penalty.py
-│   │   │   │       ├── required_fields.py
-│   │   │   │       ├── principal_mismatch.py
-│   │   │   │       └── unaccounted_money.py
 │   │   │   ├── clause_analysis/
-│   │   │   │   ├── service.py        # run(clauses, classification, llm, kb) -> Finding[]
-│   │   │   │   ├── retriever.py      # lọc metadata → danh sách chunk đưa vào context
-│   │   │   │   ├── prompts/classify_clauses.v1.md
-│   │   │   │   └── cache.py
 │   │   │   ├── aggregate/
-│   │   │   │   ├── service.py        # run(findings_a, findings_b, calc, ...) -> AggregatedResult
-│   │   │   │   ├── dedupe.py
-│   │   │   │   ├── conflict.py       # số của rule_engine thắng
-│   │   │   │   ├── finding_validator.py
-│   │   │   │   └── verdict.py
 │   │   │   ├── explain/
-│   │   │   │   ├── service.py        # run(aggregated, calc, kb, llm|None) -> ReportDraft
-│   │   │   │   ├── templating.py
-│   │   │   │   ├── citations.py      # chunk_id → nhãn + URL
-│   │   │   │   └── prompts/headline.v1.md
 │   │   │   └── output_guard/
-│   │   │       ├── service.py        # run(draft, calc, confirmed) -> Report
-│   │   │       ├── checks.py
-│   │   │       └── fallback.py       # thay đoạn lỗi bằng template
-│   │   │
-│   │   ├── platform/
-│   │   │   ├── llm/
-│   │   │   │   ├── client.py         # Protocol LLMClient
-│   │   │   │   ├── providers/<provider>.py
-│   │   │   │   ├── fake.py
-│   │   │   │   ├── replay.py
-│   │   │   │   └── json_output.py    # parse + validate + retry 1 lần
-│   │   │   ├── knowledge/
-│   │   │   │   ├── models.py         # Rule, Trap, LegalChunk, GlossaryTerm
-│   │   │   │   └── loader.py         # nạp + kiểm tra chéo
-│   │   │   ├── storage/
-│   │   │   │   ├── session_store.py
-│   │   │   │   └── temp_files.py
-│   │   │   └── observability/
-│   │   │       ├── logging.py
-│   │   │       ├── redaction.py
-│   │   │       └── timing.py
-│   │   │
-│   │   ├── pipeline/
-│   │   │   ├── state.py              # enum trạng thái phiên + chuyển trạng thái hợp lệ
-│   │   │   ├── orchestrator.py       # start_extraction(), confirm_and_analyze()
-│   │   │   └── background.py         # chạy nền clause_analysis, hủy khi out_of_scope
-│   │   │
-│   │   └── api/
-│   │       ├── deps.py
-│   │       ├── errors.py
-│   │       └── routes/
-│   │           ├── sessions.py       # POST /sessions, GET /sessions/{id}, DELETE
-│   │           ├── pages.py          # POST/PATCH /sessions/{id}/pages
-│   │           ├── extraction.py     # POST /sessions/{id}/extract
-│   │           ├── confirm.py        # POST /sessions/{id}/confirm
-│   │           └── report.py         # GET /sessions/{id}/report
-│   │
-│   └── tests/
-│       ├── modules/                  # gương theo app/modules/<module>/
-│       │   ├── extraction/test_vn_money.py, test_coverage.py, test_postprocess.py
-│       │   ├── classify/test_decision_table.py
-│       │   ├── confirm/test_validators.py, test_derive.py
-│       │   ├── rule_engine/test_rates.py (brentq làm oracle), test_rate_cap.py (ca 19/21/98/101%)
-│       │   ├── clause_analysis/test_retriever.py
-│       │   ├── aggregate/test_conflict.py, test_finding_validator.py, test_verdict.py
-│       │   └── output_guard/test_checks.py
-│       ├── platform/test_knowledge_integrity.py
-│       ├── fixtures/
-│       │   ├── extraction/*.json     # ExtractionResult viết tay, có đáp án
-│       │   └── llm/*.json            # response LLM giả lập
-│       ├── integration/test_pipeline_fake_llm.py
-│       └── e2e/test_api_flow.py
+│   │   ├── platform/          # llm/, knowledge/, storage/, observability/
+│   │   ├── pipeline/          # điều phối luồng, chạy nền
+│   │   └── api/               # routes HTTP
+│   └── tests/                 # modules/, fixtures/, integration/
 │
 ├── frontend/
 │   ├── package.json
-│   ├── vite.config.ts
 │   └── src/
-│       ├── main.tsx, App.tsx
-│       ├── api/
-│       │   ├── client.ts
-│       │   └── types.gen.ts          # sinh từ OpenAPI, không sửa tay
-│       ├── screens/
-│       │   ├── ScanScreen.tsx
-│       │   ├── ConfirmScreen.tsx
-│       │   └── ReportScreen.tsx
-│       ├── components/
-│       │   ├── scan/      CameraCapture, PageList, QualityBadge, LenderTypePicker
-│       │   ├── confirm/   ConfirmField, MoneyItemRow, MissingFieldNotice, SourceImageCrop
-│       │   └── report/    VerdictBanner, FindingCard, CalcBreakdown, CitationList, Glossary, Disclaimer
-│       ├── hooks/useSession.ts, usePolling.ts
-│       └── i18n/vi.ts
+│       ├── api/               # client + types sinh từ OpenAPI
+│       ├── screens/           # Scan, Confirm, Report
+│       └── components/
 │
-├── evaluation/
-│   ├── README.md                     # tập test chỉ chạy 1 lần
-│   ├── dataset/{dev,test}/<case_id>/{images/, expected.json}
-│   ├── run.py
-│   └── metrics.py                    # đúng từng trường, recall theo mã bẫy, báo oan, grounding
-│
-├── demo/cache/                       # response LLM đã lưu cho 3 hợp đồng demo
-│
+├── evaluation/                # dataset/{dev,test}, run.py
+├── demo/                      # cache kết quả LLM cho demo dự phòng
 └── scripts/
-    ├── gen_types.sh                  # OpenAPI → frontend/src/api/types.gen.ts
-    ├── check_knowledge.py
-    └── record_demo_cache.py
 ```
 
 ---
