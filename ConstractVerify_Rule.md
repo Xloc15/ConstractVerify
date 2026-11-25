@@ -1,5 +1,7 @@
 # ConstractVerify: Trợ lý AI quét và phân tích hợp đồng vay
 
+> **Cập nhật quy trình MVP ngày 25/11/2026:** Người dùng đã chốt [kế hoạch tối ưu Scan → 1 → 2 → 3 → 4](Ke_hoach_trien_khai_Scan_1_2_3_4.md) dựa trên [bản đánh giá](Danh_gia_toi_uu_quy_trinh.md). Các lựa chọn triển khai mới gồm xây luồng trọn sớm, ánh xạ mã bẫy sang căn cứ thay vector search, hai lượt LLM, ba màn hình và Decimal bisection. Tham chiếu kế hoạch cho phạm vi MVP chi tiết; các công thức/quy tắc pháp lý chưa xác minh vẫn phải kiểm chứng trước khi sử dụng. Nội dung yêu cầu gốc bên dưới được giữ để đối chiếu.
+
 > **Mô tả bài toán và yêu cầu (requirement)**. Bản dùng cho cuộc thi AI trong Fintech, chủ đề *"Imagine the Future Workspace (Human Centered. AI Powered)"*
 > Chủ đề dự thi: **Chống lừa đảo** (chính), **Trợ lý AI** (phụ)
 > Phiên bản: 25/11/2026, thời gian thực hiện MVP (sản phẩm tối thiểu): **1 tuần**
