@@ -165,7 +165,7 @@ Ghi chú khác về luồng:
 | Vision LLM / OCR | Đọc chữ (kể cả viết tay), bảng, bố cục | Tính toán, kết luận pháp lý |
 | LLM | Trích xuất trường thông tin, **gợi ý** bản chất khoản tiền, phân loại điều khoản, làm mượt lời giải thích | **Tự tính tiền**, **tự nhớ luật**, tự viết số hiệu điều luật, quyết định khoản nào tính vào lãi |
 | RAG | Cung cấp đoạn luật liên quan (đã lọc theo loại hợp đồng) làm căn cứ; LLM chỉ được chọn `chunk_id` trong danh sách được cấp | Bảo đảm kết luận đúng chỉ vì tìm được văn bản có nghĩa gần |
-| Rule engine (code) | Tính dòng tiền, lãi suất thực, so ngưỡng, kiểm tra nội dung bắt buộc, **quyết định khoản nào là chi phí vay** | Diễn giải các tình huống mơ hồ |
+| Rule engine (code) | Tính dòng tiền, lãi suất thực, so ngưỡng, kiểm tra dữ liệu cần cho sản phẩm, **quyết định khoản nào là chi phí vay** | Diễn giải các tình huống mơ hồ |
 | Code tính toán (`Decimal`) | Lãi suất, lịch trả, phí, mô phỏng kịch bản | Đoán dữ liệu bị thiếu |
 | Code kiểm chứng (aggregate, output_guard) | Kiểm mã bẫy, đoạn trích, từ phủ định, con số, trích dẫn | Tạo phát hiện mới hoặc đổi con số |
 
@@ -198,7 +198,7 @@ civil_loan:                      # Vay dân sự (BLDS 2015)
     - id: R-RATE-CAP
       max_annual_rate: 0.20      # Đ.468 k1: tối đa 20%/năm; phần vượt không có hiệu lực
       source_chunk_id: blds2015-d468-k1
-      verified: false            # chuyển true khi đã tra nguồn chính thức
+      verified: false            # chỉ người có chuyên môn pháp lý được duyệt true
       verified_by: null
       verified_date: null
     - id: R-CRIMINAL-MULT
@@ -217,9 +217,6 @@ civil_loan:                      # Vay dân sự (BLDS 2015)
       default_rate_if_unspecified: 0.10    # 50% mức trần; CHỈ áp dụng khi có tranh chấp và có thỏa thuận trả lãi nhưng không ghi rõ mức. KHÔNG dùng làm lãi mặc định để tính
       source_chunk_id: blds2015-d468-k2
       verified: false
-    - id: R-REQUIRED-FIELDS
-      required_fields: [lender, borrower, principal, interest_rate, term, repayment_method, signature_blocks]   # signature_blocks = CÓ Ô KÝ cho hai bên; người vay chưa ký là bình thường
-      verified: false
 
 credit_institution:              # Ngoài phạm vi MVP → dừng sớm ở bước classify
   apply_civil_cap: false
@@ -228,11 +225,19 @@ credit_institution:              # Ngoài phạm vi MVP → dừng sớm ở bư
 
 **Quy tắc dùng cờ `verified`:** rule engine **chỉ được phát ⚖️ (rủi ro pháp lý) từ quy tắc `verified: true`**. Quy tắc chưa xác minh chỉ được phát ⚠️ kèm câu hỏi cần làm rõ.
 
+**Cập nhật sau review của Hưng:** `R-REQUIRED-FIELDS` là quy tắc sản phẩm,
+cấu hình tại `knowledge/product_rules.yaml`; thiếu trường không tự chứng minh
+hợp đồng trái luật. AI chỉ được `approve_pending_human`; `verified_by` phải là
+người có chuyên môn pháp lý, kèm ngày và bằng chứng duyệt. Rule phải khai báo
+trigger, output enum và mức tối đa khi chưa verified. R09 và kết luận pháp lý
+về đòi nợ/quyền riêng tư defer. Quyết định mới này ưu tiên hơn các ví dụ/ngưỡng
+cũ bên dưới; xem `decisions/0002-legal-review-gates.md`.
+
 **Hai đại lượng lãi suất** (tính trong module `rule_engine`):
 
 | Đại lượng | Dùng để | Cách tính |
 |---|---|---|
-| `legal_rate` | **So ngưỡng** 20% và 100% | Đã chốt: lãi đơn/năm tính trên **dư nợ bình quân theo ngày**, bắt đầu từ tiền thực nhận. Mỗi khoản trả được phân bổ vào chi phí trước rồi mới vào gốc. Mọi chi phí vay (phí, khấu trừ, tiền giữ chỗ không hoàn lại…) đều coi là lãi. Chi tiết và ví dụ: `ConstractVerify_Data_Contracts.md` §8.4. **Vẫn phải đối chiếu với Nghị quyết 01/2021/NQ-HĐTP trước khi đặt `verified: true`** |
+| `legal_rate` | **So ngưỡng** 20% và 100% | Đã chọn thử nghiệm kỹ thuật, chưa xác minh pháp lý: lãi đơn/năm tính trên **dư nợ bình quân theo ngày**, bắt đầu từ tiền thực nhận. Mỗi khoản trả được phân bổ vào chi phí trước rồi mới vào gốc. Chi phí vay được tính theo mô hình kinh tế; khoản nào là lãi theo pháp luật cần duyệt riêng. Chi tiết và ví dụ: `ConstractVerify_Data_Contracts.md` §8.4. **Vẫn phải đối chiếu với Nghị quyết 01/2021/NQ-HĐTP trước khi đặt `verified: true`** |
 | `economic_rate` | **Giải thích** chi phí thực cho người dùng | IRR theo ngày thực (XIRR), báo cả danh nghĩa/năm và hiệu dụng/năm |
 
 Lý do tách: cùng một hợp đồng ví dụ, các quy ước tính khác nhau cho kết quả từ ~91% đến ~114%/năm, nằm ngang qua ngưỡng 100%. Kết luận không được phụ thuộc vào việc chọn công thức nào lúc code.
@@ -244,7 +249,7 @@ Ngưỡng phân loại (so trên `legal_rate`):
 | ≤ 18% | `within_cap` | ✅ Trong giới hạn |
 | 18% < r ≤ 20% | `near_cap_below` | ✅ kèm ghi chú "sát ngưỡng" |
 | 20% < r ≤ 22% | `near_cap_above` | ⚠️ kèm ghi chú cần tư vấn viên (**không bao giờ ✅** khi đã vượt trần) |
-| 22% < r < 90% | `above_cap` | ⚠️ Phần vượt không có hiệu lực, có thể bị xử phạt hành chính |
+| 22% < r < 90% | `above_cap` | ⚠️ Cảnh báo vượt ngưỡng; hậu quả pháp lý chỉ nêu khi đủ căn cứ đã duyệt |
 | 90% ≤ r < 110% | `near_criminal` | ⚠️ kèm ghi chú "sát ngưỡng 100%, cần tư vấn viên"; không ra ❌ chỉ vì lãi |
 | ≥ 110% | `criminal_level` | ❌ Dấu hiệu cho vay lãi nặng (cần thêm điều kiện về số tiền thu lợi bất chính để cấu thành tội) |
 | Không tính được | `unknown` | ❓ |
@@ -265,7 +270,7 @@ Chi tiết: `ConstractVerify_Data_Contracts.md` §8.3, §9.2.
 | Bộ luật Hình sự 2015 (sửa đổi 2017) | Điều 201 (tội cho vay lãi nặng trong giao dịch dân sự) |
 | Nghị quyết 01/2021/NQ-HĐTP | Hướng dẫn áp dụng Điều 201, cách tính thu lợi bất chính |
 | Nghị quyết 01/2019/NQ-HĐTP | Hướng dẫn áp dụng quy định về lãi, lãi suất, phạt vi phạm (dùng cho lãi chậm trả và phạt vi phạm) |
-| Nghị định 144/2021/NĐ-CP | Xử phạt hành chính hành vi cho vay vượt lãi suất |
+| Xử phạt hành chính (R09) | Defer trong MVP; chưa phát cảnh báo chế tài |
 | Luật Bảo vệ quyền lợi người tiêu dùng 2023 | Điều 23 (hình thức hợp đồng theo mẫu), Điều 25 (điều khoản không được phép) |
 
 **Chunking** (cách cắt đoạn): mỗi chunk tương ứng một **Điều/khoản**. Metadata (thông tin đi kèm) tối thiểu:

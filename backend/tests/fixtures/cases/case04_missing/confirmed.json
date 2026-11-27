@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0",
+  "version": 1,
+  "hash": "sha256:40c3e3db0a72908262e49a3f8a76357c5193dfb45d151aed504f02206ffc143d",
+  "extraction_id": "case04_missing",
+  "classification_hash": "sha256:4ec994ce8a573b452957edbc3e3e15032db33b470bd319b9157f79271e37debb",
+  "lender_kind": {
+    "value": "individual",
+    "source": "user_edited",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "parties_present": {
+    "lender": false,
+    "borrower": false
+  },
+  "id_number_present": {
+    "lender": false,
+    "borrower": false
+  },
+  "principal_stated": {
+    "value": 10000000,
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "amount_received": {
+    "value": 10000000,
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "disbursement_date": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "term": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "stated_interest": {
+    "value": {
+      "kind": "lump_sum",
+      "rate": null,
+      "amount": null,
+      "per_principal": null,
+      "period": null,
+      "method": "unknown",
+      "base": "unknown",
+      "total_amount": 300000
+    },
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "repayment_schedule": {
+    "source": "extracted",
+    "items": [
+      {
+        "due": "2026-04-03",
+        "amount": 10300000,
+        "principal_part": 10000000,
+        "interest_part": 300000
+      }
+    ]
+  },
+  "money_items": [],
+  "late_interest": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "breach_penalty": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "prepayment": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "signature_blocks": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "unresolved": [
+    {
+      "field": "disbursement_date",
+      "reason": "NEEDS_USER_INPUT",
+      "blocks_calculation": true
+    }
+  ]
+}

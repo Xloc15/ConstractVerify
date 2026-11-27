@@ -1,0 +1,13 @@
+version: '1.0'
+review_status: approve_pending_human
+# Các tín hiệu chỉ có giá trị khi nằm trong bằng chứng về bên cho vay.
+signal_keywords:
+  credit_institution_name: [ngân hàng, công ty tài chính]
+  credit_license: [ngân hàng nhà nước, giấy phép hoạt động tín dụng]
+  pawn_business: [cầm đồ, cầm cố]
+  business_registration: [mã số thuế, đăng ký kinh doanh]
+  app_platform: [ứng dụng, app, website]
+  foreign_currency_or_gold: [USD, đô la, vàng]
+in_scope: [individual, pawn_shop, app_lender]
+out_of_scope: [credit_institution]
+unknown: needs_verification

@@ -1,0 +1,111 @@
+{
+  "mode": "replay",
+  "is_real_accuracy_measurement": false,
+  "cases": [
+    {
+      "case": "case01_clean",
+      "seconds": 0.10008799997740425,
+      "correct": 12,
+      "total": 12,
+      "accuracy": 1.0,
+      "fields": {
+        "principal_stated": true,
+        "principal_in_words": true,
+        "amount_received": true,
+        "disbursement_date": true,
+        "term": true,
+        "interest": true,
+        "repayment": true,
+        "late_interest": true,
+        "breach_penalty": true,
+        "prepayment": true,
+        "signature_blocks": true,
+        "money_items": true
+      }
+    },
+    {
+      "case": "case02_deduction",
+      "seconds": 0.07554499999969266,
+      "correct": 12,
+      "total": 12,
+      "accuracy": 1.0,
+      "fields": {
+        "principal_stated": true,
+        "principal_in_words": true,
+        "amount_received": true,
+        "disbursement_date": true,
+        "term": true,
+        "interest": true,
+        "repayment": true,
+        "late_interest": true,
+        "breach_penalty": true,
+        "prepayment": true,
+        "signature_blocks": true,
+        "money_items": true
+      }
+    },
+    {
+      "case": "case03_daily",
+      "seconds": 0.06983920000493526,
+      "correct": 12,
+      "total": 12,
+      "accuracy": 1.0,
+      "fields": {
+        "principal_stated": true,
+        "principal_in_words": true,
+        "amount_received": true,
+        "disbursement_date": true,
+        "term": true,
+        "interest": true,
+        "repayment": true,
+        "late_interest": true,
+        "breach_penalty": true,
+        "prepayment": true,
+        "signature_blocks": true,
+        "money_items": true
+      }
+    },
+    {
+      "case": "case04_missing",
+      "seconds": 0.07255009998334572,
+      "correct": 12,
+      "total": 12,
+      "accuracy": 1.0,
+      "fields": {
+        "principal_stated": true,
+        "principal_in_words": true,
+        "amount_received": true,
+        "disbursement_date": true,
+        "term": true,
+        "interest": true,
+        "repayment": true,
+        "late_interest": true,
+        "breach_penalty": true,
+        "prepayment": true,
+        "signature_blocks": true,
+        "money_items": true
+      }
+    },
+    {
+      "case": "case05_outside",
+      "seconds": 0.07377689998247661,
+      "correct": 12,
+      "total": 12,
+      "accuracy": 1.0,
+      "fields": {
+        "principal_stated": true,
+        "principal_in_words": true,
+        "amount_received": true,
+        "disbursement_date": true,
+        "term": true,
+        "interest": true,
+        "repayment": true,
+        "late_interest": true,
+        "breach_penalty": true,
+        "prepayment": true,
+        "signature_blocks": true,
+        "money_items": true
+      }
+    }
+  ]
+}

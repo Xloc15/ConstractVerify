@@ -1,0 +1,5 @@
+amount_received: Số tiền bạn thực sự nhận được khi giải ngân, sau các khoản bị trừ trước.
+principal_stated: Số tiền gốc ghi trên hợp đồng.
+deduction: Khoản bị trừ ngay vào số tiền giải ngân.
+disbursement: Việc bên cho vay giao tiền cho bạn.
+derived: Giá trị do code suy ra từ dữ liệu khác; cần bạn xem và xác nhận.

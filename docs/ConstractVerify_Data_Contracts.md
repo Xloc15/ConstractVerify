@@ -374,7 +374,7 @@ Ràng buộc:
 
 | Object | Trường | Ý nghĩa |
 |---|---|---|
-| `MissingItem` | `field: Path` · `reason: MissingReason` · `impact_code: str` | Trường bắt buộc bị thiếu. Danh sách trường bắt buộc lấy từ `rules.yaml`; `impact_code` dẫn tới câu trong template |
+| `MissingItem` | `field: Path` · `reason: MissingReason` · `impact_code: str` | Trường bắt buộc bị thiếu. Danh sách trường cần cho sản phẩm lấy từ `product_rules.yaml` (không phải điều kiện pháp lý); `impact_code` dẫn tới câu trong template |
 | `Inconsistency` | `type: InconsistencyType` · `fields: list[Path]` · `detail_code: str` | Chỗ mâu thuẫn |
 | `UnaccountedAmount` | `id` · `raw_text` · `amount: Money?` · `page` · `clause_id` · `context` | Số tiền có trong văn bản nhưng chưa khớp trường nào |
 
@@ -817,3 +817,17 @@ Mã `R-x.y` là mục trong `ConstractVerify_Review_Data_Contracts.md`.
 | R-2.7 | §0.3, §4.2, §4.3 | R-5.2, R-5.3 | §9.2 |
 | | | R-5.4, R-5.5 | §9.1, §9.3 |
 | | | R-5.6 | §8.1 |
+
+## Bổ sung intake trong nhánh Hưng — chờ review shared contracts
+
+- `MoneyItemDecision` có `timing`, `frequency` để xác nhận đủ dữ kiện;
+  `ConfirmEdits.acknowledged_warnings` và `UnaccountedDecision.reason` ghi nhận phản hồi.
+- I4 áp dụng khi có lịch/ngày để kiểm tra. Thiếu dữ liệu sinh unresolved và chặn tính;
+  lịch đã nhập nhưng sai bị từ chối. Không đoán ngày hoặc số tiền.
+- Giá trị suy ra được xem trước qua `CONFIRM_DERIVED_REQUIRED`; không lưu confirmed
+  trước khi chấp nhận. Ngày phát sinh phí định kỳ cũng cần xác nhận.
+- Missing dùng product_rules.yaml; căn cứ/ngưỡng pháp lý theo ADR 0002, ưu tiên
+  hơn Q1/Q6 và bảng finding cũ nếu mâu thuẫn.
+- Schema khởi tạo 1.0 cùng fixture nằm trong code; chưa có dữ liệu production.
+  Nếu tích hợp consumer đã dùng schema cũ phải đánh giá nâng version.
+- API DTO và port: `contracts/intake_api.py`. Cách ghép: `HUNG_HANDOFF.md`.

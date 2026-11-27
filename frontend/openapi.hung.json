@@ -1,0 +1,3765 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ConstractVerify",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/sessions/{session_id}/pages": {
+      "post": {
+        "tags": [
+          "scan"
+        ],
+        "summary": "Upload Pages",
+        "operationId": "upload_pages_api_sessions__session_id__pages_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_pages_api_sessions__session_id__pages_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeSnapshot"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}/extraction": {
+      "post": {
+        "tags": [
+          "extraction"
+        ],
+        "summary": "Extract",
+        "operationId": "extract_api_sessions__session_id__extraction_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeSnapshot"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "extraction"
+        ],
+        "summary": "Snapshot",
+        "operationId": "snapshot_api_sessions__session_id__extraction_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeSnapshot"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}/confirm": {
+      "post": {
+        "tags": [
+          "confirm"
+        ],
+        "summary": "Confirm",
+        "operationId": "confirm_api_sessions__session_id__confirm_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEdits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeSnapshot"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Api Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_upload_pages_api_sessions__session_id__pages_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "order": {
+            "type": "string",
+            "title": "Order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "order"
+        ],
+        "title": "Body_upload_pages_api_sessions__session_id__pages_post"
+      },
+      "Borrower": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/FieldValue_str_"
+          },
+          "id_number_present": {
+            "type": "boolean",
+            "title": "Id Number Present",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "id_number_present"
+        ],
+        "title": "Borrower"
+      },
+      "Classification": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "document_kind": {
+            "type": "string",
+            "enum": [
+              "loan_contract",
+              "not_a_loan",
+              "unclear"
+            ],
+            "title": "Document Kind"
+          },
+          "lender_kind_user": {
+            "$ref": "#/components/schemas/LenderKind"
+          },
+          "lender_kind": {
+            "$ref": "#/components/schemas/LenderKind"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "in_scope",
+              "out_of_scope",
+              "needs_verification"
+            ],
+            "title": "Scope"
+          },
+          "rule_set": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "civil_loan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Set"
+          },
+          "conflict": {
+            "type": "boolean",
+            "title": "Conflict",
+            "default": false
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reason Codes",
+            "default": []
+          },
+          "input_hash": {
+            "type": "string",
+            "title": "Input Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "document_kind",
+          "lender_kind_user",
+          "lender_kind",
+          "scope",
+          "rule_set",
+          "conflict",
+          "reason_codes",
+          "input_hash"
+        ],
+        "title": "Classification"
+      },
+      "Clause": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "preamble",
+              "article",
+              "signature_area",
+              "note"
+            ],
+            "title": "Kind"
+          },
+          "pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Pages"
+          },
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "pages",
+          "heading",
+          "text"
+        ],
+        "title": "Clause"
+      },
+      "ConfirmEdits": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "based_on_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On Version"
+          },
+          "lender_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LenderKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field_overrides": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Field Overrides"
+          },
+          "money_item_decisions": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyItemDecision"
+            },
+            "type": "array",
+            "title": "Money Item Decisions"
+          },
+          "unaccounted_decisions": {
+            "items": {
+              "$ref": "#/components/schemas/UnaccountedDecision"
+            },
+            "type": "array",
+            "title": "Unaccounted Decisions"
+          },
+          "confirmed_derived": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Confirmed Derived"
+          },
+          "acknowledged_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Acknowledged Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "extraction_id"
+        ],
+        "title": "ConfirmEdits"
+      },
+      "ConfirmedLoanInfo": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "hash": {
+            "type": "string",
+            "title": "Hash"
+          },
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "classification_hash": {
+            "type": "string",
+            "title": "Classification Hash"
+          },
+          "lender_kind": {
+            "$ref": "#/components/schemas/ConfirmedValue_LenderKind_"
+          },
+          "parties_present": {
+            "$ref": "#/components/schemas/Presence"
+          },
+          "id_number_present": {
+            "$ref": "#/components/schemas/Presence"
+          },
+          "principal_stated": {
+            "$ref": "#/components/schemas/ConfirmedValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"
+          },
+          "amount_received": {
+            "$ref": "#/components/schemas/ConfirmedValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"
+          },
+          "disbursement_date": {
+            "$ref": "#/components/schemas/ConfirmedValue_date_"
+          },
+          "term": {
+            "$ref": "#/components/schemas/ConfirmedValue_Term_"
+          },
+          "stated_interest": {
+            "$ref": "#/components/schemas/ConfirmedValue_InterestTerms_"
+          },
+          "repayment_schedule": {
+            "$ref": "#/components/schemas/ConfirmedSchedule"
+          },
+          "money_items": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmedMoneyItem"
+            },
+            "type": "array",
+            "title": "Money Items",
+            "default": []
+          },
+          "late_interest": {
+            "$ref": "#/components/schemas/ConfirmedValue_PenaltyTerms_"
+          },
+          "breach_penalty": {
+            "$ref": "#/components/schemas/ConfirmedValue_PenaltyTerms_"
+          },
+          "prepayment": {
+            "$ref": "#/components/schemas/ConfirmedValue_PrepaymentTerms_"
+          },
+          "signature_blocks": {
+            "$ref": "#/components/schemas/ConfirmedValue_SignatureBlocks_"
+          },
+          "unresolved": {
+            "items": {
+              "$ref": "#/components/schemas/Unresolved"
+            },
+            "type": "array",
+            "title": "Unresolved",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "version",
+          "hash",
+          "extraction_id",
+          "classification_hash",
+          "lender_kind",
+          "parties_present",
+          "id_number_present",
+          "principal_stated",
+          "amount_received",
+          "disbursement_date",
+          "term",
+          "stated_interest",
+          "repayment_schedule",
+          "money_items",
+          "late_interest",
+          "breach_penalty",
+          "prepayment",
+          "signature_blocks",
+          "unresolved"
+        ],
+        "title": "ConfirmedLoanInfo"
+      },
+      "ConfirmedMoneyItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Amount"
+          },
+          "dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Dates",
+            "default": []
+          },
+          "payer": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "lender",
+              "third_party",
+              "unknown"
+            ],
+            "title": "Payer"
+          },
+          "payee": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "lender",
+              "third_party",
+              "unknown"
+            ],
+            "title": "Payee"
+          },
+          "mandatory": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Mandatory"
+          },
+          "payee_designated_by_lender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no",
+                  "unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payee Designated By Lender"
+          },
+          "refundable": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Refundable"
+          },
+          "deducted_from_disbursement": {
+            "type": "boolean",
+            "title": "Deducted From Disbursement"
+          },
+          "timing": {
+            "type": "string",
+            "enum": [
+              "at_disbursement",
+              "periodic",
+              "at_maturity",
+              "on_event"
+            ],
+            "title": "Timing"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "amount",
+          "dates",
+          "payer",
+          "payee",
+          "mandatory",
+          "payee_designated_by_lender",
+          "refundable",
+          "deducted_from_disbursement",
+          "timing",
+          "source"
+        ],
+        "title": "ConfirmedMoneyItem"
+      },
+      "ConfirmedSchedule": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmedScheduleItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "items"
+        ],
+        "title": "ConfirmedSchedule"
+      },
+      "ConfirmedScheduleItem": {
+        "properties": {
+          "due": {
+            "type": "string",
+            "format": "date",
+            "title": "Due"
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Amount"
+          },
+          "principal_part": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Part"
+          },
+          "interest_part": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Part"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "due",
+          "amount",
+          "principal_part",
+          "interest_part"
+        ],
+        "title": "ConfirmedScheduleItem"
+      },
+      "ConfirmedValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source",
+            "default": "extracted"
+          },
+          "original_status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Original Status",
+            "default": "not_stated"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict(strict=True), Ge(ge=0), Le(le=100000000000)])]]"
+      },
+      "ConfirmedValue_InterestTerms_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterestTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source",
+            "default": "extracted"
+          },
+          "original_status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Original Status",
+            "default": "not_stated"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[InterestTerms]"
+      },
+      "ConfirmedValue_LenderKind_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LenderKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source",
+            "default": "extracted"
+          },
+          "original_status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Original Status",
+            "default": "not_stated"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[LenderKind]"
+      },
+      "ConfirmedValue_PenaltyTerms_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PenaltyTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source",
+            "default": "extracted"
+          },
+          "original_status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Original Status",
+            "default": "not_stated"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[PenaltyTerms]"
+      },
+      "ConfirmedValue_PrepaymentTerms_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrepaymentTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source",
+            "default": "extracted"
+          },
+          "original_status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Original Status",
+            "default": "not_stated"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[PrepaymentTerms]"
+      },
+      "ConfirmedValue_SignatureBlocks_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureBlocks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source",
+            "default": "extracted"
+          },
+          "original_status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Original Status",
+            "default": "not_stated"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[SignatureBlocks]"
+      },
+      "ConfirmedValue_Term_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Term"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source",
+            "default": "extracted"
+          },
+          "original_status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Original Status",
+            "default": "not_stated"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[Term]"
+      },
+      "ConfirmedValue_date_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source",
+            "default": "extracted"
+          },
+          "original_status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Original Status",
+            "default": "not_stated"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[date]"
+      },
+      "Document": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/FieldValue_Literal__loan_contract____not_a_loan____unclear___"
+          },
+          "title_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Text"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/FieldValue_str_"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "title_text",
+          "currency"
+        ],
+        "title": "Document"
+      },
+      "Evidence-Input": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "clause_id": {
+            "type": "string",
+            "title": "Clause Id"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "bbox": {
+            "type": "null",
+            "title": "Bbox"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "page",
+          "clause_id"
+        ],
+        "title": "Evidence"
+      },
+      "Evidence-Output": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "clause_id": {
+            "type": "string",
+            "title": "Clause Id"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "bbox": {
+            "type": "null",
+            "title": "Bbox"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "page",
+          "clause_id",
+          "quote",
+          "bbox"
+        ],
+        "title": "Evidence"
+      },
+      "ExtractRequest": {
+        "properties": {
+          "lender_kind": {
+            "$ref": "#/components/schemas/LenderKind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lender_kind"
+        ],
+        "title": "ExtractRequest"
+      },
+      "ExtractionMeta": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "prompt_version",
+          "created_at"
+        ],
+        "title": "ExtractionMeta"
+      },
+      "ExtractionResult": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ExtractionMeta"
+          },
+          "document": {
+            "$ref": "#/components/schemas/Document"
+          },
+          "parties": {
+            "$ref": "#/components/schemas/Parties"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/Fields"
+          },
+          "money_items": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyItem-Output"
+            },
+            "type": "array",
+            "title": "Money Items"
+          },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/Clause"
+            },
+            "type": "array",
+            "title": "Clauses"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingItem"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "inconsistencies": {
+            "items": {
+              "$ref": "#/components/schemas/Inconsistency"
+            },
+            "type": "array",
+            "title": "Inconsistencies"
+          },
+          "unaccounted_amounts": {
+            "items": {
+              "$ref": "#/components/schemas/UnaccountedAmount"
+            },
+            "type": "array",
+            "title": "Unaccounted Amounts"
+          },
+          "contract_type_signals": {
+            "items": {
+              "$ref": "#/components/schemas/Signal"
+            },
+            "type": "array",
+            "title": "Contract Type Signals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "extraction_id",
+          "meta",
+          "document",
+          "parties",
+          "fields",
+          "money_items",
+          "clauses",
+          "missing",
+          "inconsistencies",
+          "unaccounted_amounts",
+          "contract_type_signals"
+        ],
+        "title": "ExtractionResult"
+      },
+      "FieldValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict(strict=True), Ge(ge=0), Le(le=100000000000)])]]"
+      },
+      "FieldValue_InterestTerms_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterestTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[InterestTerms]"
+      },
+      "FieldValue_LenderKind_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LenderKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[LenderKind]"
+      },
+      "FieldValue_Literal__loan_contract____not_a_loan____unclear___": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "loan_contract",
+                  "not_a_loan",
+                  "unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[Literal['loan_contract', 'not_a_loan', 'unclear']]"
+      },
+      "FieldValue_PenaltyTerms_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PenaltyTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[PenaltyTerms]"
+      },
+      "FieldValue_PrepaymentTerms_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrepaymentTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[PrepaymentTerms]"
+      },
+      "FieldValue_Repayment_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Repayment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[Repayment]"
+      },
+      "FieldValue_SignatureBlocks_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureBlocks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[SignatureBlocks]"
+      },
+      "FieldValue_Term_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Term"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[Term]"
+      },
+      "FieldValue_date_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[date]"
+      },
+      "FieldValue_str_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "found",
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "default": "not_stated"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[str]"
+      },
+      "Fields": {
+        "properties": {
+          "principal_stated": {
+            "$ref": "#/components/schemas/FieldValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"
+          },
+          "principal_in_words": {
+            "$ref": "#/components/schemas/FieldValue_str_"
+          },
+          "amount_received": {
+            "$ref": "#/components/schemas/FieldValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"
+          },
+          "disbursement_date": {
+            "$ref": "#/components/schemas/FieldValue_date_"
+          },
+          "term": {
+            "$ref": "#/components/schemas/FieldValue_Term_"
+          },
+          "interest": {
+            "$ref": "#/components/schemas/FieldValue_InterestTerms_"
+          },
+          "repayment": {
+            "$ref": "#/components/schemas/FieldValue_Repayment_"
+          },
+          "late_interest": {
+            "$ref": "#/components/schemas/FieldValue_PenaltyTerms_"
+          },
+          "breach_penalty": {
+            "$ref": "#/components/schemas/FieldValue_PenaltyTerms_"
+          },
+          "prepayment": {
+            "$ref": "#/components/schemas/FieldValue_PrepaymentTerms_"
+          },
+          "signature_blocks": {
+            "$ref": "#/components/schemas/FieldValue_SignatureBlocks_"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "principal_stated",
+          "principal_in_words",
+          "amount_received",
+          "disbursement_date",
+          "term",
+          "interest",
+          "repayment",
+          "late_interest",
+          "breach_penalty",
+          "prepayment",
+          "signature_blocks"
+        ],
+        "title": "Fields"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Inconsistency": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "words_vs_digits",
+              "stated_vs_received",
+              "term_vs_schedule",
+              "schedule_sum_mismatch",
+              "fee_bundled_in_schedule",
+              "other"
+            ],
+            "title": "Type"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "detail_code": {
+            "type": "string",
+            "title": "Detail Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "fields",
+          "detail_code"
+        ],
+        "title": "Inconsistency"
+      },
+      "IntakeSnapshot": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "uploaded",
+              "extracting",
+              "ready",
+              "out_of_scope",
+              "confirmed",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "extraction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtractionResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "classification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Classification"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmedLoanInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Page Urls"
+          },
+          "page_quality": {
+            "items": {
+              "$ref": "#/components/schemas/Quality"
+            },
+            "type": "array",
+            "title": "Page Quality"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "session_id",
+          "status",
+          "extraction",
+          "classification",
+          "confirmed",
+          "page_urls",
+          "page_quality"
+        ],
+        "title": "IntakeSnapshot"
+      },
+      "InterestTerms": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rate",
+              "amount_per_unit",
+              "lump_sum",
+              "none"
+            ],
+            "title": "Kind"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "per_principal": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Principal"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "on_initial",
+              "on_outstanding",
+              "compound",
+              "unknown"
+            ],
+            "title": "Method",
+            "default": "unknown"
+          },
+          "base": {
+            "type": "string",
+            "enum": [
+              "principal_stated",
+              "amount_received",
+              "outstanding",
+              "overdue_amount",
+              "unknown"
+            ],
+            "title": "Base",
+            "default": "unknown"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "rate",
+          "amount",
+          "per_principal",
+          "period",
+          "method",
+          "base",
+          "total_amount"
+        ],
+        "title": "InterestTerms"
+      },
+      "Lender": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/FieldValue_str_"
+          },
+          "id_number_present": {
+            "type": "boolean",
+            "title": "Id Number Present",
+            "default": false
+          },
+          "kind_hint": {
+            "$ref": "#/components/schemas/FieldValue_LenderKind_"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "id_number_present",
+          "kind_hint"
+        ],
+        "title": "Lender"
+      },
+      "LenderKind": {
+        "type": "string",
+        "enum": [
+          "individual",
+          "pawn_shop",
+          "app_lender",
+          "credit_institution",
+          "unknown"
+        ],
+        "title": "LenderKind",
+        "description": "Data_Contracts §1 (đã chốt)."
+      },
+      "MissingItem": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "not_stated",
+              "unreadable",
+              "ambiguous"
+            ],
+            "title": "Reason"
+          },
+          "impact_code": {
+            "type": "string",
+            "title": "Impact Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "reason",
+          "impact_code"
+        ],
+        "title": "MissingItem"
+      },
+      "MoneyItem-Input": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label_in_contract": {
+            "type": "string",
+            "title": "Label In Contract"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Input"
+          },
+          "amount_kind": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "percent_of_base"
+            ],
+            "title": "Amount Kind"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "percent_base": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "principal_stated",
+                  "amount_received",
+                  "outstanding",
+                  "overdue_amount",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Base"
+          },
+          "payer": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "lender",
+              "third_party",
+              "unknown"
+            ],
+            "title": "Payer",
+            "default": "unknown"
+          },
+          "payee": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "lender",
+              "third_party",
+              "unknown"
+            ],
+            "title": "Payee",
+            "default": "unknown"
+          },
+          "mandatory": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Mandatory",
+            "default": "unclear"
+          },
+          "payee_designated_by_lender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no",
+                  "unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payee Designated By Lender"
+          },
+          "timing": {
+            "type": "string",
+            "enum": [
+              "at_disbursement",
+              "periodic",
+              "at_maturity",
+              "on_event"
+            ],
+            "title": "Timing"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "occurrences": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3660.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrences"
+          },
+          "deducted_from_disbursement": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Deducted From Disbursement",
+            "default": "unclear"
+          },
+          "refundable": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Refundable",
+            "default": "unclear"
+          },
+          "nature": {
+            "type": "string",
+            "enum": [
+              "disguised_interest",
+              "collateral_deposit",
+              "third_party_fee",
+              "service_fee",
+              "unknown"
+            ],
+            "title": "Nature",
+            "default": "unknown"
+          },
+          "nature_reason": {
+            "type": "string",
+            "title": "Nature Reason",
+            "default": ""
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label_in_contract",
+          "raw_text",
+          "evidence",
+          "amount_kind",
+          "timing"
+        ],
+        "title": "MoneyItem"
+      },
+      "MoneyItem-Output": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label_in_contract": {
+            "type": "string",
+            "title": "Label In Contract"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Output"
+          },
+          "amount_kind": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "percent_of_base"
+            ],
+            "title": "Amount Kind"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "percent_base": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "principal_stated",
+                  "amount_received",
+                  "outstanding",
+                  "overdue_amount",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Base"
+          },
+          "payer": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "lender",
+              "third_party",
+              "unknown"
+            ],
+            "title": "Payer",
+            "default": "unknown"
+          },
+          "payee": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "lender",
+              "third_party",
+              "unknown"
+            ],
+            "title": "Payee",
+            "default": "unknown"
+          },
+          "mandatory": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Mandatory",
+            "default": "unclear"
+          },
+          "payee_designated_by_lender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no",
+                  "unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payee Designated By Lender"
+          },
+          "timing": {
+            "type": "string",
+            "enum": [
+              "at_disbursement",
+              "periodic",
+              "at_maturity",
+              "on_event"
+            ],
+            "title": "Timing"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "occurrences": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3660.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrences"
+          },
+          "deducted_from_disbursement": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Deducted From Disbursement",
+            "default": "unclear"
+          },
+          "refundable": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Refundable",
+            "default": "unclear"
+          },
+          "nature": {
+            "type": "string",
+            "enum": [
+              "disguised_interest",
+              "collateral_deposit",
+              "third_party_fee",
+              "service_fee",
+              "unknown"
+            ],
+            "title": "Nature",
+            "default": "unknown"
+          },
+          "nature_reason": {
+            "type": "string",
+            "title": "Nature Reason",
+            "default": ""
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label_in_contract",
+          "raw_text",
+          "evidence",
+          "amount_kind",
+          "amount",
+          "percent",
+          "percent_base",
+          "payer",
+          "payee",
+          "mandatory",
+          "payee_designated_by_lender",
+          "timing",
+          "frequency",
+          "occurrences",
+          "deducted_from_disbursement",
+          "refundable",
+          "nature",
+          "nature_reason",
+          "confidence"
+        ],
+        "title": "MoneyItem"
+      },
+      "MoneyItemDecision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "payer": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "lender",
+              "third_party",
+              "unknown"
+            ],
+            "title": "Payer"
+          },
+          "payee": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "lender",
+              "third_party",
+              "unknown"
+            ],
+            "title": "Payee"
+          },
+          "mandatory": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Mandatory"
+          },
+          "payee_designated_by_lender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no",
+                  "unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payee Designated By Lender"
+          },
+          "refundable": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Refundable"
+          },
+          "deducted_from_disbursement": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Deducted From Disbursement"
+          },
+          "timing": {
+            "type": "string",
+            "enum": [
+              "at_disbursement",
+              "periodic",
+              "at_maturity",
+              "on_event"
+            ],
+            "title": "Timing"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "occurrences": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3660.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrences"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "payer",
+          "payee",
+          "mandatory",
+          "refundable",
+          "deducted_from_disbursement",
+          "timing"
+        ],
+        "title": "MoneyItemDecision"
+      },
+      "Parties": {
+        "properties": {
+          "lender": {
+            "$ref": "#/components/schemas/Lender"
+          },
+          "borrower": {
+            "$ref": "#/components/schemas/Borrower"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lender",
+          "borrower"
+        ],
+        "title": "Parties"
+      },
+      "PenaltyTerms": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rate",
+              "fixed_amount"
+            ],
+            "title": "Kind"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "week",
+                  "month",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "base": {
+            "type": "string",
+            "enum": [
+              "principal_stated",
+              "amount_received",
+              "outstanding",
+              "overdue_amount",
+              "unknown"
+            ],
+            "title": "Base",
+            "default": "unknown"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "rate",
+          "amount",
+          "period",
+          "base"
+        ],
+        "title": "PenaltyTerms"
+      },
+      "PrepaymentTerms": {
+        "properties": {
+          "allowed": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Allowed",
+            "default": "unclear"
+          },
+          "fee_kind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "rate",
+              "fixed_amount"
+            ],
+            "title": "Fee Kind",
+            "default": "none"
+          },
+          "fee_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Rate"
+          },
+          "fee_amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Amount"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "principal_stated",
+                  "amount_received",
+                  "outstanding",
+                  "overdue_amount",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "notice_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "allowed",
+          "fee_kind",
+          "fee_rate",
+          "fee_amount",
+          "base",
+          "notice_days"
+        ],
+        "title": "PrepaymentTerms"
+      },
+      "Presence": {
+        "properties": {
+          "lender": {
+            "type": "boolean",
+            "title": "Lender"
+          },
+          "borrower": {
+            "type": "boolean",
+            "title": "Borrower"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lender",
+          "borrower"
+        ],
+        "title": "Presence"
+      },
+      "Quality": {
+        "properties": {
+          "sharpness": {
+            "type": "number",
+            "title": "Sharpness"
+          },
+          "is_blurry": {
+            "type": "boolean",
+            "title": "Is Blurry"
+          },
+          "glare_ratio": {
+            "type": "number",
+            "title": "Glare Ratio"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sharpness",
+          "is_blurry",
+          "glare_ratio",
+          "warnings"
+        ],
+        "title": "Quality"
+      },
+      "Repayment": {
+        "properties": {
+          "schedule": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ScheduleItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schedule",
+          "rule"
+        ],
+        "title": "Repayment"
+      },
+      "ScheduleItem": {
+        "properties": {
+          "due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Amount"
+          },
+          "principal_part": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Part"
+          },
+          "interest_part": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Part"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "due",
+          "amount",
+          "principal_part",
+          "interest_part"
+        ],
+        "title": "ScheduleItem"
+      },
+      "ScheduleRule": {
+        "properties": {
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Frequency"
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 3660.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Count"
+          },
+          "amount_per_installment": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Per Installment"
+          },
+          "first_due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Due"
+          },
+          "principal": {
+            "type": "string",
+            "enum": [
+              "at_maturity",
+              "installments",
+              "unknown"
+            ],
+            "title": "Principal",
+            "default": "unknown"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "frequency",
+          "count",
+          "amount_per_installment",
+          "first_due",
+          "principal"
+        ],
+        "title": "ScheduleRule"
+      },
+      "Signal": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "credit_institution_name",
+              "credit_license",
+              "pawn_business",
+              "business_registration",
+              "app_platform",
+              "foreign_currency_or_gold"
+            ],
+            "title": "Code"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Output"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "evidence"
+        ],
+        "title": "Signal"
+      },
+      "SignatureBlocks": {
+        "properties": {
+          "lender": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "unclear"
+            ],
+            "title": "Lender",
+            "default": "unclear"
+          },
+          "borrower": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "unclear"
+            ],
+            "title": "Borrower",
+            "default": "unclear"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lender",
+          "borrower"
+        ],
+        "title": "SignatureBlocks"
+      },
+      "Term": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Count"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Unit"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count",
+          "unit",
+          "end_date"
+        ],
+        "title": "Term"
+      },
+      "UnaccountedAmount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "clause_id": {
+            "type": "string",
+            "title": "Clause Id"
+          },
+          "context": {
+            "type": "string",
+            "title": "Context"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "raw_text",
+          "amount",
+          "page",
+          "clause_id",
+          "context"
+        ],
+        "title": "UnaccountedAmount"
+      },
+      "UnaccountedDecision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "ignore",
+              "add_as_money_item",
+              "part_of_field"
+            ],
+            "title": "Action"
+          },
+          "money_item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyItem-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "action"
+        ],
+        "title": "UnaccountedDecision"
+      },
+      "Unresolved": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "blocks_calculation": {
+            "type": "boolean",
+            "title": "Blocks Calculation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "reason",
+          "blocks_calculation"
+        ],
+        "title": "Unresolved"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

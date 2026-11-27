@@ -1,0 +1,4 @@
+# Chính sách dữ liệu sản phẩm; không phải điều kiện có hiệu lực của hợp đồng.
+# Hưng sử dụng qua KnowledgeBase.intake; Lộc tích hợp loader.
+required_for_calculation: [principal_stated, amount_received, disbursement_date, repayment]
+review_fields: [interest, term, late_interest, prepayment, signature_blocks]

@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "extraction_id": "case02_deduction",
+  "based_on_version": null,
+  "lender_kind": null,
+  "field_overrides": {},
+  "money_item_decisions": [
+    {
+      "id": "m1",
+      "payer": "borrower",
+      "payee": "lender",
+      "mandatory": "yes",
+      "payee_designated_by_lender": null,
+      "refundable": "no",
+      "deducted_from_disbursement": "yes",
+      "timing": "at_disbursement",
+      "frequency": null,
+      "amount": 2000000,
+      "occurrences": null
+    }
+  ],
+  "unaccounted_decisions": [],
+  "confirmed_derived": [
+    "fields.amount_received"
+  ],
+  "acknowledged_warnings": []
+}

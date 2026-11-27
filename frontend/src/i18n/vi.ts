@@ -1,7 +1,30 @@
 // Câu chữ tiếng Việt. Nhóm khóa: scan.*, confirm.* (Hưng) · report.*, common.* (Lộc), Phan_cong.md §4
 export const vi = {
   common: {},
-  scan: {},
-  confirm: {},
+  scan: {
+    glare: "Ảnh có vùng sáng mạnh. Hãy kiểm tra lại các số liệu; đây là cảnh báo chất lượng, chưa khẳng định ảnh bị lóa.",
+    title: "Quét hợp đồng", subtitle: "Hiểu rõ khoản vay trước khi ký", steps: "Các bước",
+    heading: "Bắt đầu từ hợp đồng của bạn", help: "Chụp đủ các trang, đặt giấy phẳng và tránh lóa. Ảnh hoặc PDF, tối đa 5 trang / 10 MB.",
+    camera: "Chụp ảnh", choose: "Chọn ảnh hoặc PDF", lender: "Bên cho vay là ai?",
+    lenders: { individual: "Cá nhân", pawn_shop: "Cơ sở cầm đồ", app_lender: "App vay không phải tổ chức tín dụng", credit_institution: "Ngân hàng / công ty tài chính", unknown: "Tôi chưa rõ" },
+    up: "Đưa lên", down: "Đưa xuống", remove: "Bỏ", limits: "Tối đa 5 file / 10 MB; PDF cũng chỉ được tối đa 5 trang tổng cộng.",
+    consent: "Tôi đồng ý gửi ảnh hợp đồng tới dịch vụ AI để đọc nội dung.", start: "Đọc hợp đồng", reading: "Đang đọc hợp đồng…", cancel: "Dừng chờ", failed: "Không đọc được hợp đồng.",
+    sessionNotice: "Ảnh được giữ tạm theo phiên. Dừng chờ không đồng nghĩa yêu cầu trên máy chủ đã dừng.",
+    disclaimer: "ConstractVerify hỗ trợ cảnh báo sớm, không thay thế tư vấn pháp lý hoặc quyết định của cơ quan có thẩm quyền.",
+  },
+  confirm: {
+    page: "Trang hợp đồng",
+    term: "Kỳ hạn", maturity: "Ngày đáo hạn", allowedPrepayment: "Được trả trước hạn?", feeKind: "Cách tính phí", noFee: "Không có phí", noticeDays: "Số ngày báo trước",
+    title: "Xác nhận dữ liệu", report: "Báo cáo", heading: "Kiểm tra trước khi phân tích", help: "Đối chiếu với câu gốc. Mọi số liệu và dữ kiện khoản thu cần được bạn xác nhận.",
+    loading: "Đang lấy dữ liệu…", retry: "Tải lại", missing: "Hợp đồng chưa ghi / chưa đọc rõ", low: "Cần đọc lại", derived: "Giá trị suy ra", evidence: "Câu gốc", source: "Văn bản hợp đồng", principal: "Gốc ghi giấy (đồng)", received: "Tiền thực nhận (đồng)", date: "Ngày nhận tiền", schedule: "Lịch trả gốc và lãi", due: "Ngày trả", amount: "Số tiền (đồng)", add: "Thêm kỳ", remove: "Bỏ", fees: "Các khoản thu khác", interest: "Lãi ghi trên giấy", late: "Lãi chậm trả", penalty: "Phạt vi phạm", prepayment: "Trả trước hạn", unknownAmounts: "Số tiền chưa được giải thích", ignore: "Không phải nghĩa vụ trả", part: "Đã nằm trong một trường", newItem: "Thêm thành khoản thu", reason: "Lý do", linkField: "Trường đã chứa khoản tiền", chooseAction: "Chọn cách xử lý", confirmAll: "Tôi đã kiểm tra các dữ kiện và khoản tiền ở trên.", submit: "Xác nhận dữ liệu", saving: "Đang xác nhận…", saved: "Dữ liệu đã xác nhận, sẵn sàng bàn giao cho bước tính toán.", goReport: "Xem báo cáo", awaitingReport: "Báo cáo do các module phân tích của Lộc cung cấp sau khi tích hợp.", noExtraction: "Chưa có kết quả trích xuất. Hãy đợi hoặc quay lại bước quét.", outside: "Hợp đồng nằm ngoài phạm vi MVP. Không áp dụng bộ quy tắc vay dân sự.", back: "Quay lại quét", warningScope: "Loại hợp đồng cần xác minh. Các kết luận pháp lý sẽ bị giới hạn.", seeDerived: "Giá trị do code suy ra — hãy đối chiếu trước khi chấp nhận", acceptDerived: "Tôi xác nhận các giá trị này", acknowledge: "Tôi đã xem cảnh báo và giữ dữ liệu đã nhập", noAmount: "Chưa đủ dữ kiện để lập lịch tự động; có thể nhập từng kỳ ở đây.",
+    parties: { borrower: "Người vay", lender: "Bên cho vay", third_party: "Bên thứ ba", unknown: "Chưa rõ" },
+    tri: { yes: "Có", no: "Không", unclear: "Chưa rõ" },
+    timing: { at_disbursement: "Khi nhận tiền", periodic: "Định kỳ", at_maturity: "Cuối kỳ", on_event: "Khi có sự kiện" },
+    periods: { day: "Ngày", week: "Tuần", month: "Tháng", year: "Năm" },
+    payer: "Ai trả?", payee: "Ai nhận?", refundable: "Có hoàn lại?", mandatory: "Bắt buộc để được vay?", designated: "Bên nhận do bên cho vay chỉ định?", deducted: "Trừ ngay vào giải ngân?", when: "Thời điểm trả", frequency: "Tần suất", occurrences: "Số lần", label: "Tên khoản thu", unresolved: "Dữ liệu còn thiếu", choose: "Chọn…", rate: "Tỷ lệ (0.01 = 1%)", base: "Cơ sở tính", method: "Cách tính", perPrincipal: "Trên mỗi số tiền gốc (đồng)", totalInterest: "Tổng lãi (đồng)",
+    interestKinds: { none: "Không lãi", rate: "Tỷ lệ", amount_per_unit: "Số tiền trên đơn vị gốc", lump_sum: "Tổng tiền lãi" },
+    bases: { principal_stated: "Gốc ghi giấy", amount_received: "Tiền thực nhận", outstanding: "Dư nợ", overdue_amount: "Số tiền chậm trả", unknown: "Chưa rõ" },
+    methods: { on_initial: "Trên gốc ban đầu", on_outstanding: "Trên dư nợ", compound: "Lãi nhập gốc", unknown: "Chưa rõ" },
+  },
   report: {},
 } as const;
