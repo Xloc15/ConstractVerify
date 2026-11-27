@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0",
+  "version": 1,
+  "hash": "sha256:78a08640896e3540f64ec48cb4b31bcd3601d359a843b38da952b0ae2209e90f",
+  "extraction_id": "case02_deduction",
+  "classification_hash": "sha256:94683303f828d84fcda39bf6ee541a6bca85b9f15f5ffc760bf801f556c08ab5",
+  "lender_kind": {
+    "value": "individual",
+    "source": "user_edited",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "parties_present": {
+    "lender": false,
+    "borrower": false
+  },
+  "id_number_present": {
+    "lender": false,
+    "borrower": false
+  },
+  "principal_stated": {
+    "value": 10000000,
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "amount_received": {
+    "value": 8000000,
+    "source": "derived",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "disbursement_date": {
+    "value": "2026-01-01",
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "term": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "stated_interest": {
+    "value": {
+      "kind": "lump_sum",
+      "rate": null,
+      "amount": null,
+      "per_principal": null,
+      "period": null,
+      "method": "unknown",
+      "base": "unknown",
+      "total_amount": 300000
+    },
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "repayment_schedule": {
+    "source": "extracted",
+    "items": [
+      {
+        "due": "2026-04-03",
+        "amount": 10300000,
+        "principal_part": 10000000,
+        "interest_part": 300000
+      }
+    ]
+  },
+  "money_items": [
+    {
+      "id": "m1",
+      "label": "phí hồ sơ",
+      "amount": 2000000,
+      "dates": [
+        "2026-01-01"
+      ],
+      "payer": "borrower",
+      "payee": "lender",
+      "mandatory": "yes",
+      "payee_designated_by_lender": null,
+      "refundable": "no",
+      "deducted_from_disbursement": true,
+      "timing": "at_disbursement",
+      "source": "user_edited"
+    }
+  ],
+  "late_interest": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "breach_penalty": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "prepayment": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "signature_blocks": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "unresolved": []
+}

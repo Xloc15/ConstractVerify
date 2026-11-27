@@ -21,6 +21,7 @@ from app.contracts.enums import (
     MissingReason,
     MoneyTiming,
     Party,
+    PeriodUnit,
     TriState,
     UnaccountedAction,
     ValueSource,
@@ -49,6 +50,9 @@ class MoneyItemDecision(ContractModel):
     deducted_from_disbursement: TriState | None = None
     amount: Money | None = None
     occurrences: Annotated[int, Field(ge=1)] | None = None
+    timing: MoneyTiming | None = None
+    frequency: PeriodUnit | None = None
+    """Khi timing=periodic: kỳ phát sinh, để code tính `ConfirmedMoneyItem.dates`."""
 
 
 class UnaccountedDecision(ContractModel):
@@ -59,6 +63,8 @@ class UnaccountedDecision(ContractModel):
     """Khi action=add_as_money_item. Không có id: code `confirm` cấp id mới."""
     field: Path | None = None
     """Khi action=part_of_field."""
+    reason: str = ""
+    """Người dùng giải thích. Module `confirm` bắt buộc có khi action=ignore."""
 
     @model_validator(mode="after")
     def _check_action(self) -> "UnaccountedDecision":
@@ -74,6 +80,7 @@ class UnaccountedDecision(ContractModel):
 class ConfirmEdits(ContractModel):
     """Chỉ gửi những gì người dùng sửa hoặc xác nhận."""
 
+    schema_version: SchemaVersion = SCHEMA_VERSION
     extraction_id: str
     based_on_version: Annotated[int, Field(ge=1)] | None = None
     """Version ConfirmedLoanInfo đang sửa, để phát hiện hai lần sửa chồng nhau."""
@@ -84,6 +91,8 @@ class ConfirmEdits(ContractModel):
     money_item_decisions: list[MoneyItemDecision] = []
     unaccounted_decisions: list[UnaccountedDecision] = []
     confirmed_derived: list[Path] = []
+    acknowledged_warnings: list[str] = []
+    """Mã cảnh báo người dùng đã xem và chấp nhận, vd `RECEIVED_GAP_UNEXPLAINED`."""
 
 
 # ── §7 ConfirmedLoanInfo: đã duyệt, đầu vào duy nhất để tính ──

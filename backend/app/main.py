@@ -2,9 +2,11 @@
 
 from fastapi import FastAPI
 
+from app.api.routes.hung import router as hung_router
 from app.config import settings
 
 app = FastAPI(title="ConstractVerify", version="0.1.0")
+app.include_router(hung_router)
 
 
 @app.get("/api/health")

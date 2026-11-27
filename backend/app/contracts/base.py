@@ -7,9 +7,13 @@ SchemaVersion = Literal["1.0"]
 
 
 class ContractModel(BaseModel):
-    """Lớp gốc cho mọi contract: trường lạ bị báo lỗi ngay (Phan_cong.md §5.1)."""
+    """Lớp gốc cho mọi contract: trường lạ bị báo lỗi ngay (Phan_cong.md §5.1).
 
-    model_config = ConfigDict(extra="forbid")
+    `json_schema_serialization_defaults_required`: trong schema dạng output (OpenAPI → type
+    frontend), trường có giá trị mặc định vẫn là required, vì backend luôn trả đủ key.
+    """
+
+    model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
 
 class FrozenContractModel(ContractModel):
@@ -19,4 +23,6 @@ class FrozenContractModel(ContractModel):
     Muốn đổi thì tạo bản mới: `obj.model_copy(update={...})`.
     """
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(
+        extra="forbid", frozen=True, json_schema_serialization_defaults_required=True
+    )

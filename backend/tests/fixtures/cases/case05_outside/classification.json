@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "document_kind": "loan_contract",
+  "lender_kind_user": "credit_institution",
+  "lender_kind": "credit_institution",
+  "scope": "out_of_scope",
+  "rule_set": null,
+  "conflict": false,
+  "reason_codes": [
+    "CREDIT_INSTITUTION"
+  ],
+  "input_hash": "sha256:39309dde193afc67b15c63e5e825f5f738e1b3cdea033b97d0cec91068292c48"
+}

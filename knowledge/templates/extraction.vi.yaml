@@ -1,0 +1,13 @@
+NEEDS_USER_INPUT: Cần bổ sung hoặc xác nhận để tính dòng tiền.
+REVIEW_FIELD: Nội dung chưa rõ; hãy đối chiếu hợp đồng. Đây không phải kết luận vi phạm.
+WORDS_DIGITS_MISMATCH: Số tiền bằng chữ và bằng số chưa khớp hoặc chưa đọc được chắc chắn.
+RECEIVED_DIFFERS: Tiền thực nhận khác số tiền ghi trên giấy.
+RECEIVED_GAP_UNEXPLAINED: Chênh lệch chưa được giải thích hết bằng các khoản khấu trừ.
+NOT_A_LOAN: Tài liệu này không phải hợp đồng vay trong phạm vi MVP.
+UNSUPPORTED_CURRENCY: MVP chỉ hỗ trợ khoản vay bằng VND.
+CREDIT_INSTITUTION: Khoản vay từ tổ chức tín dụng nằm ngoài phạm vi MVP.
+LENDER_CONFLICT: Loại bên cho vay đã chọn mâu thuẫn với tín hiệu trong hợp đồng.
+DOCUMENT_UNCLEAR: Chưa xác định rõ đây có phải hợp đồng vay không.
+USER_CHOICE: Phân loại dựa trên lựa chọn đã cung cấp và bằng chứng hiện có.
+LENDER_HINT_ONLY: Loại bên cho vay mới là gợi ý; cần xác nhận.
+SCOPE_UNKNOWN: Chưa đủ dữ liệu để xác định phạm vi.

@@ -154,7 +154,7 @@ Bốn ý tưởng chính:
   - Các check, mỗi check gắn `rule_id` trong `rules.yaml`:
     - Trần lãi: xếp `legal_rate` vào `rate_zone` rồi phát finding theo bảng ở Data_Contracts §9.2. Vùng xám quanh 20% không bao giờ cho ra ✅ khi lãi đã vượt trần.
     - Lãi chậm trả và phạt vi phạm (`late_interest`, `breach_penalty`) so với quy định.
-    - `required_fields.py`: thiếu nội dung bắt buộc.
+    - `required_fields.py`: kiểm tra dữ liệu sản phẩm, không suy ra vi phạm pháp luật vì thiếu trường.
     - `principal_mismatch.py`: số ≠ chữ, ghi giấy ≠ thực nhận.
     - `unaccounted_money.py`: còn khoản tiền chưa được người dùng xác nhận bản chất.
 - **Không được làm:** gọi LLM; phát ⚖️ từ quy tắc `verified: false` (chỉ được phát ⚠️ kèm câu hỏi cần làm rõ).
@@ -359,3 +359,10 @@ Vì sao:
 Xem file riêng **`ConstractVerify_Phan_cong.md`**: phân công module cho Lộc và Hưng, điểm bàn giao và chữ ký hàm, fixture, quyền sửa file dùng chung, quy ước (đơn vị tiền, lỗi, git, công cụ), phát triển local và camera điện thoại, lịch 7 ngày, phương án khi trễ.
 
 > Các ngưỡng và cách tính pháp lý cần tra lại trên nguồn chính thức theo phụ lục của `ConstractVerify_Rule.md`. Kiến trúc để mọi ngưỡng nằm trong `knowledge/rules.yaml` có cờ `verified`, nên sửa căn cứ không phải sửa code.
+
+## Trạng thái triển khai intake của Hưng
+
+Xem `HUNG_HANDOFF.md`. Kiến trúc và 4 chữ ký module giữ nguyên. Route Hưng chỉ gọi
+port pipeline; chưa cài pipeline/storage của Lộc. Xem trước giá trị suy ra qua
+phản hồi có cấu trúc trước khi tạo confirmed. Missing dùng product_rules.yaml;
+áp dụng quyết định mới tại ADR 0001/0002.

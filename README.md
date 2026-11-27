@@ -17,6 +17,10 @@ Trợ lý AI quét và phân tích hợp đồng vay trước khi ký: tính **l
 
 ## Chạy local
 
+Phần intake của Hưng: xem [HUNG_HANDOFF.md](docs/HUNG_HANDOFF.md) để chạy test và
+nối pipeline. Pipeline/storage và các module phân tích của Lộc hiện chưa được
+cài đặt; route intake trả 503 nếu chưa gắn adapter, không trả báo cáo giả.
+
 Yêu cầu: Python ≥ 3.12 và [uv](https://docs.astral.sh/uv/), Node ≥ 20.
 
 ```bash

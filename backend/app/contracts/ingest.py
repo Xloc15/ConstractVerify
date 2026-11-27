@@ -12,17 +12,16 @@ from app.contracts.base import SCHEMA_VERSION, ContractModel, SchemaVersion
 
 
 class UploadedFile(ContractModel):
-    """Một file người dùng tải lên, đã lưu vào thư mục tạm của phiên.
+    """Một file người dùng tải lên, đã lưu vào thư mục tạm của phiên (Hưng chốt).
 
-    Chưa có đặc tả: đây là bản tối thiểu để `ingest.run` có input. Hưng chốt lại.
+    Không có `content_type`/`size_bytes`: `ingest` tự đọc magic bytes và kích thước file
+    trên đĩa, không tin giá trị do HTTP gửi lên.
     """
 
-    filename: str
-    content_type: str
-    """`image/jpeg`, `image/png`, `image/heic`, `application/pdf`."""
-    size_bytes: Annotated[int, Field(ge=0)]
     path: str
-    """Đường dẫn file trong thư mục tạm của phiên (platform/storage)."""
+    """Đường dẫn do platform/storage tạo trong thư mục của phiên. Không bao giờ lấy từ HTTP."""
+    name: str
+    """Tên file gốc, chỉ để hiển thị."""
 
 
 class PageQuality(ContractModel):

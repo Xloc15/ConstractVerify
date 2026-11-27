@@ -119,7 +119,7 @@ case01_khau_tru_phi_ho_so/
 
 | Dữ liệu | Người giữ | Người dùng | Quy tắc |
 |---|---|---|---|
-| `rules.yaml` → `R-REQUIRED-FIELDS` | Lộc | Hưng (`postprocess` sinh `missing`) | Đổi danh sách trường thì báo Hưng |
+| `product_rules.yaml` → dữ liệu cần để phân tích | Hưng; Lộc tích hợp loader | Hưng (`postprocess` sinh `missing`) | Quy tắc sản phẩm, không phải căn cứ pháp lý |
 | `traps.json` → `applies_to` | Lộc | dùng enum `LenderKind` mà `classify` (Hưng) xuất ra | Enum nằm trong `contracts/`, đổi qua PR có người kia duyệt |
 | `Classification.reason_codes` | Hưng | Lộc (báo cáo ❓ khi ngoài phạm vi) | Thêm mã mới thì thêm câu vào `extraction.vi.yaml` trong cùng PR |
 | `glossary/confirm.vi.yaml`, `glossary/legal.vi.yaml` | Hưng / Lộc | cả hai màn hình | Một thuật ngữ chỉ nằm ở một file; trùng thì app không khởi động |
@@ -298,3 +298,10 @@ Nếu một bên trễ **hơn 1 ngày** so với mốc: người kia tạm dừn
 4. Nhà cung cấp Vision LLM, API key và hạn mức; thời gian đo được với hợp đồng 3 trang.
 5. `Design.md`.
 6. Giờ họp nhanh mỗi ngày.
+
+## Cập nhật bàn giao phần Hưng (27/11/2026)
+
+Xem `HUNG_HANDOFF.md` và ADR 0001. Hưng triển khai intake, UI và port API;
+theo quyết định của Hưng, pipeline/storage/loader/LLMClient của Lộc giữ nguyên.
+Shared contracts và tài liệu cần Lộc review. Chưa nghiệm thu đủ 4 tính năng
+khi thiếu phần Lộc. Xác minh pháp lý theo ADR 0002: AI không tự bật verified.

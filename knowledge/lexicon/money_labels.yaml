@@ -1,0 +1,4 @@
+# Nhận diện từ vựng, không quyết định một khoản là lãi hay trái pháp luật.
+fees: [phí hồ sơ, phí tư vấn, phí thẩm định, phí dịch vụ, phí bảo hiểm]
+deposits: [tiền cọc, tiền giữ chỗ, ký quỹ]
+deductions: [khấu trừ, trừ trước, giữ lại]
