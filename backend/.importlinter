@@ -1,0 +1,53 @@
+# Quy tắc phụ thuộc: docs/ConstractVerify_Kien_truc_va_cau_truc_repo.md §5
+[importlinter]
+root_package = app
+
+[importlinter:contract:modules-independent]
+name = Các module không import lẫn nhau
+type = independence
+modules =
+    app.modules.ingest
+    app.modules.extraction
+    app.modules.classify
+    app.modules.confirm
+    app.modules.rule_engine
+    app.modules.clause_analysis
+    app.modules.aggregate
+    app.modules.explain
+    app.modules.output_guard
+
+[importlinter:contract:modules-boundaries]
+name = Module không import pipeline, api, storage
+type = forbidden
+source_modules =
+    app.modules
+forbidden_modules =
+    app.pipeline
+    app.api
+    app.platform.storage
+
+[importlinter:contract:platform-boundaries]
+name = Platform chỉ phụ thuộc contracts
+type = forbidden
+source_modules =
+    app.platform
+forbidden_modules =
+    app.modules
+    app.pipeline
+    app.api
+
+[importlinter:contract:api-boundaries]
+name = API không gọi thẳng module
+type = forbidden
+source_modules =
+    app.api
+forbidden_modules =
+    app.modules
+
+[importlinter:contract:pipeline-boundaries]
+name = Pipeline không import api
+type = forbidden
+source_modules =
+    app.pipeline
+forbidden_modules =
+    app.api

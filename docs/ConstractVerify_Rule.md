@@ -2,8 +2,9 @@
 
 > **Mô tả bài toán và yêu cầu (requirement)**. Bản dùng cho cuộc thi AI trong Fintech, chủ đề *"Imagine the Future Workspace (Human Centered. AI Powered)"*
 > Chủ đề dự thi: **Chống lừa đảo** (chính), **Trợ lý AI** (phụ)
-> Phiên bản: **v2**, 25/11/2026 (cập nhật theo kiến trúc module, xem "Lịch sử thay đổi" cuối file), thời gian thực hiện MVP (sản phẩm tối thiểu): **1 tuần**
+> Phiên bản: **v2.3**, 27/11/2026 (cập nhật theo kiến trúc module, xem "Lịch sử thay đổi" cuối file), thời gian thực hiện MVP (sản phẩm tối thiểu): **1 tuần**
 > Tài liệu chi tiết kiến trúc và cấu trúc repo: `ConstractVerify_Kien_truc_va_cau_truc_repo.md`
+> Schema dữ liệu và enum: `ConstractVerify_Data_Contracts.md`
 
 ---
 
@@ -98,46 +99,49 @@ Phân loại được làm **bằng code** (bảng quyết định), dựa trên
 Kiến trúc **modular monolith** (nguyên khối chia module): backend là 1 ứng dụng FastAPI gồm 9 module theo luồng; frontend là 1 ứng dụng web riêng. Các module không gọi nhau; thứ tự chạy do `pipeline` điều phối.
 
 ```
-[Ảnh / PDF hợp đồng] + loại bên cho vay người dùng chọn
-      │
-      ▼
-0. ingest (CODE) ─────────── kiểm tra mờ/lóa, giới hạn trang, PDF → ảnh, sắp xếp trang
-      │
-      ▼
-1. extraction (LLM #1) ───── Vision LLM đọc ảnh (kể cả chữ viết tay) → ExtractionResult:
-      │                       trường thông tin + trạng thái, mọi khoản tiền (kể cả ngụy trang),
-      │                       điều khoản có id/trang, danh sách mục thiếu
-      │
-      ├────(chạy nền ngay)────────────────────────────────┐
-      ▼                                                   │
-2. classify (CODE) ──────── loại hợp đồng + loại bên cho vay → chọn bộ quy tắc
-      │                      ngoài phạm vi ──► dừng sớm, trả ❓
-      ▼                                                   │
-3. confirm ─────────────── 👤 người dùng xác nhận/sửa số liệu → ConfirmedLoanInfo
-      │                                                   │
-      ▼                                                   ▼
-4a. rule_engine (CODE) ──── dòng tiền,          4b. clause_analysis (LLM #2 + RAG) ──
-      lãi suất thực, so ngưỡng,                   phân loại điều khoản theo danh mục bẫy,
-      kiểm tra nội dung bắt buộc                  đối chiếu đoạn luật đã lọc
-      │                                                   │
-      └────────────────────► 5. aggregate (CODE) ◄────────┘
-                                gộp trùng, xử lý xung đột (số của 4a thắng),
-                                kiểm chứng từng phát hiện, kết luận tổng
-                                      │
-                                      ▼
-                             6. explain ─────── lời giải thích + trích dẫn
-                                (template theo mã bẫy; LLM #3 tùy chọn để viết câu tổng)
-                                      │
-                                      ▼
-                             7. output_guard (CODE) ── kiểm tra lời văn lần cuối
-                                (số khớp, trích dẫn có trong kho, giữ từ phủ định)
-                                      │
-                                      ▼
-                             Báo cáo cho người dùng (+ chuyển ca ❌/❓ cho tư vấn viên)
+[Frontend: ScanScreen]
+        │  ảnh/PDF + lender_type (loại bên cho vay người dùng chọn)
+        ▼
+ 0. ingest (code)
+        │  PageSet
+        ▼
+ 1. extraction (LLM #1)
+        │  ExtractionResult
+        ▼
+ 2. classify (code)
+        ├── Classification (out_of_scope) ──► Dừng sớm: báo cáo ❓ ──► [Frontend: ReportScreen]
+        │
+        ├── clauses + Classification (in_scope / needs_verification) ──┐
+        │                                                               ▼
+        │  ExtractionResult + Classification          4b. clause_analysis (LLM #2 + RAG)
+        ▼                                                 chạy nền, song song với bước 3
+ 3. confirm ◄── edits ── [Frontend: ConfirmScreen]                      │
+        │  ConfirmedLoanInfo + Classification                           │
+        ▼                                                               │
+ 4a. rule_engine (code)                                                 │ Finding[]
+        │  CalculationResult + Finding[]                                │
+        ▼                                                               │
+ 5. aggregate (code) ◄──────────────────────────────────────────────────┘
+        │  AggregatedResult (+ CalculationResult)
+        ▼
+ 6. explain (template + LLM #3 tùy chọn)
+        │  ReportDraft
+        ▼
+ 7. output_guard (code)
+        │  Report
+        ▼
+[Frontend: ReportScreen]
 ```
 
-Ghi chú về luồng:
-- **4b chạy nền ngay sau bước 1**, song song với lúc người dùng xác nhận, vì phân tích điều khoản chỉ cần văn bản điều khoản. Đây là cách chính để đạt NFR-1.
+Nhãn trên mỗi mũi tên là object trong `contracts/` được `pipeline` truyền từ module trước sang module sau (gọi hàm trực tiếp, không qua API). Ngoài các object trên mũi tên, `pipeline` còn truyền `KnowledgeBase` cho các module cần tri thức, và truyền lại `CalculationResult` + `ConfirmedLoanInfo` cho `output_guard` để kiểm số.
+
+**Thời điểm chạy nền `clause_analysis`:** khởi động **ngay sau `classify`**, và chỉ khi hợp đồng `in_scope` hoặc `needs_verification`. Lý do:
+- `classify` là code thuần, chạy mất vài mili giây, nên chờ nó không làm người dùng chờ thêm.
+- `clause_analysis` cần `Classification` (`rule_set`, `lender_kind`) để lọc danh mục bẫy và đoạn luật trước khi gọi LLM.
+- Hợp đồng `out_of_scope` không bao giờ tốn một lần gọi LLM #2.
+- Chỉ phải hủy và chạy lại khi người dùng **đổi loại bên cho vay** ở màn Xác nhận.
+
+Ghi chú khác về luồng:
 - **Người dùng sửa số liệu** → tạo `ConfirmedLoanInfo` version mới, chạy lại từ 4a (toàn bộ là code, rất nhanh). 4b chỉ chạy lại khi loại hợp đồng thay đổi.
 - **Kiểm tra hai lần:** bước 5 kiểm từng phát hiện (mã bẫy, đoạn trích, căn cứ); bước 7 kiểm lời giải thích (vì bước 6 có thể dùng LLM).
 
@@ -188,7 +192,8 @@ Ghi chú về luồng:
 ```yaml
 civil_loan:                      # Vay dân sự (BLDS 2015)
   metric: legal_rate             # đại lượng DUY NHẤT dùng để so ngưỡng (xem "Hai đại lượng lãi suất" bên dưới)
-  grey_zone_pp: 5                # vùng xám ±5 điểm % quanh ngưỡng 20% và 100% (nhóm chốt)
+  legal_rate_formula: simple_on_avg_outstanding_v1   # lãi đơn trên dư nợ bình quân theo ngày (Data_Contracts §8.4)
+  grey_zone_relative: 0.10       # vùng xám ±10% của ngưỡng: 18–22% quanh 20%, 90–110% quanh 100%
   rules:
     - id: R-RATE-CAP
       max_annual_rate: 0.20      # Đ.468 k1: tối đa 20%/năm; phần vượt không có hiệu lực
@@ -201,15 +206,19 @@ civil_loan:                      # Vay dân sự (BLDS 2015)
       source_chunk_id: blhs2015-d201
       verified: false
     - id: R-LATE-INTEREST
-      late_interest_max_annual_rate: 0.20  # CẦN XÁC MINH: cơ chế lãi chậm trả (Đ.466 kết hợp Đ.357/468) có thể không phải một trần 20% đơn giản
-      source_chunk_id: blds2015-d466
+      overdue_principal_max_multiple: 1.5  # CẦN XÁC MINH: Đ.466 k5 — lãi trên nợ gốc quá hạn ≤ 150% lãi trong hạn; chỉ phát ⚠️
+      source_chunk_id: blds2015-d466-k5
+      verified: false
+    - id: R-BREACH-PENALTY
+      flag_if: [penalty_and_late_interest_on_same_amount, penalty_charged_per_day]   # CẦN XÁC MINH: Đ.418 BLDS, NQ 01/2019/NQ-HĐTP; BLDS không đặt trần mức phạt → chỉ phát ⚠️
+      source_chunk_id: blds2015-d418
       verified: false
     - id: R-DEFAULT-RATE
       default_rate_if_unspecified: 0.10    # 50% mức trần; CHỈ áp dụng khi có tranh chấp và có thỏa thuận trả lãi nhưng không ghi rõ mức. KHÔNG dùng làm lãi mặc định để tính
       source_chunk_id: blds2015-d468-k2
       verified: false
     - id: R-REQUIRED-FIELDS
-      required_fields: [lender, borrower, principal, interest_rate, term, repayment_method, signatures]
+      required_fields: [lender, borrower, principal, interest_rate, term, repayment_method, signature_blocks]   # signature_blocks = CÓ Ô KÝ cho hai bên; người vay chưa ký là bình thường
       verified: false
 
 credit_institution:              # Ngoài phạm vi MVP → dừng sớm ở bước classify
@@ -223,19 +232,30 @@ credit_institution:              # Ngoài phạm vi MVP → dừng sớm ở bư
 
 | Đại lượng | Dùng để | Cách tính |
 |---|---|---|
-| `legal_rate` | **So ngưỡng** 20% và 100% | Đề xuất: lãi đơn/năm tính trên **tiền thực nhận**, coi mọi khoản bên vay trả cho bên cho vay ngoài gốc (phí, khấu trừ, tiền giữ chỗ không hoàn lại…) là lãi. **Nhóm phải chốt công thức và đối chiếu với Nghị quyết 01/2021/NQ-HĐTP trước khi code** |
+| `legal_rate` | **So ngưỡng** 20% và 100% | Đã chốt: lãi đơn/năm tính trên **dư nợ bình quân theo ngày**, bắt đầu từ tiền thực nhận. Mỗi khoản trả được phân bổ vào chi phí trước rồi mới vào gốc. Mọi chi phí vay (phí, khấu trừ, tiền giữ chỗ không hoàn lại…) đều coi là lãi. Chi tiết và ví dụ: `ConstractVerify_Data_Contracts.md` §8.4. **Vẫn phải đối chiếu với Nghị quyết 01/2021/NQ-HĐTP trước khi đặt `verified: true`** |
 | `economic_rate` | **Giải thích** chi phí thực cho người dùng | IRR theo ngày thực (XIRR), báo cả danh nghĩa/năm và hiệu dụng/năm |
 
 Lý do tách: cùng một hợp đồng ví dụ, các quy ước tính khác nhau cho kết quả từ ~91% đến ~114%/năm, nằm ngang qua ngưỡng 100%. Kết luận không được phụ thuộc vào việc chọn công thức nào lúc code.
 
 Ngưỡng phân loại (so trên `legal_rate`):
 
-| `legal_rate` (danh nghĩa/năm) | Kết luận |
-|---|---|
-| ≤ 20% | ✅ Trong giới hạn |
-| > 20% và < 100% | ⚠️ Phần vượt không có hiệu lực, có thể bị xử phạt hành chính |
-| ≥ 100% | ❌ Dấu hiệu cho vay lãi nặng (cần thêm điều kiện về số tiền thu lợi bất chính để cấu thành tội) |
-| Nằm trong vùng xám (±`grey_zone_pp` quanh 20% hoặc 100%) | Trả kết luận ở mức **nhẹ hơn** kèm ghi chú "sát ngưỡng, cần tư vấn viên"; không bao giờ ra ❌ chắc chắn |
+| `legal_rate` (danh nghĩa/năm) | `rate_zone` | Đóng góp vào kết luận |
+|---|---|---|
+| ≤ 18% | `within_cap` | ✅ Trong giới hạn |
+| 18% < r ≤ 20% | `near_cap_below` | ✅ kèm ghi chú "sát ngưỡng" |
+| 20% < r ≤ 22% | `near_cap_above` | ⚠️ kèm ghi chú cần tư vấn viên (**không bao giờ ✅** khi đã vượt trần) |
+| 22% < r < 90% | `above_cap` | ⚠️ Phần vượt không có hiệu lực, có thể bị xử phạt hành chính |
+| 90% ≤ r < 110% | `near_criminal` | ⚠️ kèm ghi chú "sát ngưỡng 100%, cần tư vấn viên"; không ra ❌ chỉ vì lãi |
+| ≥ 110% | `criminal_level` | ❌ Dấu hiệu cho vay lãi nặng (cần thêm điều kiện về số tiền thu lợi bất chính để cấu thành tội) |
+| Không tính được | `unknown` | ❓ |
+
+Các mốc trên tính từ `grey_zone_relative` = 0,10. Vùng xám chỉ được hạ ❌ xuống ⚠️, không hạ ⚠️ xuống ✅.
+
+Hai trường hợp kết luận về lãi bị giới hạn ở ⚠️ dù `legal_rate` cao:
+- Hợp đồng `needs_verification`.
+- Kết luận phụ thuộc vào một giả định chưa chắc chắn, ví dụ một khoản tiền không rõ có được hoàn lại không. Lúc đó báo cáo nêu câu hỏi cụ thể để người dùng hỏi lại bên cho vay.
+
+Chi tiết: `ConstractVerify_Data_Contracts.md` §8.3, §9.2.
 
 ### 6.2 Kho văn bản pháp luật (dùng cho RAG)
 
@@ -244,6 +264,7 @@ Ngưỡng phân loại (so trên `legal_rate`):
 | Bộ luật Dân sự 2015 | Điều 463–471 (hợp đồng vay tài sản, lãi suất, nghĩa vụ trả nợ, trả trước hạn) |
 | Bộ luật Hình sự 2015 (sửa đổi 2017) | Điều 201 (tội cho vay lãi nặng trong giao dịch dân sự) |
 | Nghị quyết 01/2021/NQ-HĐTP | Hướng dẫn áp dụng Điều 201, cách tính thu lợi bất chính |
+| Nghị quyết 01/2019/NQ-HĐTP | Hướng dẫn áp dụng quy định về lãi, lãi suất, phạt vi phạm (dùng cho lãi chậm trả và phạt vi phạm) |
 | Nghị định 144/2021/NĐ-CP | Xử phạt hành chính hành vi cho vay vượt lãi suất |
 | Luật Bảo vệ quyền lợi người tiêu dùng 2023 | Điều 23 (hình thức hợp đồng theo mẫu), Điều 25 (điều khoản không được phép) |
 
@@ -269,98 +290,27 @@ Mỗi chunk có thêm `chunk_id` duy nhất (ví dụ `blds2015-d468-k1`). Mọi
 
 ## 7. Cấu trúc dữ liệu
 
-> **Thay đổi so với v1:** `LoanInfo` được tách thành **hai** object theo giai đoạn của dữ liệu: `ExtractionResult` (chưa tin được, do LLM đọc ra) và `ConfirmedLoanInfo` (đã được người dùng xác nhận, dùng để tính). `contract_type` chuyển sang object riêng `Classification` do module `classify` tạo. Schema đầy đủ và enum xem tài liệu kiến trúc, mục 2.1.
+> Schema đầy đủ, enum và invariant của mọi object nằm ở **`ConstractVerify_Data_Contracts.md`** (nguồn sự thật duy nhất). Mục này chỉ tóm tắt.
 
 | Object | Tạo bởi | Dùng bởi | Đặc điểm |
 |---|---|---|---|
-| `ExtractionResult` | 1. extraction | classify, màn Xác nhận, clause_analysis | Mỗi trường có `status`, `confidence`, `evidence`; có danh sách `missing`, `inconsistencies`, `unaccounted_amounts` |
-| `Classification` | 2. classify | mọi bước sau | `contract_type`, `scope`, `rule_set`, lý do |
-| `ConfirmedLoanInfo` | 3. confirm | rule_engine và các bước sau | Bất biến, có `version` + `hash`; giá trị gọn, mỗi trường có `source` |
+| `ExtractionResult` | 1. extraction | classify, màn Xác nhận, clause_analysis | Mỗi trường là `FieldValue` (`value`, `status`, `raw_text`, `confidence`, `evidence`); `money_items`, `clauses` phủ toàn văn bản; `missing`, `inconsistencies`, `unaccounted_amounts` do code sinh |
+| `Classification` | 2. classify | mọi bước sau | `document_kind`, `lender_kind`, `scope`, `rule_set`, `reason_codes` |
+| `ConfirmEdits` | màn Xác nhận | 3. confirm | Chỉnh sửa và quyết định của người dùng |
+| `ConfirmedLoanInfo` | 3. confirm | rule_engine và các bước sau | Bất biến, có `version` + `hash`; mỗi trường là `ConfirmedValue` có `source` và `original_status` |
+| `CalculationResult` | 4a. rule_engine | aggregate, explain, output_guard | Dòng tiền, `cost_items`, `legal_rate`, `economic_rate`, `rate_zone` |
+| `Finding` | 4a, 4b | aggregate, explain | Loại, mã bẫy / mã quy tắc, vị trí, căn cứ (`chunk_id`), hành động |
+| `AggregatedResult` | 5. aggregate | explain | Kết luận tổng, finding đã kiểm chứng và sắp xếp |
 
 `rule_engine` **chỉ nhận** `ConfirmedLoanInfo`, nên không thể tính lãi trên dữ liệu người dùng chưa duyệt.
 
-### 7.1 `ExtractionResult` (kết quả trích xuất, rút gọn)
-
-```json
-{
-  "document": { "is_loan_contract": { "value": true, "confidence": 0.95, "reason": "..." } },
-  "parties": {
-    "lender":   { "name": { "value": "Nguyễn Văn A", "status": "found", "confidence": 0.93, "evidence": { "page": 1, "clause_id": "c1" } },
-                  "kind_hint": { "value": "individual", "status": "found", "confidence": 0.7 } },
-    "borrower": { "name": { "value": "Trần Thị B", "status": "found", "confidence": 0.95 } }
-  },
-  "fields": {
-    "principal_stated":   { "value": 10000000, "raw_text": "10.000.000đ", "status": "found", "confidence": 0.98, "evidence": { "page": 1, "clause_id": "c2" } },
-    "principal_in_words": { "value": "Mười triệu đồng", "status": "found", "confidence": 0.9 },
-    "amount_received":    { "value": null, "status": "not_stated" },
-    "disbursement_date":  { "value": null, "status": "not_stated" },
-    "term":               { "value": { "count": 3, "unit": "month" }, "status": "found" },
-    "interest":           { "value": { "rate": 0.01, "period": "month", "method": "simple", "base": "principal_stated" }, "status": "found" },
-    "repayment":          { "value": { "schedule": null, "schedule_rule": { "frequency": "month", "count": 3, "principal_at": "end" } }, "status": "ambiguous" },
-    "late_penalty":       { "value": { "rate": 0.05, "period": "day", "base": "outstanding" }, "raw_text": "...", "status": "found" },
-    "prepayment":         { "value": null, "status": "not_stated" },
-    "signatures":         { "value": { "lender": true, "borrower": false }, "status": "found" }
-  },
-  "money_items": [
-    { "id": "m1", "label_in_contract": "phí hồ sơ", "amount": 2000000,
-      "payer": "borrower", "payee": "lender", "timing": "at_disbursement",
-      "deducted_from_disbursement": true, "refundable": false,
-      "nature": "disguised_interest", "nature_reason": "...", "confidence": 0.85,
-      "evidence": { "page": 1, "clause_id": "c3" } }
-  ],
-  "clauses": [ { "id": "c3", "page": 1, "heading": "Điều 3. Lãi suất và phí", "text": "..." } ],
-  "missing": [ { "field": "amount_received", "reason": "not_stated", "impact": "..." } ],
-  "inconsistencies": [ { "type": "stated_vs_received", "fields": ["principal_stated", "money_items.m1"], "detail": "..." } ],
-  "unaccounted_amounts": [ { "raw_text": "500.000đ", "page": 2, "clause_id": "c7", "context": "..." } ],
-  "contract_type_signals": { "lender_has_tax_code": false, "license_mentioned": false, "keywords": ["vay tiền"] }
-}
-```
-
-Ba nguyên tắc thiết kế:
+Bốn nguyên tắc thiết kế:
 1. **Mỗi trường có `status`:** `found` · `not_stated` (hợp đồng không ghi) · `unreadable` (ảnh không đọc được) · `ambiguous` (ghi nhưng mơ hồ). Phân biệt "không ghi" với "không đọc được" vì hai trường hợp dẫn tới hành động khác nhau (cảnh báo điều khoản thiếu / yêu cầu chụp lại).
-2. **Mọi khoản tiền vào chung `money_items`**, tách *tên trên giấy* (`label_in_contract`) khỏi *bản chất kinh tế* (`nature`), nên khoản tiền mang tên lạ không bị rơi mất. `nature`: `principal` · `interest` · `disguised_interest` · `penalty` · `collateral_deposit` · `third_party_fee` · `unknown`.
+2. **Mỗi loại khoản tiền chỉ nằm ở một chỗ:** gốc, lãi theo hợp đồng, lãi chậm trả, phạt vi phạm, phí trả trước hạn có trường riêng; mọi khoản khác (phí, khấu trừ, tiền giữ chỗ, tiền cọc) vào `money_items`, tách *tên trên giấy* khỏi *bản chất kinh tế*. Nhờ vậy không tính hai lần và khoản tiền tên lạ không bị rơi mất.
 3. **Lưới an toàn bằng code:** quét toàn bộ văn bản điều khoản tìm cụm có dạng số tiền; cụm nào không khớp một trường hoặc `money_items` thì đưa vào `unaccounted_amounts` để người dùng xác nhận.
+4. **Khoản nào được tính vào lãi thực do `rule_engine` quyết định** bằng quy tắc cố định: bên vay trả cho bên cho vay, không hoàn lại, không phải khoản phát sinh khi vi phạm. Các dữ kiện của quy tắc này (`payer`, `payee`, `refundable`, `timing`) được **người dùng xác nhận**; `nature` do LLM gợi ý chỉ dùng để giải thích.
 
-> `nature` do LLM **gợi ý** để giải thích và để người dùng xác nhận. Khoản nào **được tính vào lãi thực** do `rule_engine` quyết định bằng quy tắc cố định: mọi khoản bên vay trả cho bên cho vay, không hoàn lại, ngoài tiền gốc đều là chi phí vay.
-
-### 7.2 `ConfirmedLoanInfo` (dữ liệu đã xác nhận, dùng để tính)
-
-```json
-{
-  "version": 2, "hash": "sha256:...",
-  "contract_type": "civil_loan",
-  "principal_stated":  { "value": 10000000, "source": "extracted" },
-  "amount_received":   { "value": 8000000,  "source": "user_edited" },
-  "disbursement_date": { "value": "2026-11-25", "source": "user_edited" },
-  "repayment_schedule": [ { "due": "2026-12-25", "amount": 100000 }, { "due": "2027-01-25", "amount": 100000 }, { "due": "2027-02-25", "amount": 10100000 } ],
-  "money_items": [ { "id": "m1", "amount": 2000000, "counts_as_cost": true, "source": "extracted" } ],
-  "late_penalty": { "rate": 0.05, "period": "day", "base": "outstanding", "source": "extracted" },
-  "unresolved_missing": ["prepayment"]
-}
-```
-
-- `source`: `extracted` (LLM đọc, người dùng giữ nguyên) · `user_edited` (người dùng sửa) · `derived` (code suy ra, ví dụ `thực nhận = ghi giấy − Σ khấu trừ`; bắt buộc người dùng bấm xác nhận).
-- Màn xác nhận chỉ hỏi **6–8 trường then chốt**: loại bên cho vay, gốc ghi giấy, tiền thực nhận, ngày nhận tiền, lịch/quy tắc trả, lãi ghi trên giấy, lãi phạt, các khoản tiền chưa rõ bản chất.
-- Mỗi lần sửa tạo version mới; báo cáo chỉ hiển thị khi `Report.input_hash` khớp version hiện tại.
-
-### 7.3 `Finding` (mỗi phát hiện)
-
-| Trường | Nội dung |
-|---|---|
-| `id` | Mã phát hiện |
-| `source` | `rule_engine` / `clause_analysis` (cả hai nếu đã gộp trùng) |
-| `location` | Trang, `clause_id`, vùng tô sáng trên ảnh |
-| `type` | `legal_risk` / `unfavorable` / `fraud_signal` / `insufficient_basis` |
-| `trap_code` | Mã trong danh mục bẫy (T01–T14) |
-| `rule_id` | Mã quy tắc trong `rules.yaml` (với phát hiện từ `rule_engine`) |
-| `original_text` | Trích đoạn ngắn, giữ nguyên số liệu và các từ phủ định; phải là chuỗi con của văn bản điều khoản |
-| `explanation` | Giải thích bằng ngôn ngữ dễ hiểu và tác động tới người vay (do module `explain` điền) |
-| `calculation` | Công thức, đầu vào, giả định (nếu có), lấy từ `CalculationResult` |
-| `legal_basis` | Danh sách `chunk_id` (**chỉ lấy từ kho**); nhãn hiển thị (văn bản, điều, khoản, URL) do code dựng |
-| `confidence` | Mức chắc chắn của OCR, trích xuất và kết luận |
-| `action` | Câu hỏi cần làm rõ / không ký / gửi tư vấn viên |
-
-Phát hiện không qua kiểm chứng ở bước `aggregate` bị **hạ xuống** `insufficient_basis`, không bị xóa.
+Mỗi lần người dùng sửa số liệu tạo version mới; báo cáo chỉ hiển thị khi `Report.input_hash` khớp version hiện tại. Phát hiện không qua kiểm chứng ở bước `aggregate` bị **hạ xuống** `insufficient_basis`, không bị xóa.
 
 ### 7.4 Ví dụ một phát hiện
 
@@ -370,7 +320,7 @@ Phát hiện không qua kiểm chứng ở bước `aggregate` bị **hạ xuố
 | Loại | 🚨 Dấu hiệu tín dụng đen · T01 + T03 |
 | Nội dung gốc | "Bên B thanh toán phí hồ sơ 2.000.000đ khi nhận tiền… Bên B xác nhận đã nhận đủ 10.000.000đ" |
 | Giải thích | Bạn thực nhận 8 triệu nhưng phải trả 10,3 triệu sau 3 tháng. "Phí hồ sơ" thực chất là tiền lãi trả trước. |
-| Tính toán | `legal_rate` (dùng so ngưỡng; giả sử nhóm chốt lãi đơn trên tiền thực nhận, tính theo ngày): tổng chi phí 2,3 triệu / 8 triệu thực nhận trong 92 ngày ≈ **114%/năm**, gấp ~5,7 lần mức tối đa 20%/năm. `economic_rate` (để giải thích): IRR ≈ 8,88%/tháng → ≈ 106,6%/năm danh nghĩa |
+| Tính toán | `legal_rate` (dùng so ngưỡng; lãi đơn trên dư nợ bình quân theo ngày, ở đây gốc trả cuối kỳ nên dư nợ luôn là 8 triệu): tổng chi phí 2,3 triệu / 8 triệu thực nhận trong 92 ngày ≈ **114%/năm**, gấp ~5,7 lần mức tối đa 20%/năm. `economic_rate` (để giải thích): IRR ≈ 8,88%/tháng → ≈ 106,6%/năm danh nghĩa |
 | Căn cứ | BLDS 2015 Điều 468 khoản 1; BLHS Điều 201; Nghị quyết 01/2021/NQ-HĐTP (hiển thị từ `chunk_id`) |
 | Hành động | Không nên ký. Nếu buộc phải vay, yêu cầu ghi đúng số tiền thực nhận vào hợp đồng; liên hệ tư vấn viên. |
 
@@ -451,9 +401,21 @@ Các quy định nêu trong tài liệu (trần 20%/năm tại Điều 468 BLDS 
 
 ## Lịch sử thay đổi
 
+**v2.3 (27/11/2026)**, chốt các quyết định Q1–Q8 của `ConstractVerify_Data_Contracts.md` §11:
+- §6.1: `legal_rate` = lãi đơn trên dư nợ bình quân theo ngày, phân bổ vào chi phí trước; vùng xám đổi từ ±5 điểm % sang ±10% của ngưỡng (18–22%, 90–110%); `R-LATE-INTEREST` đổi sang mức 150% lãi trong hạn; thêm `R-BREACH-PENALTY` (chỉ phát ⚠️); kết luận về lãi bị giới hạn ở ⚠️ khi phụ thuộc giả định chưa chắc chắn.
+- §6.2: thêm Nghị quyết 01/2019/NQ-HĐTP vào kho luật.
+
+**v2.2 (27/11/2026)**, sửa theo `ConstractVerify_Review_Data_Contracts.md`:
+- §6.1: `R-REQUIRED-FIELDS` dùng `signature_blocks` (có ô ký) thay cho `signatures`; bảng ngưỡng chuyển sang `rate_zone`, vùng xám quanh 20% không bao giờ cho ra ✅ khi đã vượt trần.
+- §7: bỏ schema chi tiết trùng lặp, chuyển toàn bộ sang `ConstractVerify_Data_Contracts.md`; thêm nguyên tắc "mỗi loại khoản tiền chỉ nằm ở một chỗ".
+
+**v2.1 (27/11/2026)**:
+- §5.1: `clause_analysis` khởi động **sau `classify`** (chỉ khi trong phạm vi), không còn khởi động ngay sau `extraction`. Tránh gọi LLM #2 vô ích cho hợp đồng ngoài phạm vi, và vì `clause_analysis` cần `contract_type` để lọc bẫy và đoạn luật.
+- §5.1: sơ đồ luồng ghi object dữ liệu được truyền trên từng mũi tên.
+
 **v2 (25/11/2026)**, cập nhật theo kiến trúc module:
 - §3.3: thêm dừng sớm khi ngoài phạm vi; phân loại bằng bảng quyết định trong code.
-- §5.1: thay luồng 10 bước bằng 9 module (`ingest` → `extraction` → `classify` → `confirm` → `rule_engine` ∥ `clause_analysis` → `aggregate` → `explain` → `output_guard`); `clause_analysis` chạy nền ngay sau trích xuất; thêm kiểm tra lần cuối cho lời giải thích.
+- §5.1: thay luồng 10 bước bằng 9 module (`ingest` → `extraction` → `classify` → `confirm` → `rule_engine` ∥ `clause_analysis` → `aggregate` → `explain` → `output_guard`); `clause_analysis` chạy nền song song với bước xác nhận; thêm kiểm tra lần cuối cho lời giải thích.
 - §5.2, §5.3: bỏ nắn phối cảnh khỏi MVP; giải nghiệm IRR bằng bisection trên `Decimal`; kho tri thức MVP dùng file + lọc metadata thay cho pgvector/FAISS.
 - §6.1: `rules.yaml` thêm `id`, `source_chunk_id`, cờ `verified`; tách `legal_rate` / `economic_rate`; thêm vùng xám; ghi chú các quy tắc cần xác minh.
 - §6.2: thêm `chunk_id`; mô tả cách truy xuất trong MVP.

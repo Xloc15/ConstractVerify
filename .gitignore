@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Môi trường và bí mật
+.env
+.env.*
+!.env.example
+
+# Dữ liệu phiên, ảnh hợp đồng thật (KHÔNG commit)
+tmp/
+sessions/
+uploads/
+*.heic
+*.HEIC
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
