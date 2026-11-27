@@ -13,10 +13,10 @@
       "payee_designated_by_lender": null,
       "refundable": "no",
       "deducted_from_disbursement": "yes",
-      "timing": "at_disbursement",
-      "frequency": null,
       "amount": 2000000,
-      "occurrences": null
+      "occurrences": null,
+      "timing": "at_disbursement",
+      "frequency": null
     }
   ],
   "unaccounted_decisions": [],

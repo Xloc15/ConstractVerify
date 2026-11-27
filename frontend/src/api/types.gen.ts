@@ -77,6 +77,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AmountBase
+         * @enum {string}
+         */
+        AmountBase: "principal_stated" | "amount_received" | "outstanding" | "overdue_amount" | "unknown";
+        /**
+         * BBox
+         * @description Khung trên ảnh, tỷ lệ 0–1. MVP luôn null.
+         */
+        BBox: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+        };
         /** Body_upload_pages_api_sessions__session_id__pages_post */
         Body_upload_pages_api_sessions__session_id__pages_post: {
             /** Files */
@@ -84,13 +103,10 @@ export interface components {
             /** Order */
             order: string;
         };
-        /** Borrower */
-        Borrower: {
+        /** BorrowerParty */
+        BorrowerParty: {
             name: components["schemas"]["FieldValue_str_"];
-            /**
-             * Id Number Present
-             * @default false
-             */
+            /** Id Number Present */
             id_number_present: boolean;
         };
         /** Classification */
@@ -98,31 +114,17 @@ export interface components {
             /**
              * Schema Version
              * @default 1.0
+             * @constant
              */
-            schema_version: string;
-            /**
-             * Document Kind
-             * @enum {string}
-             */
-            document_kind: "loan_contract" | "not_a_loan" | "unclear";
+            schema_version: "1.0";
+            document_kind: components["schemas"]["DocumentKind"];
             lender_kind_user: components["schemas"]["LenderKind"];
             lender_kind: components["schemas"]["LenderKind"];
-            /**
-             * Scope
-             * @enum {string}
-             */
-            scope: "in_scope" | "out_of_scope" | "needs_verification";
-            /** Rule Set */
-            rule_set: "civil_loan" | null;
-            /**
-             * Conflict
-             * @default false
-             */
+            scope: components["schemas"]["Scope"];
+            rule_set: components["schemas"]["RuleSet"] | null;
+            /** Conflict */
             conflict: boolean;
-            /**
-             * Reason Codes
-             * @default []
-             */
+            /** Reason Codes */
             reason_codes: string[];
             /** Input Hash */
             input_hash: string;
@@ -131,11 +133,7 @@ export interface components {
         Clause: {
             /** Id */
             id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "preamble" | "article" | "signature_area" | "note";
+            kind: components["schemas"]["ClauseKind"];
             /** Pages */
             pages: number[];
             /** Heading */
@@ -143,38 +141,66 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** ConfirmEdits */
+        /**
+         * ClauseKind
+         * @enum {string}
+         */
+        ClauseKind: "preamble" | "article" | "signature_area" | "note";
+        /**
+         * ConfirmEdits
+         * @description Chỉ gửi những gì người dùng sửa hoặc xác nhận.
+         */
         ConfirmEdits: {
             /**
              * Schema Version
              * @default 1.0
+             * @constant
              */
-            schema_version: string;
+            schema_version: "1.0";
             /** Extraction Id */
             extraction_id: string;
             /** Based On Version */
             based_on_version?: number | null;
             lender_kind?: components["schemas"]["LenderKind"] | null;
-            /** Field Overrides */
-            field_overrides?: {
+            /**
+             * Field Overrides
+             * @default {}
+             */
+            field_overrides: {
                 [key: string]: unknown;
             };
-            /** Money Item Decisions */
-            money_item_decisions?: components["schemas"]["MoneyItemDecision"][];
-            /** Unaccounted Decisions */
-            unaccounted_decisions?: components["schemas"]["UnaccountedDecision"][];
-            /** Confirmed Derived */
-            confirmed_derived?: string[];
-            /** Acknowledged Warnings */
-            acknowledged_warnings?: string[];
+            /**
+             * Money Item Decisions
+             * @default []
+             */
+            money_item_decisions: components["schemas"]["MoneyItemDecision"][];
+            /**
+             * Unaccounted Decisions
+             * @default []
+             */
+            unaccounted_decisions: components["schemas"]["UnaccountedDecision"][];
+            /**
+             * Confirmed Derived
+             * @default []
+             */
+            confirmed_derived: string[];
+            /**
+             * Acknowledged Warnings
+             * @default []
+             */
+            acknowledged_warnings: string[];
         };
-        /** ConfirmedLoanInfo */
+        /**
+         * ConfirmedLoanInfo
+         * @description Bất biến; mỗi lần sửa tạo version mới. `hash` không tính `version` và `hash`.
+         */
         ConfirmedLoanInfo: {
             /**
              * Schema Version
              * @default 1.0
+             * @constant
              */
-            schema_version: string;
+            schema_version: "1.0";
             /** Version */
             version: number;
             /** Hash */
@@ -184,10 +210,10 @@ export interface components {
             /** Classification Hash */
             classification_hash: string;
             lender_kind: components["schemas"]["ConfirmedValue_LenderKind_"];
-            parties_present: components["schemas"]["Presence"];
-            id_number_present: components["schemas"]["Presence"];
-            principal_stated: components["schemas"]["ConfirmedValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"];
-            amount_received: components["schemas"]["ConfirmedValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"];
+            parties_present: components["schemas"]["PartyFlags"];
+            id_number_present: components["schemas"]["PartyFlags"];
+            principal_stated: components["schemas"]["ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"];
+            amount_received: components["schemas"]["ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"];
             disbursement_date: components["schemas"]["ConfirmedValue_date_"];
             term: components["schemas"]["ConfirmedValue_Term_"];
             stated_interest: components["schemas"]["ConfirmedValue_InterestTerms_"];
@@ -205,9 +231,12 @@ export interface components {
              * Unresolved
              * @default []
              */
-            unresolved: components["schemas"]["Unresolved"][];
+            unresolved: components["schemas"]["UnresolvedField"][];
         };
-        /** ConfirmedMoneyItem */
+        /**
+         * ConfirmedMoneyItem
+         * @description Chỉ chứa DỮ KIỆN. Không có `counts_as_cost`: rule_engine quyết định (§8.2).
+         */
         ConfirmedMoneyItem: {
             /** Id */
             id: string;
@@ -215,57 +244,22 @@ export interface components {
             label: string;
             /** Amount */
             amount: number;
-            /**
-             * Dates
-             * @default []
-             */
+            /** Dates */
             dates: string[];
-            /**
-             * Payer
-             * @enum {string}
-             */
-            payer: "borrower" | "lender" | "third_party" | "unknown";
-            /**
-             * Payee
-             * @enum {string}
-             */
-            payee: "borrower" | "lender" | "third_party" | "unknown";
-            /**
-             * Mandatory
-             * @enum {string}
-             */
-            mandatory: "yes" | "no" | "unclear";
-            /** Payee Designated By Lender */
-            payee_designated_by_lender: ("yes" | "no" | "unclear") | null;
-            /**
-             * Refundable
-             * @enum {string}
-             */
-            refundable: "yes" | "no" | "unclear";
+            payer: components["schemas"]["Party"];
+            payee: components["schemas"]["Party"];
+            mandatory: components["schemas"]["TriState"];
+            payee_designated_by_lender: components["schemas"]["TriState"] | null;
+            refundable: components["schemas"]["TriState"];
             /** Deducted From Disbursement */
             deducted_from_disbursement: boolean;
-            /**
-             * Timing
-             * @enum {string}
-             */
-            timing: "at_disbursement" | "periodic" | "at_maturity" | "on_event";
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "extracted" | "user_edited" | "derived";
+            timing: components["schemas"]["MoneyTiming"];
+            source: components["schemas"]["ValueSource"];
         };
         /** ConfirmedSchedule */
         ConfirmedSchedule: {
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "extracted" | "user_edited" | "derived";
-            /**
-             * Items
-             * @default []
-             */
+            source: components["schemas"]["ValueSource"];
+            /** Items */
             items: components["schemas"]["ConfirmedScheduleItem"][];
         };
         /** ConfirmedScheduleItem */
@@ -282,183 +276,84 @@ export interface components {
             /** Interest Part */
             interest_part: number | null;
         };
-        /** ConfirmedValue[Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict(strict=True), Ge(ge=0), Le(le=100000000000)])]] */
-        ConfirmedValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____: {
+        /** ConfirmedValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]] */
+        ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____: {
             /** Value */
             value: number | null;
-            /**
-             * Source
-             * @default extracted
-             * @enum {string}
-             */
-            source: "extracted" | "user_edited" | "derived";
-            /**
-             * Original Status
-             * @default not_stated
-             * @enum {string}
-             */
-            original_status: "found" | "not_stated" | "unreadable" | "ambiguous";
-            /**
-             * Confirmed
-             * @default false
-             */
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
             confirmed: boolean;
         };
         /** ConfirmedValue[InterestTerms] */
         ConfirmedValue_InterestTerms_: {
             value: components["schemas"]["InterestTerms"] | null;
-            /**
-             * Source
-             * @default extracted
-             * @enum {string}
-             */
-            source: "extracted" | "user_edited" | "derived";
-            /**
-             * Original Status
-             * @default not_stated
-             * @enum {string}
-             */
-            original_status: "found" | "not_stated" | "unreadable" | "ambiguous";
-            /**
-             * Confirmed
-             * @default false
-             */
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
             confirmed: boolean;
         };
         /** ConfirmedValue[LenderKind] */
         ConfirmedValue_LenderKind_: {
             value: components["schemas"]["LenderKind"] | null;
-            /**
-             * Source
-             * @default extracted
-             * @enum {string}
-             */
-            source: "extracted" | "user_edited" | "derived";
-            /**
-             * Original Status
-             * @default not_stated
-             * @enum {string}
-             */
-            original_status: "found" | "not_stated" | "unreadable" | "ambiguous";
-            /**
-             * Confirmed
-             * @default false
-             */
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
             confirmed: boolean;
         };
         /** ConfirmedValue[PenaltyTerms] */
         ConfirmedValue_PenaltyTerms_: {
             value: components["schemas"]["PenaltyTerms"] | null;
-            /**
-             * Source
-             * @default extracted
-             * @enum {string}
-             */
-            source: "extracted" | "user_edited" | "derived";
-            /**
-             * Original Status
-             * @default not_stated
-             * @enum {string}
-             */
-            original_status: "found" | "not_stated" | "unreadable" | "ambiguous";
-            /**
-             * Confirmed
-             * @default false
-             */
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
             confirmed: boolean;
         };
         /** ConfirmedValue[PrepaymentTerms] */
         ConfirmedValue_PrepaymentTerms_: {
             value: components["schemas"]["PrepaymentTerms"] | null;
-            /**
-             * Source
-             * @default extracted
-             * @enum {string}
-             */
-            source: "extracted" | "user_edited" | "derived";
-            /**
-             * Original Status
-             * @default not_stated
-             * @enum {string}
-             */
-            original_status: "found" | "not_stated" | "unreadable" | "ambiguous";
-            /**
-             * Confirmed
-             * @default false
-             */
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
             confirmed: boolean;
         };
         /** ConfirmedValue[SignatureBlocks] */
         ConfirmedValue_SignatureBlocks_: {
             value: components["schemas"]["SignatureBlocks"] | null;
-            /**
-             * Source
-             * @default extracted
-             * @enum {string}
-             */
-            source: "extracted" | "user_edited" | "derived";
-            /**
-             * Original Status
-             * @default not_stated
-             * @enum {string}
-             */
-            original_status: "found" | "not_stated" | "unreadable" | "ambiguous";
-            /**
-             * Confirmed
-             * @default false
-             */
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
             confirmed: boolean;
         };
         /** ConfirmedValue[Term] */
         ConfirmedValue_Term_: {
             value: components["schemas"]["Term"] | null;
-            /**
-             * Source
-             * @default extracted
-             * @enum {string}
-             */
-            source: "extracted" | "user_edited" | "derived";
-            /**
-             * Original Status
-             * @default not_stated
-             * @enum {string}
-             */
-            original_status: "found" | "not_stated" | "unreadable" | "ambiguous";
-            /**
-             * Confirmed
-             * @default false
-             */
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
             confirmed: boolean;
         };
         /** ConfirmedValue[date] */
         ConfirmedValue_date_: {
             /** Value */
             value: string | null;
-            /**
-             * Source
-             * @default extracted
-             * @enum {string}
-             */
-            source: "extracted" | "user_edited" | "derived";
-            /**
-             * Original Status
-             * @default not_stated
-             * @enum {string}
-             */
-            original_status: "found" | "not_stated" | "unreadable" | "ambiguous";
-            /**
-             * Confirmed
-             * @default false
-             */
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
             confirmed: boolean;
         };
         /** Document */
         Document: {
-            kind: components["schemas"]["FieldValue_Literal__loan_contract____not_a_loan____unclear___"];
+            kind: components["schemas"]["FieldValue_DocumentKind_"];
             /** Title Text */
             title_text: string | null;
             currency: components["schemas"]["FieldValue_str_"];
         };
+        /**
+         * DocumentKind
+         * @enum {string}
+         */
+        DocumentKind: "loan_contract" | "not_a_loan" | "unclear";
         /** Evidence */
         "Evidence-Input": {
             /** Page */
@@ -467,8 +362,7 @@ export interface components {
             clause_id: string;
             /** Quote */
             quote?: string | null;
-            /** Bbox */
-            bbox?: null;
+            bbox?: components["schemas"]["BBox"] | null;
         };
         /** Evidence */
         "Evidence-Output": {
@@ -478,8 +372,7 @@ export interface components {
             clause_id: string;
             /** Quote */
             quote: string | null;
-            /** Bbox */
-            bbox: null;
+            bbox: components["schemas"]["BBox"] | null;
         };
         /** ExtractRequest */
         ExtractRequest: {
@@ -502,37 +395,63 @@ export interface components {
             /**
              * Schema Version
              * @default 1.0
+             * @constant
              */
-            schema_version: string;
+            schema_version: "1.0";
             /** Extraction Id */
             extraction_id: string;
             meta: components["schemas"]["ExtractionMeta"];
             document: components["schemas"]["Document"];
             parties: components["schemas"]["Parties"];
             fields: components["schemas"]["Fields"];
-            /** Money Items */
-            money_items: components["schemas"]["MoneyItem-Output"][];
+            /**
+             * Money Items
+             * @default []
+             */
+            money_items: components["schemas"]["MoneyItem"][];
             /** Clauses */
             clauses: components["schemas"]["Clause"][];
-            /** Missing */
+            /**
+             * Missing
+             * @default []
+             */
             missing: components["schemas"]["MissingItem"][];
-            /** Inconsistencies */
+            /**
+             * Inconsistencies
+             * @default []
+             */
             inconsistencies: components["schemas"]["Inconsistency"][];
-            /** Unaccounted Amounts */
+            /**
+             * Unaccounted Amounts
+             * @default []
+             */
             unaccounted_amounts: components["schemas"]["UnaccountedAmount"][];
-            /** Contract Type Signals */
+            /**
+             * Contract Type Signals
+             * @default []
+             */
             contract_type_signals: components["schemas"]["Signal"][];
         };
-        /** FieldValue[Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict(strict=True), Ge(ge=0), Le(le=100000000000)])]] */
-        FieldValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____: {
+        /**
+         * FieldStatus
+         * @enum {string}
+         */
+        FieldStatus: "found" | "not_stated" | "unreadable" | "ambiguous";
+        /** FieldValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]] */
+        FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____: {
             /** Value */
             value: number | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Output"] | null;
+        };
+        /** FieldValue[DocumentKind] */
+        FieldValue_DocumentKind_: {
+            value: components["schemas"]["DocumentKind"] | null;
+            status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
             /** Confidence */
@@ -542,12 +461,7 @@ export interface components {
         /** FieldValue[InterestTerms] */
         FieldValue_InterestTerms_: {
             value: components["schemas"]["InterestTerms"] | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
+            status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
             /** Confidence */
@@ -557,28 +471,7 @@ export interface components {
         /** FieldValue[LenderKind] */
         FieldValue_LenderKind_: {
             value: components["schemas"]["LenderKind"] | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
-            /** Raw Text */
-            raw_text: string | null;
-            /** Confidence */
-            confidence: number | null;
-            evidence: components["schemas"]["Evidence-Output"] | null;
-        };
-        /** FieldValue[Literal['loan_contract', 'not_a_loan', 'unclear']] */
-        FieldValue_Literal__loan_contract____not_a_loan____unclear___: {
-            /** Value */
-            value: ("loan_contract" | "not_a_loan" | "unclear") | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
+            status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
             /** Confidence */
@@ -588,12 +481,7 @@ export interface components {
         /** FieldValue[PenaltyTerms] */
         FieldValue_PenaltyTerms_: {
             value: components["schemas"]["PenaltyTerms"] | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
+            status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
             /** Confidence */
@@ -603,12 +491,7 @@ export interface components {
         /** FieldValue[PrepaymentTerms] */
         FieldValue_PrepaymentTerms_: {
             value: components["schemas"]["PrepaymentTerms"] | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
+            status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
             /** Confidence */
@@ -618,12 +501,7 @@ export interface components {
         /** FieldValue[Repayment] */
         FieldValue_Repayment_: {
             value: components["schemas"]["Repayment"] | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
+            status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
             /** Confidence */
@@ -633,12 +511,7 @@ export interface components {
         /** FieldValue[SignatureBlocks] */
         FieldValue_SignatureBlocks_: {
             value: components["schemas"]["SignatureBlocks"] | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
+            status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
             /** Confidence */
@@ -648,12 +521,7 @@ export interface components {
         /** FieldValue[Term] */
         FieldValue_Term_: {
             value: components["schemas"]["Term"] | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
+            status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
             /** Confidence */
@@ -664,12 +532,7 @@ export interface components {
         FieldValue_date_: {
             /** Value */
             value: string | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
+            status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
             /** Confidence */
@@ -680,23 +543,21 @@ export interface components {
         FieldValue_str_: {
             /** Value */
             value: string | null;
-            /**
-             * Status
-             * @default not_stated
-             * @enum {string}
-             */
-            status: "found" | "not_stated" | "unreadable" | "ambiguous";
+            status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
-        /** Fields */
+        /**
+         * Fields
+         * @description §4.3. Mọi trường đều là FieldValue và đều bắt buộc có mặt.
+         */
         Fields: {
-            principal_stated: components["schemas"]["FieldValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"];
+            principal_stated: components["schemas"]["FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"];
             principal_in_words: components["schemas"]["FieldValue_str_"];
-            amount_received: components["schemas"]["FieldValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"];
+            amount_received: components["schemas"]["FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"];
             disbursement_date: components["schemas"]["FieldValue_date_"];
             term: components["schemas"]["FieldValue_Term_"];
             interest: components["schemas"]["FieldValue_InterestTerms_"];
@@ -713,16 +574,17 @@ export interface components {
         };
         /** Inconsistency */
         Inconsistency: {
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "words_vs_digits" | "stated_vs_received" | "term_vs_schedule" | "schedule_sum_mismatch" | "fee_bundled_in_schedule" | "other";
+            type: components["schemas"]["InconsistencyType"];
             /** Fields */
             fields: string[];
             /** Detail Code */
             detail_code: string;
         };
+        /**
+         * InconsistencyType
+         * @enum {string}
+         */
+        InconsistencyType: "words_vs_digits" | "stated_vs_received" | "term_vs_schedule" | "schedule_sum_mismatch" | "fee_bundled_in_schedule" | "other";
         /** IntakeSnapshot */
         IntakeSnapshot: {
             /**
@@ -743,337 +605,251 @@ export interface components {
             /** Page Urls */
             page_urls: string[];
             /** Page Quality */
-            page_quality: components["schemas"]["Quality"][];
+            page_quality: components["schemas"]["PageQuality"][];
         };
+        /**
+         * InterestKind
+         * @enum {string}
+         */
+        InterestKind: "rate" | "amount_per_unit" | "lump_sum" | "none";
+        /**
+         * InterestMethod
+         * @enum {string}
+         */
+        InterestMethod: "on_initial" | "on_outstanding" | "compound" | "unknown";
         /** InterestTerms */
         InterestTerms: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "rate" | "amount_per_unit" | "lump_sum" | "none";
+            kind: components["schemas"]["InterestKind"];
             /** Rate */
             rate: string | null;
             /** Amount */
             amount: number | null;
             /** Per Principal */
             per_principal: number | null;
-            /** Period */
-            period: ("day" | "week" | "month" | "year") | null;
-            /**
-             * Method
-             * @default unknown
-             * @enum {string}
-             */
-            method: "on_initial" | "on_outstanding" | "compound" | "unknown";
-            /**
-             * Base
-             * @default unknown
-             * @enum {string}
-             */
-            base: "principal_stated" | "amount_received" | "outstanding" | "overdue_amount" | "unknown";
+            period: components["schemas"]["PeriodUnit"] | null;
+            method: components["schemas"]["InterestMethod"];
+            base: components["schemas"]["AmountBase"];
             /** Total Amount */
             total_amount: number | null;
         };
-        /** Lender */
-        Lender: {
-            name: components["schemas"]["FieldValue_str_"];
-            /**
-             * Id Number Present
-             * @default false
-             */
-            id_number_present: boolean;
-            kind_hint: components["schemas"]["FieldValue_LenderKind_"];
-        };
         /**
          * LenderKind
-         * @description Data_Contracts §1 (đã chốt).
          * @enum {string}
          */
         LenderKind: "individual" | "pawn_shop" | "app_lender" | "credit_institution" | "unknown";
+        /** LenderParty */
+        LenderParty: {
+            name: components["schemas"]["FieldValue_str_"];
+            kind_hint: components["schemas"]["FieldValue_LenderKind_"];
+            /** Id Number Present */
+            id_number_present: boolean;
+        };
         /** MissingItem */
         MissingItem: {
             /** Field */
             field: string;
-            /**
-             * Reason
-             * @enum {string}
-             */
-            reason: "not_stated" | "unreadable" | "ambiguous";
+            reason: components["schemas"]["MissingReason"];
             /** Impact Code */
             impact_code: string;
         };
+        /**
+         * MissingReason
+         * @enum {string}
+         */
+        MissingReason: "not_stated" | "unreadable" | "ambiguous";
+        /**
+         * MoneyAmountKind
+         * @enum {string}
+         */
+        MoneyAmountKind: "fixed" | "percent_of_base";
         /** MoneyItem */
-        "MoneyItem-Input": {
-            /** Id */
-            id: string;
-            /** Label In Contract */
-            label_in_contract: string;
-            /** Raw Text */
-            raw_text: string;
-            evidence: components["schemas"]["Evidence-Input"];
-            /**
-             * Amount Kind
-             * @enum {string}
-             */
-            amount_kind: "fixed" | "percent_of_base";
-            /** Amount */
-            amount?: number | null;
-            /** Percent */
-            percent?: (number | string) | null;
-            /** Percent Base */
-            percent_base?: ("principal_stated" | "amount_received" | "outstanding" | "overdue_amount" | "unknown") | null;
-            /**
-             * Payer
-             * @default unknown
-             * @enum {string}
-             */
-            payer: "borrower" | "lender" | "third_party" | "unknown";
-            /**
-             * Payee
-             * @default unknown
-             * @enum {string}
-             */
-            payee: "borrower" | "lender" | "third_party" | "unknown";
-            /**
-             * Mandatory
-             * @default unclear
-             * @enum {string}
-             */
-            mandatory: "yes" | "no" | "unclear";
-            /** Payee Designated By Lender */
-            payee_designated_by_lender?: ("yes" | "no" | "unclear") | null;
-            /**
-             * Timing
-             * @enum {string}
-             */
-            timing: "at_disbursement" | "periodic" | "at_maturity" | "on_event";
-            /** Frequency */
-            frequency?: ("day" | "week" | "month" | "year") | null;
-            /** Occurrences */
-            occurrences?: number | null;
-            /**
-             * Deducted From Disbursement
-             * @default unclear
-             * @enum {string}
-             */
-            deducted_from_disbursement: "yes" | "no" | "unclear";
-            /**
-             * Refundable
-             * @default unclear
-             * @enum {string}
-             */
-            refundable: "yes" | "no" | "unclear";
-            /**
-             * Nature
-             * @default unknown
-             * @enum {string}
-             */
-            nature: "disguised_interest" | "collateral_deposit" | "third_party_fee" | "service_fee" | "unknown";
-            /**
-             * Nature Reason
-             * @default
-             */
-            nature_reason: string;
-            /**
-             * Confidence
-             * @default 0
-             */
-            confidence: number;
-        };
-        /** MoneyItem */
-        "MoneyItem-Output": {
-            /** Id */
-            id: string;
+        MoneyItem: {
             /** Label In Contract */
             label_in_contract: string;
             /** Raw Text */
             raw_text: string;
             evidence: components["schemas"]["Evidence-Output"];
-            /**
-             * Amount Kind
-             * @enum {string}
-             */
-            amount_kind: "fixed" | "percent_of_base";
+            amount_kind: components["schemas"]["MoneyAmountKind"];
             /** Amount */
             amount: number | null;
             /** Percent */
             percent: string | null;
-            /** Percent Base */
-            percent_base: ("principal_stated" | "amount_received" | "outstanding" | "overdue_amount" | "unknown") | null;
-            /**
-             * Payer
-             * @default unknown
-             * @enum {string}
-             */
-            payer: "borrower" | "lender" | "third_party" | "unknown";
-            /**
-             * Payee
-             * @default unknown
-             * @enum {string}
-             */
-            payee: "borrower" | "lender" | "third_party" | "unknown";
-            /**
-             * Mandatory
-             * @default unclear
-             * @enum {string}
-             */
-            mandatory: "yes" | "no" | "unclear";
-            /** Payee Designated By Lender */
-            payee_designated_by_lender: ("yes" | "no" | "unclear") | null;
-            /**
-             * Timing
-             * @enum {string}
-             */
-            timing: "at_disbursement" | "periodic" | "at_maturity" | "on_event";
-            /** Frequency */
-            frequency: ("day" | "week" | "month" | "year") | null;
+            percent_base: components["schemas"]["AmountBase"] | null;
+            payer: components["schemas"]["Party"];
+            payee: components["schemas"]["Party"];
+            mandatory: components["schemas"]["TriState"];
+            payee_designated_by_lender: components["schemas"]["TriState"] | null;
+            timing: components["schemas"]["MoneyTiming"];
+            frequency: components["schemas"]["PeriodUnit"] | null;
             /** Occurrences */
             occurrences: number | null;
-            /**
-             * Deducted From Disbursement
-             * @default unclear
-             * @enum {string}
-             */
-            deducted_from_disbursement: "yes" | "no" | "unclear";
-            /**
-             * Refundable
-             * @default unclear
-             * @enum {string}
-             */
-            refundable: "yes" | "no" | "unclear";
-            /**
-             * Nature
-             * @default unknown
-             * @enum {string}
-             */
-            nature: "disguised_interest" | "collateral_deposit" | "third_party_fee" | "service_fee" | "unknown";
-            /**
-             * Nature Reason
-             * @default
-             */
+            deducted_from_disbursement: components["schemas"]["TriState"];
+            refundable: components["schemas"]["TriState"];
+            nature: components["schemas"]["MoneyNature"];
+            /** Nature Reason */
             nature_reason: string;
-            /**
-             * Confidence
-             * @default 0
-             */
+            /** Confidence */
+            confidence: number;
+            /** Id */
+            id: string;
+        };
+        /**
+         * MoneyItemData
+         * @description Mọi trường của MoneyItem trừ `id`.
+         *
+         *     Dùng trực tiếp ở `UnaccountedDecision.money_item` (Data_Contracts §6: "không có id").
+         *     Các trường đánh dấu ✔ ở §4.4 quyết định chi phí vay, màn Confirm phải bắt xác nhận.
+         */
+        MoneyItemData: {
+            /** Label In Contract */
+            label_in_contract: string;
+            /** Raw Text */
+            raw_text: string;
+            evidence: components["schemas"]["Evidence-Input"];
+            amount_kind: components["schemas"]["MoneyAmountKind"];
+            /** Amount */
+            amount?: number | null;
+            /** Percent */
+            percent?: string | null;
+            percent_base?: components["schemas"]["AmountBase"] | null;
+            payer: components["schemas"]["Party"];
+            payee: components["schemas"]["Party"];
+            mandatory: components["schemas"]["TriState"];
+            payee_designated_by_lender?: components["schemas"]["TriState"] | null;
+            timing: components["schemas"]["MoneyTiming"];
+            frequency?: components["schemas"]["PeriodUnit"] | null;
+            /** Occurrences */
+            occurrences?: number | null;
+            deducted_from_disbursement: components["schemas"]["TriState"];
+            refundable: components["schemas"]["TriState"];
+            nature: components["schemas"]["MoneyNature"];
+            /** Nature Reason */
+            nature_reason: string;
+            /** Confidence */
             confidence: number;
         };
-        /** MoneyItemDecision */
+        /**
+         * MoneyItemDecision
+         * @description Xác nhận dữ kiện của một khoản tiền. Trường để null = giữ giá trị trích xuất.
+         */
         MoneyItemDecision: {
             /** Id */
             id: string;
-            /**
-             * Payer
-             * @enum {string}
-             */
-            payer: "borrower" | "lender" | "third_party" | "unknown";
-            /**
-             * Payee
-             * @enum {string}
-             */
-            payee: "borrower" | "lender" | "third_party" | "unknown";
-            /**
-             * Mandatory
-             * @enum {string}
-             */
-            mandatory: "yes" | "no" | "unclear";
-            /** Payee Designated By Lender */
-            payee_designated_by_lender?: ("yes" | "no" | "unclear") | null;
-            /**
-             * Refundable
-             * @enum {string}
-             */
-            refundable: "yes" | "no" | "unclear";
-            /**
-             * Deducted From Disbursement
-             * @enum {string}
-             */
-            deducted_from_disbursement: "yes" | "no" | "unclear";
-            /**
-             * Timing
-             * @enum {string}
-             */
-            timing: "at_disbursement" | "periodic" | "at_maturity" | "on_event";
-            /** Frequency */
-            frequency?: ("day" | "week" | "month" | "year") | null;
+            payer?: components["schemas"]["Party"] | null;
+            payee?: components["schemas"]["Party"] | null;
+            mandatory?: components["schemas"]["TriState"] | null;
+            payee_designated_by_lender?: components["schemas"]["TriState"] | null;
+            refundable?: components["schemas"]["TriState"] | null;
+            deducted_from_disbursement?: components["schemas"]["TriState"] | null;
             /** Amount */
             amount?: number | null;
             /** Occurrences */
             occurrences?: number | null;
+            timing?: components["schemas"]["MoneyTiming"] | null;
+            frequency?: components["schemas"]["PeriodUnit"] | null;
         };
-        /** Parties */
-        Parties: {
-            lender: components["schemas"]["Lender"];
-            borrower: components["schemas"]["Borrower"];
-        };
-        /** PenaltyTerms */
-        PenaltyTerms: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "rate" | "fixed_amount";
-            /** Rate */
-            rate: string | null;
-            /** Amount */
-            amount: number | null;
-            /** Period */
-            period: ("day" | "week" | "month" | "year") | null;
-            /**
-             * Base
-             * @default unknown
-             * @enum {string}
-             */
-            base: "principal_stated" | "amount_received" | "outstanding" | "overdue_amount" | "unknown";
-        };
-        /** PrepaymentTerms */
-        PrepaymentTerms: {
-            /**
-             * Allowed
-             * @default unclear
-             * @enum {string}
-             */
-            allowed: "yes" | "no" | "unclear";
-            /**
-             * Fee Kind
-             * @default none
-             * @enum {string}
-             */
-            fee_kind: "none" | "rate" | "fixed_amount";
-            /** Fee Rate */
-            fee_rate: string | null;
-            /** Fee Amount */
-            fee_amount: number | null;
-            /** Base */
-            base: ("principal_stated" | "amount_received" | "outstanding" | "overdue_amount" | "unknown") | null;
-            /** Notice Days */
-            notice_days: number | null;
-        };
-        /** Presence */
-        Presence: {
-            /** Lender */
-            lender: boolean;
-            /** Borrower */
-            borrower: boolean;
-        };
-        /** Quality */
-        Quality: {
+        /**
+         * MoneyNature
+         * @description Chỉ là gợi ý của LLM, không ảnh hưởng tính toán.
+         * @enum {string}
+         */
+        MoneyNature: "disguised_interest" | "collateral_deposit" | "third_party_fee" | "service_fee" | "unknown";
+        /**
+         * MoneyTiming
+         * @enum {string}
+         */
+        MoneyTiming: "at_disbursement" | "periodic" | "at_maturity" | "on_event";
+        /** PageQuality */
+        PageQuality: {
             /** Sharpness */
             sharpness: number;
             /** Is Blurry */
             is_blurry: boolean;
             /** Glare Ratio */
             glare_ratio: number;
-            /** Warnings */
+            /**
+             * Warnings
+             * @default []
+             */
             warnings: string[];
         };
-        /** Repayment */
+        /** Parties */
+        Parties: {
+            lender: components["schemas"]["LenderParty"];
+            borrower: components["schemas"]["BorrowerParty"];
+        };
+        /**
+         * Party
+         * @enum {string}
+         */
+        Party: "borrower" | "lender" | "third_party" | "unknown";
+        /** PartyFlags */
+        PartyFlags: {
+            /** Lender */
+            lender: boolean;
+            /** Borrower */
+            borrower: boolean;
+        };
+        /**
+         * PenaltyKind
+         * @enum {string}
+         */
+        PenaltyKind: "rate" | "fixed_amount";
+        /**
+         * PenaltyTerms
+         * @description Dùng cho cả lãi chậm trả và phạt vi phạm.
+         */
+        PenaltyTerms: {
+            kind: components["schemas"]["PenaltyKind"];
+            /** Rate */
+            rate: string | null;
+            /** Amount */
+            amount: number | null;
+            period: components["schemas"]["PeriodUnit"] | null;
+            base: components["schemas"]["AmountBase"];
+        };
+        /**
+         * PeriodUnit
+         * @enum {string}
+         */
+        PeriodUnit: "day" | "week" | "month" | "year";
+        /**
+         * PrepaymentFeeKind
+         * @enum {string}
+         */
+        PrepaymentFeeKind: "none" | "rate" | "fixed_amount";
+        /** PrepaymentTerms */
+        PrepaymentTerms: {
+            allowed: components["schemas"]["TriState"];
+            fee_kind: components["schemas"]["PrepaymentFeeKind"];
+            /** Fee Rate */
+            fee_rate: string | null;
+            /** Fee Amount */
+            fee_amount: number | null;
+            base: components["schemas"]["AmountBase"] | null;
+            /** Notice Days */
+            notice_days: number | null;
+        };
+        /**
+         * PrincipalRepayment
+         * @enum {string}
+         */
+        PrincipalRepayment: "at_maturity" | "installments" | "unknown";
+        /**
+         * Repayment
+         * @description Có `schedule`, `rule` hoặc cả hai.
+         */
         Repayment: {
             /** Schedule */
             schedule: components["schemas"]["ScheduleItem"][] | null;
             rule: components["schemas"]["ScheduleRule"] | null;
         };
+        /**
+         * RuleSet
+         * @description Trùng giá trị `pham_vi` trong `legal_chunks.jsonl`.
+         * @enum {string}
+         */
+        RuleSet: "civil_loan";
         /** ScheduleItem */
         ScheduleItem: {
             /** Due */
@@ -1087,60 +863,62 @@ export interface components {
         };
         /** ScheduleRule */
         ScheduleRule: {
-            /**
-             * Frequency
-             * @enum {string}
-             */
-            frequency: "day" | "week" | "month" | "year";
+            frequency: components["schemas"]["PeriodUnit"];
             /** Count */
             count: number;
             /** Amount Per Installment */
             amount_per_installment: number | null;
             /** First Due */
             first_due: string | null;
-            /**
-             * Principal
-             * @default unknown
-             * @enum {string}
-             */
-            principal: "at_maturity" | "installments" | "unknown";
+            principal: components["schemas"]["PrincipalRepayment"];
         };
+        /**
+         * Scope
+         * @enum {string}
+         */
+        Scope: "in_scope" | "out_of_scope" | "needs_verification";
         /** Signal */
         Signal: {
-            /**
-             * Code
-             * @enum {string}
-             */
-            code: "credit_institution_name" | "credit_license" | "pawn_business" | "business_registration" | "app_platform" | "foreign_currency_or_gold";
+            code: components["schemas"]["SignalCode"];
             evidence: components["schemas"]["Evidence-Output"];
         };
-        /** SignatureBlocks */
+        /**
+         * SignalCode
+         * @enum {string}
+         */
+        SignalCode: "credit_institution_name" | "credit_license" | "pawn_business" | "business_registration" | "app_platform" | "foreign_currency_or_gold";
+        /**
+         * SignatureBlock
+         * @description Có ô ký hay không, KHÔNG phải đã ký chưa.
+         * @enum {string}
+         */
+        SignatureBlock: "present" | "absent" | "unclear";
+        /**
+         * SignatureBlocks
+         * @description Có Ô KÝ cho từng bên không. Người vay chưa ký là bình thường.
+         */
         SignatureBlocks: {
-            /**
-             * Lender
-             * @default unclear
-             * @enum {string}
-             */
-            lender: "present" | "absent" | "unclear";
-            /**
-             * Borrower
-             * @default unclear
-             * @enum {string}
-             */
-            borrower: "present" | "absent" | "unclear";
+            lender: components["schemas"]["SignatureBlock"];
+            borrower: components["schemas"]["SignatureBlock"];
         };
         /** Term */
         Term: {
             /** Count */
             count: number;
-            /**
-             * Unit
-             * @enum {string}
-             */
-            unit: "day" | "week" | "month" | "year";
+            unit: components["schemas"]["PeriodUnit"];
             /** End Date */
             end_date: string | null;
         };
+        /**
+         * TriState
+         * @enum {string}
+         */
+        TriState: "yes" | "no" | "unclear";
+        /**
+         * UnaccountedAction
+         * @enum {string}
+         */
+        UnaccountedAction: "ignore" | "add_as_money_item" | "part_of_field";
         /** UnaccountedAmount */
         UnaccountedAmount: {
             /** Id */
@@ -1160,12 +938,8 @@ export interface components {
         UnaccountedDecision: {
             /** Id */
             id: string;
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "ignore" | "add_as_money_item" | "part_of_field";
-            money_item?: components["schemas"]["MoneyItem-Input"] | null;
+            action: components["schemas"]["UnaccountedAction"];
+            money_item?: components["schemas"]["MoneyItemData"] | null;
             /** Field */
             field?: string | null;
             /**
@@ -1174,12 +948,11 @@ export interface components {
              */
             reason: string;
         };
-        /** Unresolved */
-        Unresolved: {
+        /** UnresolvedField */
+        UnresolvedField: {
             /** Field */
             field: string;
-            /** Reason */
-            reason: string;
+            reason: components["schemas"]["MissingReason"];
             /** Blocks Calculation */
             blocks_calculation: boolean;
         };
@@ -1196,6 +969,11 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * ValueSource
+         * @enum {string}
+         */
+        ValueSource: "extracted" | "user_edited" | "derived";
     };
     responses: never;
     parameters: never;

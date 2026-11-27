@@ -226,6 +226,55 @@
   },
   "components": {
     "schemas": {
+      "AmountBase": {
+        "type": "string",
+        "enum": [
+          "principal_stated",
+          "amount_received",
+          "outstanding",
+          "overdue_amount",
+          "unknown"
+        ],
+        "title": "AmountBase"
+      },
+      "BBox": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Y"
+          },
+          "w": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "W"
+          },
+          "h": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "H"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ],
+        "title": "BBox",
+        "description": "Khung trên ảnh, tỷ lệ 0–1. MVP luôn null."
+      },
       "Body_upload_pages_api_sessions__session_id__pages_post": {
         "properties": {
           "files": {
@@ -248,15 +297,14 @@
         ],
         "title": "Body_upload_pages_api_sessions__session_id__pages_post"
       },
-      "Borrower": {
+      "BorrowerParty": {
         "properties": {
           "name": {
             "$ref": "#/components/schemas/FieldValue_str_"
           },
           "id_number_present": {
             "type": "boolean",
-            "title": "Id Number Present",
-            "default": false
+            "title": "Id Number Present"
           }
         },
         "additionalProperties": false,
@@ -265,23 +313,18 @@
           "name",
           "id_number_present"
         ],
-        "title": "Borrower"
+        "title": "BorrowerParty"
       },
       "Classification": {
         "properties": {
           "schema_version": {
             "type": "string",
+            "const": "1.0",
             "title": "Schema Version",
             "default": "1.0"
           },
           "document_kind": {
-            "type": "string",
-            "enum": [
-              "loan_contract",
-              "not_a_loan",
-              "unclear"
-            ],
-            "title": "Document Kind"
+            "$ref": "#/components/schemas/DocumentKind"
           },
           "lender_kind_user": {
             "$ref": "#/components/schemas/LenderKind"
@@ -290,38 +333,28 @@
             "$ref": "#/components/schemas/LenderKind"
           },
           "scope": {
-            "type": "string",
-            "enum": [
-              "in_scope",
-              "out_of_scope",
-              "needs_verification"
-            ],
-            "title": "Scope"
+            "$ref": "#/components/schemas/Scope"
           },
           "rule_set": {
             "anyOf": [
               {
-                "type": "string",
-                "const": "civil_loan"
+                "$ref": "#/components/schemas/RuleSet"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Rule Set"
+            ]
           },
           "conflict": {
             "type": "boolean",
-            "title": "Conflict",
-            "default": false
+            "title": "Conflict"
           },
           "reason_codes": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Reason Codes",
-            "default": []
+            "title": "Reason Codes"
           },
           "input_hash": {
             "type": "string",
@@ -350,18 +383,12 @@
             "title": "Id"
           },
           "kind": {
-            "type": "string",
-            "enum": [
-              "preamble",
-              "article",
-              "signature_area",
-              "note"
-            ],
-            "title": "Kind"
+            "$ref": "#/components/schemas/ClauseKind"
           },
           "pages": {
             "items": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 1.0
             },
             "type": "array",
             "minItems": 1,
@@ -394,10 +421,21 @@
         ],
         "title": "Clause"
       },
+      "ClauseKind": {
+        "type": "string",
+        "enum": [
+          "preamble",
+          "article",
+          "signature_area",
+          "note"
+        ],
+        "title": "ClauseKind"
+      },
       "ConfirmEdits": {
         "properties": {
           "schema_version": {
             "type": "string",
+            "const": "1.0",
             "title": "Schema Version",
             "default": "1.0"
           },
@@ -408,7 +446,8 @@
           "based_on_version": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -429,35 +468,40 @@
           "field_overrides": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Field Overrides"
+            "title": "Field Overrides",
+            "default": {}
           },
           "money_item_decisions": {
             "items": {
               "$ref": "#/components/schemas/MoneyItemDecision"
             },
             "type": "array",
-            "title": "Money Item Decisions"
+            "title": "Money Item Decisions",
+            "default": []
           },
           "unaccounted_decisions": {
             "items": {
               "$ref": "#/components/schemas/UnaccountedDecision"
             },
             "type": "array",
-            "title": "Unaccounted Decisions"
+            "title": "Unaccounted Decisions",
+            "default": []
           },
           "confirmed_derived": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Confirmed Derived"
+            "title": "Confirmed Derived",
+            "default": []
           },
           "acknowledged_warnings": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Acknowledged Warnings"
+            "title": "Acknowledged Warnings",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -465,17 +509,20 @@
         "required": [
           "extraction_id"
         ],
-        "title": "ConfirmEdits"
+        "title": "ConfirmEdits",
+        "description": "Chỉ gửi những gì người dùng sửa hoặc xác nhận."
       },
       "ConfirmedLoanInfo": {
         "properties": {
           "schema_version": {
             "type": "string",
+            "const": "1.0",
             "title": "Schema Version",
             "default": "1.0"
           },
           "version": {
             "type": "integer",
+            "minimum": 1.0,
             "title": "Version"
           },
           "hash": {
@@ -494,16 +541,16 @@
             "$ref": "#/components/schemas/ConfirmedValue_LenderKind_"
           },
           "parties_present": {
-            "$ref": "#/components/schemas/Presence"
+            "$ref": "#/components/schemas/PartyFlags"
           },
           "id_number_present": {
-            "$ref": "#/components/schemas/Presence"
+            "$ref": "#/components/schemas/PartyFlags"
           },
           "principal_stated": {
-            "$ref": "#/components/schemas/ConfirmedValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"
+            "$ref": "#/components/schemas/ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"
           },
           "amount_received": {
-            "$ref": "#/components/schemas/ConfirmedValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"
+            "$ref": "#/components/schemas/ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"
           },
           "disbursement_date": {
             "$ref": "#/components/schemas/ConfirmedValue_date_"
@@ -539,7 +586,7 @@
           },
           "unresolved": {
             "items": {
-              "$ref": "#/components/schemas/Unresolved"
+              "$ref": "#/components/schemas/UnresolvedField"
             },
             "type": "array",
             "title": "Unresolved",
@@ -570,7 +617,8 @@
           "signature_blocks",
           "unresolved"
         ],
-        "title": "ConfirmedLoanInfo"
+        "title": "ConfirmedLoanInfo",
+        "description": "Bất biến; mỗi lần sửa tạo version mới. `hash` không tính `version` và `hash`."
       },
       "ConfirmedMoneyItem": {
         "properties": {
@@ -584,7 +632,6 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 100000000000.0,
             "minimum": 0.0,
             "title": "Amount"
           },
@@ -594,85 +641,39 @@
               "format": "date"
             },
             "type": "array",
-            "title": "Dates",
-            "default": []
+            "title": "Dates"
           },
           "payer": {
-            "type": "string",
-            "enum": [
-              "borrower",
-              "lender",
-              "third_party",
-              "unknown"
-            ],
-            "title": "Payer"
+            "$ref": "#/components/schemas/Party"
           },
           "payee": {
-            "type": "string",
-            "enum": [
-              "borrower",
-              "lender",
-              "third_party",
-              "unknown"
-            ],
-            "title": "Payee"
+            "$ref": "#/components/schemas/Party"
           },
           "mandatory": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Mandatory"
+            "$ref": "#/components/schemas/TriState"
           },
           "payee_designated_by_lender": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "yes",
-                  "no",
-                  "unclear"
-                ]
+                "$ref": "#/components/schemas/TriState"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Payee Designated By Lender"
+            ]
           },
           "refundable": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Refundable"
+            "$ref": "#/components/schemas/TriState"
           },
           "deducted_from_disbursement": {
             "type": "boolean",
             "title": "Deducted From Disbursement"
           },
           "timing": {
-            "type": "string",
-            "enum": [
-              "at_disbursement",
-              "periodic",
-              "at_maturity",
-              "on_event"
-            ],
-            "title": "Timing"
+            "$ref": "#/components/schemas/MoneyTiming"
           },
           "source": {
-            "type": "string",
-            "enum": [
-              "extracted",
-              "user_edited",
-              "derived"
-            ],
-            "title": "Source"
+            "$ref": "#/components/schemas/ValueSource"
           }
         },
         "additionalProperties": false,
@@ -691,26 +692,20 @@
           "timing",
           "source"
         ],
-        "title": "ConfirmedMoneyItem"
+        "title": "ConfirmedMoneyItem",
+        "description": "Chỉ chứa DỮ KIỆN. Không có `counts_as_cost`: rule_engine quyết định (§8.2)."
       },
       "ConfirmedSchedule": {
         "properties": {
           "source": {
-            "type": "string",
-            "enum": [
-              "extracted",
-              "user_edited",
-              "derived"
-            ],
-            "title": "Source"
+            "$ref": "#/components/schemas/ValueSource"
           },
           "items": {
             "items": {
               "$ref": "#/components/schemas/ConfirmedScheduleItem"
             },
             "type": "array",
-            "title": "Items",
-            "default": []
+            "title": "Items"
           }
         },
         "additionalProperties": false,
@@ -730,7 +725,6 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 100000000000.0,
             "minimum": 0.0,
             "title": "Amount"
           },
@@ -738,7 +732,6 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -751,7 +744,6 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -771,13 +763,12 @@
         ],
         "title": "ConfirmedScheduleItem"
       },
-      "ConfirmedValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____": {
+      "ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____": {
         "properties": {
           "value": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -787,30 +778,14 @@
             "title": "Value"
           },
           "source": {
-            "type": "string",
-            "enum": [
-              "extracted",
-              "user_edited",
-              "derived"
-            ],
-            "title": "Source",
-            "default": "extracted"
+            "$ref": "#/components/schemas/ValueSource"
           },
           "original_status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Original Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "confirmed": {
             "type": "boolean",
-            "title": "Confirmed",
-            "default": false
+            "title": "Confirmed"
           }
         },
         "additionalProperties": false,
@@ -821,7 +796,7 @@
           "original_status",
           "confirmed"
         ],
-        "title": "ConfirmedValue[Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict(strict=True), Ge(ge=0), Le(le=100000000000)])]]"
+        "title": "ConfirmedValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]]"
       },
       "ConfirmedValue_InterestTerms_": {
         "properties": {
@@ -836,30 +811,14 @@
             ]
           },
           "source": {
-            "type": "string",
-            "enum": [
-              "extracted",
-              "user_edited",
-              "derived"
-            ],
-            "title": "Source",
-            "default": "extracted"
+            "$ref": "#/components/schemas/ValueSource"
           },
           "original_status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Original Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "confirmed": {
             "type": "boolean",
-            "title": "Confirmed",
-            "default": false
+            "title": "Confirmed"
           }
         },
         "additionalProperties": false,
@@ -885,30 +844,14 @@
             ]
           },
           "source": {
-            "type": "string",
-            "enum": [
-              "extracted",
-              "user_edited",
-              "derived"
-            ],
-            "title": "Source",
-            "default": "extracted"
+            "$ref": "#/components/schemas/ValueSource"
           },
           "original_status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Original Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "confirmed": {
             "type": "boolean",
-            "title": "Confirmed",
-            "default": false
+            "title": "Confirmed"
           }
         },
         "additionalProperties": false,
@@ -934,30 +877,14 @@
             ]
           },
           "source": {
-            "type": "string",
-            "enum": [
-              "extracted",
-              "user_edited",
-              "derived"
-            ],
-            "title": "Source",
-            "default": "extracted"
+            "$ref": "#/components/schemas/ValueSource"
           },
           "original_status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Original Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "confirmed": {
             "type": "boolean",
-            "title": "Confirmed",
-            "default": false
+            "title": "Confirmed"
           }
         },
         "additionalProperties": false,
@@ -983,30 +910,14 @@
             ]
           },
           "source": {
-            "type": "string",
-            "enum": [
-              "extracted",
-              "user_edited",
-              "derived"
-            ],
-            "title": "Source",
-            "default": "extracted"
+            "$ref": "#/components/schemas/ValueSource"
           },
           "original_status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Original Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "confirmed": {
             "type": "boolean",
-            "title": "Confirmed",
-            "default": false
+            "title": "Confirmed"
           }
         },
         "additionalProperties": false,
@@ -1032,30 +943,14 @@
             ]
           },
           "source": {
-            "type": "string",
-            "enum": [
-              "extracted",
-              "user_edited",
-              "derived"
-            ],
-            "title": "Source",
-            "default": "extracted"
+            "$ref": "#/components/schemas/ValueSource"
           },
           "original_status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Original Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "confirmed": {
             "type": "boolean",
-            "title": "Confirmed",
-            "default": false
+            "title": "Confirmed"
           }
         },
         "additionalProperties": false,
@@ -1081,30 +976,14 @@
             ]
           },
           "source": {
-            "type": "string",
-            "enum": [
-              "extracted",
-              "user_edited",
-              "derived"
-            ],
-            "title": "Source",
-            "default": "extracted"
+            "$ref": "#/components/schemas/ValueSource"
           },
           "original_status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Original Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "confirmed": {
             "type": "boolean",
-            "title": "Confirmed",
-            "default": false
+            "title": "Confirmed"
           }
         },
         "additionalProperties": false,
@@ -1132,30 +1011,14 @@
             "title": "Value"
           },
           "source": {
-            "type": "string",
-            "enum": [
-              "extracted",
-              "user_edited",
-              "derived"
-            ],
-            "title": "Source",
-            "default": "extracted"
+            "$ref": "#/components/schemas/ValueSource"
           },
           "original_status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Original Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "confirmed": {
             "type": "boolean",
-            "title": "Confirmed",
-            "default": false
+            "title": "Confirmed"
           }
         },
         "additionalProperties": false,
@@ -1171,7 +1034,7 @@
       "Document": {
         "properties": {
           "kind": {
-            "$ref": "#/components/schemas/FieldValue_Literal__loan_contract____not_a_loan____unclear___"
+            "$ref": "#/components/schemas/FieldValue_DocumentKind_"
           },
           "title_text": {
             "anyOf": [
@@ -1197,6 +1060,15 @@
         ],
         "title": "Document"
       },
+      "DocumentKind": {
+        "type": "string",
+        "enum": [
+          "loan_contract",
+          "not_a_loan",
+          "unclear"
+        ],
+        "title": "DocumentKind"
+      },
       "Evidence-Input": {
         "properties": {
           "page": {
@@ -1220,8 +1092,14 @@
             "title": "Quote"
           },
           "bbox": {
-            "type": "null",
-            "title": "Bbox"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BBox"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -1255,8 +1133,14 @@
             "title": "Quote"
           },
           "bbox": {
-            "type": "null",
-            "title": "Bbox"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BBox"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -1311,6 +1195,7 @@
         "properties": {
           "schema_version": {
             "type": "string",
+            "const": "1.0",
             "title": "Schema Version",
             "default": "1.0"
           },
@@ -1332,10 +1217,11 @@
           },
           "money_items": {
             "items": {
-              "$ref": "#/components/schemas/MoneyItem-Output"
+              "$ref": "#/components/schemas/MoneyItem"
             },
             "type": "array",
-            "title": "Money Items"
+            "title": "Money Items",
+            "default": []
           },
           "clauses": {
             "items": {
@@ -1349,28 +1235,32 @@
               "$ref": "#/components/schemas/MissingItem"
             },
             "type": "array",
-            "title": "Missing"
+            "title": "Missing",
+            "default": []
           },
           "inconsistencies": {
             "items": {
               "$ref": "#/components/schemas/Inconsistency"
             },
             "type": "array",
-            "title": "Inconsistencies"
+            "title": "Inconsistencies",
+            "default": []
           },
           "unaccounted_amounts": {
             "items": {
               "$ref": "#/components/schemas/UnaccountedAmount"
             },
             "type": "array",
-            "title": "Unaccounted Amounts"
+            "title": "Unaccounted Amounts",
+            "default": []
           },
           "contract_type_signals": {
             "items": {
               "$ref": "#/components/schemas/Signal"
             },
             "type": "array",
-            "title": "Contract Type Signals"
+            "title": "Contract Type Signals",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -1391,13 +1281,22 @@
         ],
         "title": "ExtractionResult"
       },
-      "FieldValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____": {
+      "FieldStatus": {
+        "type": "string",
+        "enum": [
+          "found",
+          "not_stated",
+          "unreadable",
+          "ambiguous"
+        ],
+        "title": "FieldStatus"
+      },
+      "FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____": {
         "properties": {
           "value": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -1407,15 +1306,7 @@
             "title": "Value"
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "raw_text": {
             "anyOf": [
@@ -1461,7 +1352,68 @@
           "confidence",
           "evidence"
         ],
-        "title": "FieldValue[Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict(strict=True), Ge(ge=0), Le(le=100000000000)])]]"
+        "title": "FieldValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]]"
+      },
+      "FieldValue_DocumentKind_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[DocumentKind]"
       },
       "FieldValue_InterestTerms_": {
         "properties": {
@@ -1476,15 +1428,7 @@
             ]
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "raw_text": {
             "anyOf": [
@@ -1545,15 +1489,7 @@
             ]
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "raw_text": {
             "anyOf": [
@@ -1601,81 +1537,6 @@
         ],
         "title": "FieldValue[LenderKind]"
       },
-      "FieldValue_Literal__loan_contract____not_a_loan____unclear___": {
-        "properties": {
-          "value": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "loan_contract",
-                  "not_a_loan",
-                  "unclear"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Value"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
-          },
-          "raw_text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Raw Text"
-          },
-          "confidence": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Confidence"
-          },
-          "evidence": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Evidence-Output"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "value",
-          "status",
-          "raw_text",
-          "confidence",
-          "evidence"
-        ],
-        "title": "FieldValue[Literal['loan_contract', 'not_a_loan', 'unclear']]"
-      },
       "FieldValue_PenaltyTerms_": {
         "properties": {
           "value": {
@@ -1689,15 +1550,7 @@
             ]
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "raw_text": {
             "anyOf": [
@@ -1758,15 +1611,7 @@
             ]
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "raw_text": {
             "anyOf": [
@@ -1827,15 +1672,7 @@
             ]
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "raw_text": {
             "anyOf": [
@@ -1896,15 +1733,7 @@
             ]
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "raw_text": {
             "anyOf": [
@@ -1965,15 +1794,7 @@
             ]
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "raw_text": {
             "anyOf": [
@@ -2036,15 +1857,7 @@
             "title": "Value"
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "raw_text": {
             "anyOf": [
@@ -2106,15 +1919,7 @@
             "title": "Value"
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "found",
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Status",
-            "default": "not_stated"
+            "$ref": "#/components/schemas/FieldStatus"
           },
           "raw_text": {
             "anyOf": [
@@ -2165,13 +1970,13 @@
       "Fields": {
         "properties": {
           "principal_stated": {
-            "$ref": "#/components/schemas/FieldValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"
+            "$ref": "#/components/schemas/FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"
           },
           "principal_in_words": {
             "$ref": "#/components/schemas/FieldValue_str_"
           },
           "amount_received": {
-            "$ref": "#/components/schemas/FieldValue_Annotated_int__FieldInfo_annotation_NoneType__required_True__metadata__Strict_strict_True___Ge_ge_0___Le_le_100000000000_____"
+            "$ref": "#/components/schemas/FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"
           },
           "disbursement_date": {
             "$ref": "#/components/schemas/FieldValue_date_"
@@ -2213,7 +2018,8 @@
           "prepayment",
           "signature_blocks"
         ],
-        "title": "Fields"
+        "title": "Fields",
+        "description": "§4.3. Mọi trường đều là FieldValue và đều bắt buộc có mặt."
       },
       "HTTPValidationError": {
         "properties": {
@@ -2231,16 +2037,7 @@
       "Inconsistency": {
         "properties": {
           "type": {
-            "type": "string",
-            "enum": [
-              "words_vs_digits",
-              "stated_vs_received",
-              "term_vs_schedule",
-              "schedule_sum_mismatch",
-              "fee_bundled_in_schedule",
-              "other"
-            ],
-            "title": "Type"
+            "$ref": "#/components/schemas/InconsistencyType"
           },
           "fields": {
             "items": {
@@ -2262,6 +2059,18 @@
           "detail_code"
         ],
         "title": "Inconsistency"
+      },
+      "InconsistencyType": {
+        "type": "string",
+        "enum": [
+          "words_vs_digits",
+          "stated_vs_received",
+          "term_vs_schedule",
+          "schedule_sum_mismatch",
+          "fee_bundled_in_schedule",
+          "other"
+        ],
+        "title": "InconsistencyType"
       },
       "IntakeSnapshot": {
         "properties": {
@@ -2325,7 +2134,7 @@
           },
           "page_quality": {
             "items": {
-              "$ref": "#/components/schemas/Quality"
+              "$ref": "#/components/schemas/PageQuality"
             },
             "type": "array",
             "title": "Page Quality"
@@ -2345,23 +2154,39 @@
         ],
         "title": "IntakeSnapshot"
       },
+      "InterestKind": {
+        "type": "string",
+        "enum": [
+          "rate",
+          "amount_per_unit",
+          "lump_sum",
+          "none"
+        ],
+        "title": "InterestKind"
+      },
+      "InterestMethod": {
+        "type": "string",
+        "enum": [
+          "on_initial",
+          "on_outstanding",
+          "compound",
+          "unknown"
+        ],
+        "title": "InterestMethod"
+      },
       "InterestTerms": {
         "properties": {
           "kind": {
-            "type": "string",
-            "enum": [
-              "rate",
-              "amount_per_unit",
-              "lump_sum",
-              "none"
-            ],
-            "title": "Kind"
+            "$ref": "#/components/schemas/InterestKind"
           },
           "rate": {
             "anyOf": [
               {
                 "type": "string",
-                "ge": 0
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
               },
               {
                 "type": "null"
@@ -2373,7 +2198,6 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -2386,8 +2210,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
-                "minimum": 0.0
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "null"
@@ -2398,48 +2221,23 @@
           "period": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "day",
-                  "week",
-                  "month",
-                  "year"
-                ]
+                "$ref": "#/components/schemas/PeriodUnit"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Period"
+            ]
           },
           "method": {
-            "type": "string",
-            "enum": [
-              "on_initial",
-              "on_outstanding",
-              "compound",
-              "unknown"
-            ],
-            "title": "Method",
-            "default": "unknown"
+            "$ref": "#/components/schemas/InterestMethod"
           },
           "base": {
-            "type": "string",
-            "enum": [
-              "principal_stated",
-              "amount_received",
-              "outstanding",
-              "overdue_amount",
-              "unknown"
-            ],
-            "title": "Base",
-            "default": "unknown"
+            "$ref": "#/components/schemas/AmountBase"
           },
           "total_amount": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -2463,29 +2261,6 @@
         ],
         "title": "InterestTerms"
       },
-      "Lender": {
-        "properties": {
-          "name": {
-            "$ref": "#/components/schemas/FieldValue_str_"
-          },
-          "id_number_present": {
-            "type": "boolean",
-            "title": "Id Number Present",
-            "default": false
-          },
-          "kind_hint": {
-            "$ref": "#/components/schemas/FieldValue_LenderKind_"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "name",
-          "id_number_present",
-          "kind_hint"
-        ],
-        "title": "Lender"
-      },
       "LenderKind": {
         "type": "string",
         "enum": [
@@ -2495,8 +2270,29 @@
           "credit_institution",
           "unknown"
         ],
-        "title": "LenderKind",
-        "description": "Data_Contracts §1 (đã chốt)."
+        "title": "LenderKind"
+      },
+      "LenderParty": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/FieldValue_str_"
+          },
+          "kind_hint": {
+            "$ref": "#/components/schemas/FieldValue_LenderKind_"
+          },
+          "id_number_present": {
+            "type": "boolean",
+            "title": "Id Number Present"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind_hint",
+          "id_number_present"
+        ],
+        "title": "LenderParty"
       },
       "MissingItem": {
         "properties": {
@@ -2505,13 +2301,7 @@
             "title": "Field"
           },
           "reason": {
-            "type": "string",
-            "enum": [
-              "not_stated",
-              "unreadable",
-              "ambiguous"
-            ],
-            "title": "Reason"
+            "$ref": "#/components/schemas/MissingReason"
           },
           "impact_code": {
             "type": "string",
@@ -2527,232 +2317,25 @@
         ],
         "title": "MissingItem"
       },
-      "MoneyItem-Input": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "label_in_contract": {
-            "type": "string",
-            "title": "Label In Contract"
-          },
-          "raw_text": {
-            "type": "string",
-            "title": "Raw Text"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence-Input"
-          },
-          "amount_kind": {
-            "type": "string",
-            "enum": [
-              "fixed",
-              "percent_of_base"
-            ],
-            "title": "Amount Kind"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 100000000000.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "percent": {
-            "anyOf": [
-              {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "ge": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Percent"
-          },
-          "percent_base": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "principal_stated",
-                  "amount_received",
-                  "outstanding",
-                  "overdue_amount",
-                  "unknown"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Percent Base"
-          },
-          "payer": {
-            "type": "string",
-            "enum": [
-              "borrower",
-              "lender",
-              "third_party",
-              "unknown"
-            ],
-            "title": "Payer",
-            "default": "unknown"
-          },
-          "payee": {
-            "type": "string",
-            "enum": [
-              "borrower",
-              "lender",
-              "third_party",
-              "unknown"
-            ],
-            "title": "Payee",
-            "default": "unknown"
-          },
-          "mandatory": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Mandatory",
-            "default": "unclear"
-          },
-          "payee_designated_by_lender": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "yes",
-                  "no",
-                  "unclear"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Payee Designated By Lender"
-          },
-          "timing": {
-            "type": "string",
-            "enum": [
-              "at_disbursement",
-              "periodic",
-              "at_maturity",
-              "on_event"
-            ],
-            "title": "Timing"
-          },
-          "frequency": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "day",
-                  "week",
-                  "month",
-                  "year"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Frequency"
-          },
-          "occurrences": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 3660.0,
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Occurrences"
-          },
-          "deducted_from_disbursement": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Deducted From Disbursement",
-            "default": "unclear"
-          },
-          "refundable": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Refundable",
-            "default": "unclear"
-          },
-          "nature": {
-            "type": "string",
-            "enum": [
-              "disguised_interest",
-              "collateral_deposit",
-              "third_party_fee",
-              "service_fee",
-              "unknown"
-            ],
-            "title": "Nature",
-            "default": "unknown"
-          },
-          "nature_reason": {
-            "type": "string",
-            "title": "Nature Reason",
-            "default": ""
-          },
-          "confidence": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Confidence",
-            "default": 0
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "label_in_contract",
-          "raw_text",
-          "evidence",
-          "amount_kind",
-          "timing"
+      "MissingReason": {
+        "type": "string",
+        "enum": [
+          "not_stated",
+          "unreadable",
+          "ambiguous"
         ],
-        "title": "MoneyItem"
+        "title": "MissingReason"
       },
-      "MoneyItem-Output": {
+      "MoneyAmountKind": {
+        "type": "string",
+        "enum": [
+          "fixed",
+          "percent_of_base"
+        ],
+        "title": "MoneyAmountKind"
+      },
+      "MoneyItem": {
         "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
           "label_in_contract": {
             "type": "string",
             "title": "Label In Contract"
@@ -2765,18 +2348,12 @@
             "$ref": "#/components/schemas/Evidence-Output"
           },
           "amount_kind": {
-            "type": "string",
-            "enum": [
-              "fixed",
-              "percent_of_base"
-            ],
-            "title": "Amount Kind"
+            "$ref": "#/components/schemas/MoneyAmountKind"
           },
           "amount": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -2789,7 +2366,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "ge": 0
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
               },
               {
                 "type": "null"
@@ -2800,102 +2380,50 @@
           "percent_base": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "principal_stated",
-                  "amount_received",
-                  "outstanding",
-                  "overdue_amount",
-                  "unknown"
-                ]
+                "$ref": "#/components/schemas/AmountBase"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Percent Base"
+            ]
           },
           "payer": {
-            "type": "string",
-            "enum": [
-              "borrower",
-              "lender",
-              "third_party",
-              "unknown"
-            ],
-            "title": "Payer",
-            "default": "unknown"
+            "$ref": "#/components/schemas/Party"
           },
           "payee": {
-            "type": "string",
-            "enum": [
-              "borrower",
-              "lender",
-              "third_party",
-              "unknown"
-            ],
-            "title": "Payee",
-            "default": "unknown"
+            "$ref": "#/components/schemas/Party"
           },
           "mandatory": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Mandatory",
-            "default": "unclear"
+            "$ref": "#/components/schemas/TriState"
           },
           "payee_designated_by_lender": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "yes",
-                  "no",
-                  "unclear"
-                ]
+                "$ref": "#/components/schemas/TriState"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Payee Designated By Lender"
+            ]
           },
           "timing": {
-            "type": "string",
-            "enum": [
-              "at_disbursement",
-              "periodic",
-              "at_maturity",
-              "on_event"
-            ],
-            "title": "Timing"
+            "$ref": "#/components/schemas/MoneyTiming"
           },
           "frequency": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "day",
-                  "week",
-                  "month",
-                  "year"
-                ]
+                "$ref": "#/components/schemas/PeriodUnit"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Frequency"
+            ]
           },
           "occurrences": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3660.0,
-                "exclusiveMinimum": 0.0
+                "minimum": 1.0
               },
               {
                 "type": "null"
@@ -2904,54 +2432,32 @@
             "title": "Occurrences"
           },
           "deducted_from_disbursement": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Deducted From Disbursement",
-            "default": "unclear"
+            "$ref": "#/components/schemas/TriState"
           },
           "refundable": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Refundable",
-            "default": "unclear"
+            "$ref": "#/components/schemas/TriState"
           },
           "nature": {
-            "type": "string",
-            "enum": [
-              "disguised_interest",
-              "collateral_deposit",
-              "third_party_fee",
-              "service_fee",
-              "unknown"
-            ],
-            "title": "Nature",
-            "default": "unknown"
+            "$ref": "#/components/schemas/MoneyNature"
           },
           "nature_reason": {
             "type": "string",
-            "title": "Nature Reason",
-            "default": ""
+            "title": "Nature Reason"
           },
           "confidence": {
             "type": "number",
             "maximum": 1.0,
             "minimum": 0.0,
-            "title": "Confidence",
-            "default": 0
+            "title": "Confidence"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "id",
           "label_in_contract",
           "raw_text",
           "evidence",
@@ -2970,9 +2476,147 @@
           "refundable",
           "nature",
           "nature_reason",
-          "confidence"
+          "confidence",
+          "id"
         ],
         "title": "MoneyItem"
+      },
+      "MoneyItemData": {
+        "properties": {
+          "label_in_contract": {
+            "type": "string",
+            "title": "Label In Contract"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Input"
+          },
+          "amount_kind": {
+            "$ref": "#/components/schemas/MoneyAmountKind"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "percent_base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountBase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "payee": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "mandatory": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "payee_designated_by_lender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timing": {
+            "$ref": "#/components/schemas/MoneyTiming"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occurrences": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrences"
+          },
+          "deducted_from_disbursement": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "refundable": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "nature": {
+            "$ref": "#/components/schemas/MoneyNature"
+          },
+          "nature_reason": {
+            "type": "string",
+            "title": "Nature Reason"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label_in_contract",
+          "raw_text",
+          "evidence",
+          "amount_kind",
+          "payer",
+          "payee",
+          "mandatory",
+          "timing",
+          "deducted_from_disbursement",
+          "refundable",
+          "nature",
+          "nature_reason",
+          "confidence"
+        ],
+        "title": "MoneyItemData",
+        "description": "Mọi trường của MoneyItem trừ `id`.\n\nDùng trực tiếp ở `UnaccountedDecision.money_item` (Data_Contracts §6: \"không có id\").\nCác trường đánh dấu ✔ ở §4.4 quyết định chi phí vay, màn Confirm phải bắt xác nhận."
       },
       "MoneyItemDecision": {
         "properties": {
@@ -2981,100 +2625,69 @@
             "title": "Id"
           },
           "payer": {
-            "type": "string",
-            "enum": [
-              "borrower",
-              "lender",
-              "third_party",
-              "unknown"
-            ],
-            "title": "Payer"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Party"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "payee": {
-            "type": "string",
-            "enum": [
-              "borrower",
-              "lender",
-              "third_party",
-              "unknown"
-            ],
-            "title": "Payee"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Party"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "mandatory": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Mandatory"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriState"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "payee_designated_by_lender": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "yes",
-                  "no",
-                  "unclear"
-                ]
+                "$ref": "#/components/schemas/TriState"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Payee Designated By Lender"
+            ]
           },
           "refundable": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Refundable"
-          },
-          "deducted_from_disbursement": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Deducted From Disbursement"
-          },
-          "timing": {
-            "type": "string",
-            "enum": [
-              "at_disbursement",
-              "periodic",
-              "at_maturity",
-              "on_event"
-            ],
-            "title": "Timing"
-          },
-          "frequency": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "day",
-                  "week",
-                  "month",
-                  "year"
-                ]
+                "$ref": "#/components/schemas/TriState"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Frequency"
+            ]
+          },
+          "deducted_from_disbursement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriState"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "amount": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -3087,36 +2700,107 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3660.0,
-                "exclusiveMinimum": 0.0
+                "minimum": 1.0
               },
               {
                 "type": "null"
               }
             ],
             "title": "Occurrences"
+          },
+          "timing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyTiming"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "id",
-          "payer",
-          "payee",
-          "mandatory",
-          "refundable",
-          "deducted_from_disbursement",
-          "timing"
+          "id"
         ],
-        "title": "MoneyItemDecision"
+        "title": "MoneyItemDecision",
+        "description": "Xác nhận dữ kiện của một khoản tiền. Trường để null = giữ giá trị trích xuất."
+      },
+      "MoneyNature": {
+        "type": "string",
+        "enum": [
+          "disguised_interest",
+          "collateral_deposit",
+          "third_party_fee",
+          "service_fee",
+          "unknown"
+        ],
+        "title": "MoneyNature",
+        "description": "Chỉ là gợi ý của LLM, không ảnh hưởng tính toán."
+      },
+      "MoneyTiming": {
+        "type": "string",
+        "enum": [
+          "at_disbursement",
+          "periodic",
+          "at_maturity",
+          "on_event"
+        ],
+        "title": "MoneyTiming"
+      },
+      "PageQuality": {
+        "properties": {
+          "sharpness": {
+            "type": "number",
+            "title": "Sharpness"
+          },
+          "is_blurry": {
+            "type": "boolean",
+            "title": "Is Blurry"
+          },
+          "glare_ratio": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Glare Ratio"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sharpness",
+          "is_blurry",
+          "glare_ratio",
+          "warnings"
+        ],
+        "title": "PageQuality"
       },
       "Parties": {
         "properties": {
           "lender": {
-            "$ref": "#/components/schemas/Lender"
+            "$ref": "#/components/schemas/LenderParty"
           },
           "borrower": {
-            "$ref": "#/components/schemas/Borrower"
+            "$ref": "#/components/schemas/BorrowerParty"
           }
         },
         "additionalProperties": false,
@@ -3127,21 +2811,56 @@
         ],
         "title": "Parties"
       },
+      "Party": {
+        "type": "string",
+        "enum": [
+          "borrower",
+          "lender",
+          "third_party",
+          "unknown"
+        ],
+        "title": "Party"
+      },
+      "PartyFlags": {
+        "properties": {
+          "lender": {
+            "type": "boolean",
+            "title": "Lender"
+          },
+          "borrower": {
+            "type": "boolean",
+            "title": "Borrower"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lender",
+          "borrower"
+        ],
+        "title": "PartyFlags"
+      },
+      "PenaltyKind": {
+        "type": "string",
+        "enum": [
+          "rate",
+          "fixed_amount"
+        ],
+        "title": "PenaltyKind"
+      },
       "PenaltyTerms": {
         "properties": {
           "kind": {
-            "type": "string",
-            "enum": [
-              "rate",
-              "fixed_amount"
-            ],
-            "title": "Kind"
+            "$ref": "#/components/schemas/PenaltyKind"
           },
           "rate": {
             "anyOf": [
               {
                 "type": "string",
-                "ge": 0
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
               },
               {
                 "type": "null"
@@ -3153,7 +2872,6 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -3165,31 +2883,15 @@
           "period": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "day",
-                  "week",
-                  "month",
-                  "year"
-                ]
+                "$ref": "#/components/schemas/PeriodUnit"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Period"
+            ]
           },
           "base": {
-            "type": "string",
-            "enum": [
-              "principal_stated",
-              "amount_received",
-              "outstanding",
-              "overdue_amount",
-              "unknown"
-            ],
-            "title": "Base",
-            "default": "unknown"
+            "$ref": "#/components/schemas/AmountBase"
           }
         },
         "additionalProperties": false,
@@ -3201,35 +2903,44 @@
           "period",
           "base"
         ],
-        "title": "PenaltyTerms"
+        "title": "PenaltyTerms",
+        "description": "Dùng cho cả lãi chậm trả và phạt vi phạm."
+      },
+      "PeriodUnit": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year"
+        ],
+        "title": "PeriodUnit"
+      },
+      "PrepaymentFeeKind": {
+        "type": "string",
+        "enum": [
+          "none",
+          "rate",
+          "fixed_amount"
+        ],
+        "title": "PrepaymentFeeKind"
       },
       "PrepaymentTerms": {
         "properties": {
           "allowed": {
-            "type": "string",
-            "enum": [
-              "yes",
-              "no",
-              "unclear"
-            ],
-            "title": "Allowed",
-            "default": "unclear"
+            "$ref": "#/components/schemas/TriState"
           },
           "fee_kind": {
-            "type": "string",
-            "enum": [
-              "none",
-              "rate",
-              "fixed_amount"
-            ],
-            "title": "Fee Kind",
-            "default": "none"
+            "$ref": "#/components/schemas/PrepaymentFeeKind"
           },
           "fee_rate": {
             "anyOf": [
               {
                 "type": "string",
-                "ge": 0
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
               },
               {
                 "type": "null"
@@ -3241,7 +2952,6 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -3253,20 +2963,12 @@
           "base": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "principal_stated",
-                  "amount_received",
-                  "outstanding",
-                  "overdue_amount",
-                  "unknown"
-                ]
+                "$ref": "#/components/schemas/AmountBase"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Base"
+            ]
           },
           "notice_days": {
             "anyOf": [
@@ -3293,56 +2995,14 @@
         ],
         "title": "PrepaymentTerms"
       },
-      "Presence": {
-        "properties": {
-          "lender": {
-            "type": "boolean",
-            "title": "Lender"
-          },
-          "borrower": {
-            "type": "boolean",
-            "title": "Borrower"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "lender",
-          "borrower"
+      "PrincipalRepayment": {
+        "type": "string",
+        "enum": [
+          "at_maturity",
+          "installments",
+          "unknown"
         ],
-        "title": "Presence"
-      },
-      "Quality": {
-        "properties": {
-          "sharpness": {
-            "type": "number",
-            "title": "Sharpness"
-          },
-          "is_blurry": {
-            "type": "boolean",
-            "title": "Is Blurry"
-          },
-          "glare_ratio": {
-            "type": "number",
-            "title": "Glare Ratio"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "sharpness",
-          "is_blurry",
-          "glare_ratio",
-          "warnings"
-        ],
-        "title": "Quality"
+        "title": "PrincipalRepayment"
       },
       "Repayment": {
         "properties": {
@@ -3377,7 +3037,16 @@
           "schedule",
           "rule"
         ],
-        "title": "Repayment"
+        "title": "Repayment",
+        "description": "Có `schedule`, `rule` hoặc cả hai."
+      },
+      "RuleSet": {
+        "type": "string",
+        "enum": [
+          "civil_loan"
+        ],
+        "title": "RuleSet",
+        "description": "Trùng giá trị `pham_vi` trong `legal_chunks.jsonl`."
       },
       "ScheduleItem": {
         "properties": {
@@ -3395,7 +3064,6 @@
           },
           "amount": {
             "type": "integer",
-            "maximum": 100000000000.0,
             "minimum": 0.0,
             "title": "Amount"
           },
@@ -3403,7 +3071,6 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -3416,7 +3083,6 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -3439,26 +3105,17 @@
       "ScheduleRule": {
         "properties": {
           "frequency": {
-            "type": "string",
-            "enum": [
-              "day",
-              "week",
-              "month",
-              "year"
-            ],
-            "title": "Frequency"
+            "$ref": "#/components/schemas/PeriodUnit"
           },
           "count": {
             "type": "integer",
-            "maximum": 3660.0,
-            "exclusiveMinimum": 0.0,
+            "minimum": 1.0,
             "title": "Count"
           },
           "amount_per_installment": {
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -3480,14 +3137,7 @@
             "title": "First Due"
           },
           "principal": {
-            "type": "string",
-            "enum": [
-              "at_maturity",
-              "installments",
-              "unknown"
-            ],
-            "title": "Principal",
-            "default": "unknown"
+            "$ref": "#/components/schemas/PrincipalRepayment"
           }
         },
         "additionalProperties": false,
@@ -3501,19 +3151,19 @@
         ],
         "title": "ScheduleRule"
       },
+      "Scope": {
+        "type": "string",
+        "enum": [
+          "in_scope",
+          "out_of_scope",
+          "needs_verification"
+        ],
+        "title": "Scope"
+      },
       "Signal": {
         "properties": {
           "code": {
-            "type": "string",
-            "enum": [
-              "credit_institution_name",
-              "credit_license",
-              "pawn_business",
-              "business_registration",
-              "app_platform",
-              "foreign_currency_or_gold"
-            ],
-            "title": "Code"
+            "$ref": "#/components/schemas/SignalCode"
           },
           "evidence": {
             "$ref": "#/components/schemas/Evidence-Output"
@@ -3527,27 +3177,35 @@
         ],
         "title": "Signal"
       },
+      "SignalCode": {
+        "type": "string",
+        "enum": [
+          "credit_institution_name",
+          "credit_license",
+          "pawn_business",
+          "business_registration",
+          "app_platform",
+          "foreign_currency_or_gold"
+        ],
+        "title": "SignalCode"
+      },
+      "SignatureBlock": {
+        "type": "string",
+        "enum": [
+          "present",
+          "absent",
+          "unclear"
+        ],
+        "title": "SignatureBlock",
+        "description": "Có ô ký hay không, KHÔNG phải đã ký chưa."
+      },
       "SignatureBlocks": {
         "properties": {
           "lender": {
-            "type": "string",
-            "enum": [
-              "present",
-              "absent",
-              "unclear"
-            ],
-            "title": "Lender",
-            "default": "unclear"
+            "$ref": "#/components/schemas/SignatureBlock"
           },
           "borrower": {
-            "type": "string",
-            "enum": [
-              "present",
-              "absent",
-              "unclear"
-            ],
-            "title": "Borrower",
-            "default": "unclear"
+            "$ref": "#/components/schemas/SignatureBlock"
           }
         },
         "additionalProperties": false,
@@ -3556,25 +3214,18 @@
           "lender",
           "borrower"
         ],
-        "title": "SignatureBlocks"
+        "title": "SignatureBlocks",
+        "description": "Có Ô KÝ cho từng bên không. Người vay chưa ký là bình thường."
       },
       "Term": {
         "properties": {
           "count": {
             "type": "integer",
-            "maximum": 1200.0,
-            "exclusiveMinimum": 0.0,
+            "minimum": 1.0,
             "title": "Count"
           },
           "unit": {
-            "type": "string",
-            "enum": [
-              "day",
-              "week",
-              "month",
-              "year"
-            ],
-            "title": "Unit"
+            "$ref": "#/components/schemas/PeriodUnit"
           },
           "end_date": {
             "anyOf": [
@@ -3598,6 +3249,24 @@
         ],
         "title": "Term"
       },
+      "TriState": {
+        "type": "string",
+        "enum": [
+          "yes",
+          "no",
+          "unclear"
+        ],
+        "title": "TriState"
+      },
+      "UnaccountedAction": {
+        "type": "string",
+        "enum": [
+          "ignore",
+          "add_as_money_item",
+          "part_of_field"
+        ],
+        "title": "UnaccountedAction"
+      },
       "UnaccountedAmount": {
         "properties": {
           "id": {
@@ -3612,7 +3281,6 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 100000000000.0,
                 "minimum": 0.0
               },
               {
@@ -3623,6 +3291,7 @@
           },
           "page": {
             "type": "integer",
+            "minimum": 1.0,
             "title": "Page"
           },
           "clause_id": {
@@ -3653,18 +3322,12 @@
             "title": "Id"
           },
           "action": {
-            "type": "string",
-            "enum": [
-              "ignore",
-              "add_as_money_item",
-              "part_of_field"
-            ],
-            "title": "Action"
+            "$ref": "#/components/schemas/UnaccountedAction"
           },
           "money_item": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/MoneyItem-Input"
+                "$ref": "#/components/schemas/MoneyItemData"
               },
               {
                 "type": "null"
@@ -3696,15 +3359,14 @@
         ],
         "title": "UnaccountedDecision"
       },
-      "Unresolved": {
+      "UnresolvedField": {
         "properties": {
           "field": {
             "type": "string",
             "title": "Field"
           },
           "reason": {
-            "type": "string",
-            "title": "Reason"
+            "$ref": "#/components/schemas/MissingReason"
           },
           "blocks_calculation": {
             "type": "boolean",
@@ -3718,7 +3380,7 @@
           "reason",
           "blocks_calculation"
         ],
-        "title": "Unresolved"
+        "title": "UnresolvedField"
       },
       "ValidationError": {
         "properties": {
@@ -3759,6 +3421,15 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ValueSource": {
+        "type": "string",
+        "enum": [
+          "extracted",
+          "user_edited",
+          "derived"
+        ],
+        "title": "ValueSource"
       }
     }
   }

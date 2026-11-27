@@ -114,7 +114,9 @@
     "interest": {
       "value": {
         "kind": "lump_sum",
-        "total_amount": 300000
+        "total_amount": 300000,
+        "method": "unknown",
+        "base": "unknown"
       },
       "status": "found",
       "raw_text": "300.000đ tiền lãi",

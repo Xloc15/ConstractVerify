@@ -1,87 +1,130 @@
-from datetime import date
-from typing import Any, Literal
+"""Module confirm: ConfirmEdits và ConfirmedLoanInfo (Data_Contracts §6, §7).
 
-from pydantic import ConfigDict, Field
+Các invariant I1–I5 ở §7 là kiểm tra của MODULE `confirm` (trả lỗi có mã cho người dùng),
+không đặt ở đây. Contract chỉ ép ràng buộc về KIỂU: `derived` phải đã xác nhận (§2.3),
+`payer`/`payee` không được `unknown`, ngày đến hạn bắt buộc có.
+"""
 
-from app.contracts.base import ContractModel
-from app.contracts.classification import LenderKind
-from app.contracts.common import (
-    ConfirmedValue,
-    InterestTerms,
-    Money,
+from typing import Annotated, Any, ClassVar
+
+from pydantic import Field, field_validator, model_validator
+
+from app.contracts.base import (
+    SCHEMA_VERSION,
+    ContractModel,
+    FrozenContractModel,
+    SchemaVersion,
+)
+from app.contracts.common import ConfirmedValue, Date, Money, Path, canonical_hash
+from app.contracts.enums import (
+    LenderKind,
+    MissingReason,
     MoneyTiming,
     Party,
-    PenaltyTerms,
     PeriodUnit,
+    TriState,
+    UnaccountedAction,
+    ValueSource,
+)
+from app.contracts.extraction import (
+    InterestTerms,
+    MoneyItemData,
+    PenaltyTerms,
     PrepaymentTerms,
     SignatureBlocks,
     Term,
-    TriState,
-    ValueSource,
 )
-from app.contracts.extraction import MoneyItem
+
+# ── §6 ConfirmEdits: màn Confirm gửi lên ──
 
 
 class MoneyItemDecision(ContractModel):
+    """Xác nhận dữ kiện của một khoản tiền. Trường để null = giữ giá trị trích xuất."""
+
     id: str
-    payer: Party
-    payee: Party
-    mandatory: TriState
+    payer: Party | None = None
+    payee: Party | None = None
+    mandatory: TriState | None = None
     payee_designated_by_lender: TriState | None = None
-    refundable: TriState
-    deducted_from_disbursement: TriState
-    timing: MoneyTiming
-    frequency: PeriodUnit | None = None
+    refundable: TriState | None = None
+    deducted_from_disbursement: TriState | None = None
     amount: Money | None = None
-    occurrences: int | None = Field(default=None, gt=0, le=3660)
+    occurrences: Annotated[int, Field(ge=1)] | None = None
+    timing: MoneyTiming | None = None
+    frequency: PeriodUnit | None = None
+    """Khi timing=periodic: kỳ phát sinh, để code tính `ConfirmedMoneyItem.dates`."""
 
 
 class UnaccountedDecision(ContractModel):
     id: str
-    action: Literal["ignore", "add_as_money_item", "part_of_field"]
-    money_item: MoneyItem | None = None
-    field: str | None = None
+    """ID của UnaccountedAmount (`u1`…)."""
+    action: UnaccountedAction
+    money_item: MoneyItemData | None = None
+    """Khi action=add_as_money_item. Không có id: code `confirm` cấp id mới."""
+    field: Path | None = None
+    """Khi action=part_of_field."""
     reason: str = ""
+    """Người dùng giải thích. Module `confirm` bắt buộc có khi action=ignore."""
+
+    @model_validator(mode="after")
+    def _check_action(self) -> "UnaccountedDecision":
+        need_item = self.action is UnaccountedAction.ADD_AS_MONEY_ITEM
+        need_field = self.action is UnaccountedAction.PART_OF_FIELD
+        if need_item != (self.money_item is not None):
+            raise ValueError("money_item bắt buộc khi và chỉ khi action=add_as_money_item")
+        if need_field != (self.field is not None):
+            raise ValueError("field bắt buộc khi và chỉ khi action=part_of_field")
+        return self
 
 
 class ConfirmEdits(ContractModel):
-    schema_version: str = "1.0"
+    """Chỉ gửi những gì người dùng sửa hoặc xác nhận."""
+
+    schema_version: SchemaVersion = SCHEMA_VERSION
     extraction_id: str
-    based_on_version: int | None = None
+    based_on_version: Annotated[int, Field(ge=1)] | None = None
+    """Version ConfirmedLoanInfo đang sửa, để phát hiện hai lần sửa chồng nhau."""
     lender_kind: LenderKind | None = None
-    field_overrides: dict[str, Any] = Field(default_factory=dict)
-    money_item_decisions: list[MoneyItemDecision] = Field(default_factory=list)
-    unaccounted_decisions: list[UnaccountedDecision] = Field(default_factory=list)
-    confirmed_derived: list[str] = Field(default_factory=list)
-    acknowledged_warnings: list[str] = Field(default_factory=list)
+    field_overrides: dict[Path, Any] = {}
+    """Ví dụ `{"fields.amount_received": 8000000}`.
+    Module `confirm` validate giá trị theo kiểu của trường."""
+    money_item_decisions: list[MoneyItemDecision] = []
+    unaccounted_decisions: list[UnaccountedDecision] = []
+    confirmed_derived: list[Path] = []
+    acknowledged_warnings: list[str] = []
+    """Mã cảnh báo người dùng đã xem và chấp nhận, vd `RECEIVED_GAP_UNEXPLAINED`."""
 
 
-class Presence(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+# ── §7 ConfirmedLoanInfo: đã duyệt, đầu vào duy nhất để tính ──
+
+
+class PartyFlags(FrozenContractModel):
     lender: bool
     borrower: bool
 
 
-class ConfirmedScheduleItem(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    due: date
+class ConfirmedScheduleItem(FrozenContractModel):
+    due: Date
+    """Bắt buộc (khác ScheduleItem của extraction)."""
     amount: Money
     principal_part: Money | None = None
     interest_part: Money | None = None
 
 
-class ConfirmedSchedule(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+class ConfirmedSchedule(FrozenContractModel):
     source: ValueSource
-    items: tuple[ConfirmedScheduleItem, ...] = ()
+    items: tuple[ConfirmedScheduleItem, ...]
 
 
-class ConfirmedMoneyItem(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+class ConfirmedMoneyItem(FrozenContractModel):
+    """Chỉ chứa DỮ KIỆN. Không có `counts_as_cost`: rule_engine quyết định (§8.2)."""
+
     id: str
     label: str
     amount: Money
-    dates: tuple[date, ...] = ()
+    """Mỗi lần, đã quy từ % ra tiền."""
+    dates: tuple[Date, ...]
+    """Code tính sẵn từng ngày phát sinh."""
     payer: Party
     payee: Party
     mandatory: TriState
@@ -91,33 +134,55 @@ class ConfirmedMoneyItem(ContractModel):
     timing: MoneyTiming
     source: ValueSource
 
+    @field_validator("payer", "payee")
+    @classmethod
+    def _not_unknown(cls, v: Party) -> Party:
+        if v is Party.UNKNOWN:
+            raise ValueError("payer/payee không được unknown sau khi xác nhận (I5)")
+        return v
 
-class Unresolved(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    field: str
-    reason: str
+
+class UnresolvedField(FrozenContractModel):
+    field: Path
+    reason: MissingReason
     blocks_calculation: bool
+    """true thì không tính được lãi → legal_rate=null, rate_zone=unknown → kết luận ❓."""
 
 
-class ConfirmedLoanInfo(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: str = "1.0"
-    version: int
+class ConfirmedLoanInfo(FrozenContractModel):
+    """Bất biến; mỗi lần sửa tạo version mới. `hash` không tính `version` và `hash`."""
+
+    # Định danh
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    version: Annotated[int, Field(ge=1)]
     hash: str
     extraction_id: str
     classification_hash: str
+    # Các bên
     lender_kind: ConfirmedValue[LenderKind]
-    parties_present: Presence
-    id_number_present: Presence
-    principal_stated: ConfirmedValue[Money]
-    amount_received: ConfirmedValue[Money]
-    disbursement_date: ConfirmedValue[date]
+    parties_present: PartyFlags
+    """Có thông tin bên đó không. KHÔNG lưu tên."""
+    id_number_present: PartyFlags
+    # Số liệu chính (✔ = bắt buộc để tính)
+    principal_stated: ConfirmedValue[Money]  # ✔
+    amount_received: ConfirmedValue[Money]  # ✔
+    disbursement_date: ConfirmedValue[Date]  # ✔
     term: ConfirmedValue[Term]
     stated_interest: ConfirmedValue[InterestTerms]
-    repayment_schedule: ConfirmedSchedule
+    # Lịch trả
+    repayment_schedule: ConfirmedSchedule  # ✔
+    # Khoản tiền
     money_items: tuple[ConfirmedMoneyItem, ...] = ()
+    # Điều khoản khác
     late_interest: ConfirmedValue[PenaltyTerms]
     breach_penalty: ConfirmedValue[PenaltyTerms]
     prepayment: ConfirmedValue[PrepaymentTerms]
     signature_blocks: ConfirmedValue[SignatureBlocks]
-    unresolved: tuple[Unresolved, ...] = ()
+    # Còn thiếu
+    unresolved: tuple[UnresolvedField, ...] = ()
+
+    HASH_EXCLUDE: ClassVar[set[str]] = {"version", "hash"}
+
+    def compute_hash(self) -> str:
+        """Hash đúng quy ước §7. Module `confirm` gọi hàm này để điền `hash`."""
+        return canonical_hash(self, exclude=self.HASH_EXCLUDE)

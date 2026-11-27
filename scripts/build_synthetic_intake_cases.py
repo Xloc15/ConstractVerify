@@ -28,7 +28,7 @@ def main():
         principal_in_words=field("mười triệu đồng", "mười triệu đồng", "c1"),
         amount_received=field(10_000_000, "Thực nhận 10.000.000đ", "c1"),
         disbursement_date=field("2026-01-01", "2026-01-01", "c1"),
-        interest=field({"kind": "lump_sum", "total_amount": 300_000}, "300.000đ tiền lãi", "c2"),
+        interest=field({"kind": "lump_sum", "total_amount": 300_000, "method": "unknown", "base": "unknown"}, "300.000đ tiền lãi", "c2"),
         repayment=field({"schedule": [{"due": "2026-04-03", "amount": 10_300_000, "principal_part": 10_000_000, "interest_part": 300_000}], "rule": None}, "Trả 10.300.000đ ngày 2026-04-03", "c2"))
     raw = {"document": {"kind": field("loan_contract", "HỢP ĐỒNG VAY TIỀN", "c0"), "title_text": "HỢP ĐỒNG VAY TIỀN", "currency": field("VND", "VND", "c0")},
            "parties": {"lender": {"name": empty, "kind_hint": empty, "id_number_present": False}, "borrower": {"name": empty, "id_number_present": False}},

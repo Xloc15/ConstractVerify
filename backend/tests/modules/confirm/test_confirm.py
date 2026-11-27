@@ -24,7 +24,9 @@ def test_confirm_and_version(extracted, kb):
 
 
 def test_missing_is_not_zero(extracted, kb):
-    extracted.fields.amount_received = FieldValue()
+    extracted.fields.amount_received = FieldValue(
+        value=None, status="not_stated", raw_text=None, confidence=None, evidence=None
+    )
     result = run(
         extracted,
         classify(extracted, "individual", kb),
@@ -32,7 +34,10 @@ def test_missing_is_not_zero(extracted, kb):
         None,
     )
     assert result.amount_received.value is None
-    assert any(x.field == "amount_received" and x.blocks_calculation for x in result.unresolved)
+    assert any(
+        x.field == "fields.amount_received" and x.reason == "not_stated" and x.blocks_calculation
+        for x in result.unresolved
+    )
 
 
 def test_invalid_received(extracted, kb):

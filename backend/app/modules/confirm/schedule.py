@@ -1,8 +1,8 @@
 from calendar import monthrange
 from datetime import date, timedelta
 
-from app.contracts.common import Repayment
 from app.contracts.errors import AppError
+from app.contracts.extraction import Repayment
 from app.contracts.loan import ConfirmedScheduleItem
 
 

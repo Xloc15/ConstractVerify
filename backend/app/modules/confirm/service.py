@@ -6,14 +6,24 @@ Chữ ký hàm: docs/ConstractVerify_Phan_cong.md §3.2. File nội bộ của m
 from decimal import ROUND_HALF_UP, Decimal
 
 from app.contracts.classification import Classification
-from app.contracts.common import Repayment, ScheduleItem
 from app.contracts.errors import AppError
-from app.contracts.extraction import ExtractionResult
-from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo, ConfirmedMoneyItem, Unresolved
+from app.contracts.extraction import ExtractionResult, MoneyItem, Repayment, ScheduleItem
+from app.contracts.loan import (
+    ConfirmEdits,
+    ConfirmedLoanInfo,
+    ConfirmedMoneyItem,
+    UnresolvedField,
+)
 
-from .hashing import hash_payload
 from .schedule import advance, expand
 from .validation import checked_overrides
+
+
+def _missing_reason(extraction: ExtractionResult, name: str) -> str:
+    """Lý do thiếu (MissingReason) theo trạng thái lúc trích xuất; đã `found` mà vẫn thiếu
+    (vd người dùng xóa giá trị) thì coi là `not_stated`."""
+    status = getattr(extraction.fields, name).status
+    return "not_stated" if status == "found" else status
 
 
 def run(
@@ -73,9 +83,9 @@ def run(
         decision = supplied_u.get(amount.id)
         if decision is None:
             unresolved.append(
-                Unresolved(
+                UnresolvedField(
                     field=f"unaccounted_amounts[{amount.id}]",
-                    reason="NEEDS_USER_INPUT",
+                    reason="ambiguous",
                     blocks_calculation=True,
                 )
             )
@@ -93,7 +103,8 @@ def run(
         elif decision.action == "add_as_money_item":
             if decision.money_item is None:
                 raise AppError("CONFIRM_ITEM_INVALID", "Thiếu thông tin khoản tiền mới.")
-            item = decision.money_item.model_copy(update={"id": f"m_from_{amount.id}"})
+            # money_item không có id (Data_Contracts §6): confirm cấp id mới.
+            item = MoneyItem(**dict(decision.money_item), id=f"m_from_{amount.id}")
             clause = next((c for c in extraction.clauses if c.id == amount.clause_id), None)
             if (
                 item.evidence.clause_id != amount.clause_id
@@ -114,21 +125,22 @@ def run(
             raise AppError(
                 "CONFIRM_ITEM_REQUIRED", "Xác nhận dữ kiện cho từng khoản tiền.", {"item": item.id}
             )
-        if (
-            "unknown" in {decision.payer, decision.payee}
-            or decision.deducted_from_disbursement == "unclear"
-        ):
+        # Trường null trong decision = giữ giá trị trích xuất (Data_Contracts §6);
+        # các kiểm tra bên dưới chạy trên giá trị SAU KHI gộp.
+        for name, value in decision.model_dump(exclude={"id", "amount"}, exclude_none=True).items():
+            setattr(item, name, value)
+        if "unknown" in {item.payer, item.payee} or item.deducted_from_disbursement == "unclear":
             raise AppError(
                 "CONFIRM_ITEM_REQUIRED",
                 "Cần biết ai trả, ai nhận và có bị khấu trừ không.",
                 {"item": item.id},
             )
-        if decision.payee == "third_party" and decision.payee_designated_by_lender is None:
+        if item.payee == "third_party" and item.payee_designated_by_lender is None:
             raise AppError(
                 "CONFIRM_ITEM_REQUIRED", "Xác nhận bên nhận có do bên cho vay chỉ định không."
             )
-        for name, value in decision.model_dump(exclude={"id", "amount"}).items():
-            setattr(item, name, value)
+        if item.payee != "third_party":
+            item.payee_designated_by_lender = None
         if decision.amount is not None:
             item.amount, item.amount_kind = decision.amount, "fixed"
         if item.deducted_from_disbursement == "yes" and item.timing != "at_disbursement":
@@ -173,10 +185,12 @@ def run(
                     "Chênh lệch tiền thực nhận chưa khớp khoản khấu trừ.",
                     {"warning": "RECEIVED_GAP_UNEXPLAINED"},
                 )
+            # Người dùng đã chấp nhận RECEIVED_GAP_UNEXPLAINED: không chặn tính, nhưng
+            # chênh lệch gốc/thực nhận vẫn còn mơ hồ để rule_engine nêu ra.
             unresolved.append(
-                Unresolved(
-                    field="amount_received",
-                    reason="RECEIVED_GAP_UNEXPLAINED",
+                UnresolvedField(
+                    field="fields.amount_received",
+                    reason="ambiguous",
                     blocks_calculation=False,
                 )
             )
@@ -192,12 +206,18 @@ def run(
     for name in ("principal_stated", "amount_received", "disbursement_date"):
         if values[name] is None:
             unresolved.append(
-                Unresolved(field=name, reason="NEEDS_USER_INPUT", blocks_calculation=True)
+                UnresolvedField(
+                    field=f"fields.{name}",
+                    reason=_missing_reason(extraction, name),
+                    blocks_calculation=True,
+                )
             )
     if not schedule:
         unresolved.append(
-            Unresolved(
-                field="repayment_schedule", reason="NEEDS_USER_INPUT", blocks_calculation=True
+            UnresolvedField(
+                field="fields.repayment",
+                reason=_missing_reason(extraction, "repayment"),
+                blocks_calculation=True,
             )
         )
     confirmed_items = []
@@ -213,9 +233,9 @@ def run(
             required_derived.append(f"money_items[{item.id}].dates")
         if item.amount is None or (not dates and item.timing != "on_event"):
             unresolved.append(
-                Unresolved(
+                UnresolvedField(
                     field=f"money_items[{item.id}]",
-                    reason="NEEDS_USER_INPUT",
+                    reason="ambiguous",
                     blocks_calculation=True,
                 )
             )
@@ -304,4 +324,4 @@ def run(
         unresolved=tuple(unresolved),
     )
     result = ConfirmedLoanInfo.model_validate(payload)
-    return result.model_copy(update={"hash": hash_payload(result.model_dump(mode="json"))})
+    return result.model_copy(update={"hash": result.compute_hash()})

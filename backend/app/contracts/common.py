@@ -1,166 +1,147 @@
+"""Kiểu dữ liệu và khối dùng chung (Data_Contracts §0.1, §0.3, §2)."""
+
+import hashlib
+import json
 from datetime import date
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Any
 
-from pydantic import BeforeValidator, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    Field,
+    PlainSerializer,
+    Strict,
+    WithJsonSchema,
+    model_validator,
+)
 
-from app.contracts.base import ContractModel
+from app.contracts.base import ContractModel, FrozenContractModel
+from app.contracts.enums import FieldStatus, ValueSource
+
+# ── §0.1 Kiểu dữ liệu ──
+
+Money = Annotated[int, Strict(), Field(ge=0)]
+"""Tiền, số nguyên đồng, luôn ≥ 0. `Strict` để không nhận float hay chuỗi."""
+
+SignedMoney = Annotated[int, Strict()]
+"""Tiền có dấu. Chỉ dùng cho `CashFlow.amount` (giải ngân âm, bên vay trả dương)."""
 
 
-def decimal_input(value):
-    if not isinstance(value, (str, Decimal)):
-        raise ValueError("Rate must be a decimal string, never float")
-    result = Decimal(value)
-    if not result.is_finite():
-        raise ValueError("Rate must be finite")
-    return result
+def _reject_float(v: Any) -> Any:
+    if isinstance(v, bool | float):
+        raise ValueError('Rate phải là chuỗi decimal (vd "0.2") hoặc Decimal, không dùng float')
+    return v
 
 
-Money = Annotated[int, Field(strict=True, ge=0, le=100_000_000_000)]
-Rate = Annotated[Decimal, BeforeValidator(decimal_input), Field(ge=0)]
-FieldStatus = Literal["found", "not_stated", "unreadable", "ambiguous"]
-TriState = Literal["yes", "no", "unclear"]
-PeriodUnit = Literal["day", "week", "month", "year"]
-Party = Literal["borrower", "lender", "third_party", "unknown"]
-AmountBase = Literal[
-    "principal_stated", "amount_received", "outstanding", "overdue_amount", "unknown"
+def _format_decimal(d: Decimal) -> str:
+    """Dạng chuỗi ổn định: "0.20" và "0.2" đều ra "0.2"; không bao giờ ra "2E-1"."""
+    return format(d.normalize(), "f")
+
+
+Rate = Annotated[
+    Decimal,
+    BeforeValidator(_reject_float),
+    Field(ge=0, allow_inf_nan=False),
+    PlainSerializer(_format_decimal, return_type=str, when_used="json"),
+    WithJsonSchema({"type": "string", "pattern": r"^\d+(\.\d+)?$", "examples": ["0.2"]}),
 ]
-MoneyTiming = Literal["at_disbursement", "periodic", "at_maturity", "on_event"]
-ValueSource = Literal["extracted", "user_edited", "derived"]
+"""Tỷ lệ (`0.2` = 20%). JSON luôn là chuỗi, để không đi qua float."""
+
+Date = date
+"""Ngày `YYYY-MM-DD`, không có giờ."""
+
+Confidence = Annotated[float, Field(ge=0, le=1)]
+"""Mức tự tin LLM tự báo. CHỈ để tô màu UI, không dùng để tính hay kết luận."""
+
+Path = str
+"""Đường dẫn trường (§0.3): `fields.amount_received`, `money_items[m1]`,
+`unaccounted_amounts[u1]`."""
 
 
-class Evidence(ContractModel):
-    page: int = Field(ge=1)
+# ── §2.1 Evidence ──
+
+
+class BBox(FrozenContractModel):
+    """Khung trên ảnh, tỷ lệ 0–1. MVP luôn null."""
+
+    x: Annotated[float, Field(ge=0, le=1)]
+    y: Annotated[float, Field(ge=0, le=1)]
+    w: Annotated[float, Field(ge=0, le=1)]
+    h: Annotated[float, Field(ge=0, le=1)]
+
+
+class Evidence(FrozenContractModel):
+    page: Annotated[int, Field(ge=1)]
     clause_id: str
     quote: str | None = None
-    bbox: None = None
+    """Phải là chuỗi con của `Clause.text` (kiểm ở aggregate, không kiểm ở đây)."""
+    bbox: BBox | None = None
+
+
+# ── §2.2 FieldValue[T] ──
 
 
 class FieldValue[T](ContractModel):
-    value: T | None = None
-    status: FieldStatus = "not_stated"
-    raw_text: str | None = None
-    confidence: float | None = Field(default=None, ge=0, le=1)
-    evidence: Evidence | None = None
+    """Một trường do LLM đọc. Luôn có đủ 5 key (không có giá trị mặc định)."""
+
+    value: T | None
+    status: FieldStatus
+    raw_text: str | None
+    confidence: Confidence | None
+    evidence: Evidence | None
 
     @model_validator(mode="after")
-    def coherent(self):
-        if self.status == "found" and any(
-            v is None for v in (self.value, self.raw_text, self.evidence)
-        ):
-            raise ValueError("found requires value, raw_text and evidence")
-        if self.status == "not_stated" and any(
-            v is not None for v in (self.value, self.raw_text, self.evidence)
-        ):
-            raise ValueError("not_stated must have null value, text and evidence")
-        if self.status == "unreadable" and (self.value is not None or self.evidence is None):
-            raise ValueError("unreadable requires evidence and null value")
-        if self.status == "ambiguous" and (self.raw_text is None or self.evidence is None):
-            raise ValueError("ambiguous requires text and evidence")
+    def _check_status(self) -> "FieldValue[T]":
+        s = self.status
+        if s is FieldStatus.FOUND:
+            missing = [k for k in ("value", "raw_text", "evidence") if getattr(self, k) is None]
+            if missing:
+                raise ValueError(f"status=found cần có {missing}")
+        elif s is FieldStatus.NOT_STATED:
+            filled = [k for k in ("value", "raw_text", "evidence") if getattr(self, k) is not None]
+            if filled:
+                raise ValueError(f"status=not_stated thì {filled} phải null")
+        elif s is FieldStatus.UNREADABLE:
+            if self.value is not None:
+                raise ValueError("status=unreadable thì value phải null")
+            if self.evidence is None:
+                raise ValueError("status=unreadable cần evidence (chỉ chỗ không đọc được)")
+        elif s is FieldStatus.AMBIGUOUS:
+            if self.raw_text is None or self.evidence is None:
+                raise ValueError("status=ambiguous cần raw_text và evidence")
         return self
 
 
-class ConfirmedValue[T](ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    value: T | None = None
-    source: ValueSource = "extracted"
-    original_status: FieldStatus = "not_stated"
-    confirmed: bool = False
+# ── §2.3 ConfirmedValue[T] ──
+
+
+class ConfirmedValue[T](FrozenContractModel):
+    value: T | None
+    source: ValueSource
+    original_status: FieldStatus
+    """Trạng thái lúc trích xuất: nhờ đó bước sau biết hợp đồng CÓ GHI trường này hay không."""
+    confirmed: bool
 
     @model_validator(mode="after")
-    def accepted_derived(self):
-        if self.source == "derived" and not self.confirmed:
-            raise ValueError("Derived value requires explicit confirmation")
+    def _derived_must_be_confirmed(self) -> "ConfirmedValue[T]":
+        if self.source is ValueSource.DERIVED and not self.confirmed:
+            raise ValueError("source=derived thì bắt buộc confirmed=true (invariant I3)")
         return self
 
 
-class Term(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    count: int = Field(gt=0, le=1200)
-    unit: PeriodUnit
-    end_date: date | None = None
+# ── Hash chuẩn hóa (dùng cho ConfirmedLoanInfo.hash, Classification.input_hash…) ──
 
 
-class InterestTerms(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    kind: Literal["rate", "amount_per_unit", "lump_sum", "none"]
-    rate: Rate | None = None
-    amount: Money | None = None
-    per_principal: Money | None = None
-    period: PeriodUnit | None = None
-    method: Literal["on_initial", "on_outstanding", "compound", "unknown"] = "unknown"
-    base: AmountBase = "unknown"
-    total_amount: Money | None = None
+def canonical_hash(obj: BaseModel | dict[str, Any], exclude: set[str] | None = None) -> str:
+    """sha256 của JSON chuẩn hóa: sắp key, Decimal dạng chuỗi, không khoảng trắng thừa.
 
-    @model_validator(mode="after")
-    def complete_kind(self):
-        if self.kind == "rate" and (self.rate is None or self.period is None):
-            raise ValueError("Rate interest needs rate and period")
-        if self.kind == "amount_per_unit" and (
-            self.amount is None or not self.per_principal or self.period is None
-        ):
-            raise ValueError("Amount interest needs amount, positive base and period")
-        if self.kind == "lump_sum" and self.total_amount is None:
-            raise ValueError("Lump sum requires total interest amount")
-        return self
-
-
-class ScheduleItem(ContractModel):
-    due: date | None = None
-    amount: Money
-    principal_part: Money | None = None
-    interest_part: Money | None = None
-
-
-class ScheduleRule(ContractModel):
-    frequency: PeriodUnit
-    count: int = Field(gt=0, le=3660)
-    amount_per_installment: Money | None = None
-    first_due: date | None = None
-    principal: Literal["at_maturity", "installments", "unknown"] = "unknown"
-
-
-class Repayment(ContractModel):
-    schedule: list[ScheduleItem] | None = None
-    rule: ScheduleRule | None = None
-
-
-class PenaltyTerms(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    kind: Literal["rate", "fixed_amount"]
-    rate: Rate | None = None
-    amount: Money | None = None
-    period: PeriodUnit | None = None
-    base: AmountBase = "unknown"
-
-    @model_validator(mode="after")
-    def valid_kind(self):
-        if self.kind == "rate" and self.rate is None:
-            raise ValueError("Rate penalty requires rate")
-        if self.kind == "fixed_amount" and self.amount is None:
-            raise ValueError("Fixed penalty requires amount")
-        return self
-
-
-class PrepaymentTerms(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    allowed: TriState = "unclear"
-    fee_kind: Literal["none", "rate", "fixed_amount"] = "none"
-    fee_rate: Rate | None = None
-    fee_amount: Money | None = None
-    base: AmountBase | None = None
-    notice_days: int | None = Field(default=None, ge=0)
-
-    @model_validator(mode="after")
-    def valid_fee(self):
-        if self.fee_kind == "rate" and self.fee_rate is None:
-            raise ValueError("Rate prepayment requires fee_rate")
-        if self.fee_kind == "fixed_amount" and self.fee_amount is None:
-            raise ValueError("Fixed prepayment requires fee_amount")
-        return self
-
-
-class SignatureBlocks(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    lender: Literal["present", "absent", "unclear"] = "unclear"
-    borrower: Literal["present", "absent", "unclear"] = "unclear"
+    Trả về dạng `"sha256:<hex>"`. `exclude` là các key cấp cao nhất không tính vào hash
+    (ví dụ `{"version", "hash"}` cho ConfirmedLoanInfo, Data_Contracts §7).
+    """
+    if isinstance(obj, BaseModel):
+        data = obj.model_dump(mode="json", exclude=exclude)
+    else:
+        data = {k: v for k, v in obj.items() if k not in (exclude or set())}
+    payload = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()

@@ -42,14 +42,14 @@
         "confidence": null,
         "evidence": null
       },
-      "id_number_present": false,
       "kind_hint": {
         "value": null,
         "status": "not_stated",
         "raw_text": null,
         "confidence": null,
         "evidence": null
-      }
+      },
+      "id_number_present": false
     },
     "borrower": {
       "name": {
@@ -187,7 +187,6 @@
   },
   "money_items": [
     {
-      "id": "m1",
       "label_in_contract": "phí hồ sơ",
       "raw_text": "Phí hồ sơ 2.000.000đ",
       "evidence": {
@@ -211,7 +210,8 @@
       "refundable": "no",
       "nature": "service_fee",
       "nature_reason": "Tên khoản thu trên giấy",
-      "confidence": 0.9
+      "confidence": 0.9,
+      "id": "m1"
     }
   ],
   "clauses": [

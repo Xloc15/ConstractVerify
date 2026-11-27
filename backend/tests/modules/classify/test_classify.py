@@ -35,5 +35,7 @@ def test_business_is_not_credit(extracted, kb):
 
 
 def test_unknown_document(extracted, kb):
-    extracted.document.kind = FieldValue()
+    extracted.document.kind = FieldValue(
+        value=None, status="not_stated", raw_text=None, confidence=None, evidence=None
+    )
     assert run(extracted, "individual", kb).scope == "needs_verification"

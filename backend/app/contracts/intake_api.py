@@ -8,7 +8,7 @@ from pydantic import Field
 from app.contracts.base import ContractModel
 from app.contracts.classification import Classification, LenderKind
 from app.contracts.extraction import ExtractionResult
-from app.contracts.ingest import Quality
+from app.contracts.ingest import PageQuality
 from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
 
 
@@ -27,7 +27,7 @@ class IntakeSnapshot(ContractModel):
     confirmed: ConfirmedLoanInfo | None = None
     # Only relative URLs to session-authorized image endpoints; no disk paths.
     page_urls: list[str] = Field(default_factory=list)
-    page_quality: list[Quality] = Field(default_factory=list)
+    page_quality: list[PageQuality] = Field(default_factory=list)
 
 
 class ExtractRequest(ContractModel):

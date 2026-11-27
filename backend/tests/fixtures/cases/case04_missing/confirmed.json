@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "version": 1,
-  "hash": "sha256:40c3e3db0a72908262e49a3f8a76357c5193dfb45d151aed504f02206ffc143d",
+  "hash": "sha256:2f9874da42471a843dea38c9015707d2c9430e68d8f43ebc66dfb5f178732217",
   "extraction_id": "case04_missing",
   "classification_hash": "sha256:4ec994ce8a573b452957edbc3e3e15032db33b470bd319b9157f79271e37debb",
   "lender_kind": {
@@ -95,8 +95,8 @@
   },
   "unresolved": [
     {
-      "field": "disbursement_date",
-      "reason": "NEEDS_USER_INPUT",
+      "field": "fields.disbursement_date",
+      "reason": "not_stated",
       "blocks_calculation": true
     }
   ]

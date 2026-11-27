@@ -62,7 +62,9 @@ def test_same_amount_elsewhere_is_not_hidden(extracted, kb):
 
 def test_broad_quote_does_not_hide_an_unmapped_fee(extracted, kb):
     extracted.clauses[2].text += " Phí thêm 500.000đ."
-    extracted.fields.repayment.evidence.quote = extracted.clauses[2].text
+    repayment = extracted.fields.repayment
+    # Evidence là bất biến (FrozenContractModel): tạo bản mới thay vì gán.
+    repayment.evidence = repayment.evidence.model_copy(update={"quote": extracted.clauses[2].text})
     findings = find_unaccounted(extracted, kb.intake.money_units)
     assert len(findings) == 1 and findings[0].amount == 500_000
 

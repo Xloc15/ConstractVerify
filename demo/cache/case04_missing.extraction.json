@@ -42,14 +42,14 @@
         "confidence": null,
         "evidence": null
       },
-      "id_number_present": false,
       "kind_hint": {
         "value": null,
         "status": "not_stated",
         "raw_text": null,
         "confidence": null,
         "evidence": null
-      }
+      },
+      "id_number_present": false
     },
     "borrower": {
       "name": {

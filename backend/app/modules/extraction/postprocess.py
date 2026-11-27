@@ -10,6 +10,31 @@ from .raw_schema import VisionExtraction
 from .vn_money import parse_money
 
 
+def check_evidence(result: ExtractionResult) -> None:
+    """Evidence phải trỏ tới clause/trang có thật, `quote` là chuỗi con của `clause.text`.
+
+    Kiểm sau khi che PII: quote và clause.text đã được che cùng một cách. Contract không kiểm
+    phần này (aggregate kiểm lại cho finding); ở đây ValueError để `service` cho LLM thử lại.
+    """
+    clauses = {c.id: c for c in result.clauses}
+
+    def walk(value):
+        if isinstance(value, dict):
+            if "clause_id" in value and "quote" in value and "page" in value:
+                clause = clauses.get(value["clause_id"])
+                if clause is None or value["page"] not in clause.pages:
+                    raise ValueError("Evidence references missing clause/page")
+                if value["quote"] is not None and value["quote"] not in clause.text:
+                    raise ValueError("Evidence quote is not in clause")
+            for item in value.values():
+                walk(item)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item)
+
+    walk(result.model_dump(mode="json", exclude={"clauses"}))
+
+
 def process(raw: VisionExtraction, knowledge: IntakeKnowledge, model: str) -> ExtractionResult:
     data = redact(raw.model_dump(mode="json"), knowledge.pii_patterns)
     result = ExtractionResult(
@@ -17,6 +42,7 @@ def process(raw: VisionExtraction, knowledge: IntakeKnowledge, model: str) -> Ex
         extraction_id=f"ex_{uuid4().hex}",
         meta={"model": model, "prompt_version": "extract.v1", "created_at": datetime.now(UTC)},
     )
+    check_evidence(result)
     for name in knowledge.required_for_calculation + knowledge.review_fields:
         field = getattr(result.fields, name)
         if field.status != "found":
