@@ -1,7 +1,67 @@
-"""Finding dùng chung cho rule_engine, clause_analysis, aggregate."""
+"""Finding dùng chung cho rule_engine, clause_analysis, aggregate (Data_Contracts §9.1).
+
+Finding KHÔNG chứa câu giải thích: câu chữ do `explain` sinh vào ReportDraft.
+"""
+
+from typing import Annotated
+
+from pydantic import Field, model_validator
 
 from app.contracts.base import ContractModel
+from app.contracts.common import Confidence, Evidence
+from app.contracts.enums import (
+    Action,
+    FindingSource,
+    FindingType,
+    Severity,
+    ValidationErrorCode,
+)
+
+
+class FindingConfidence(ContractModel):
+    extraction: Confidence | None = None
+    finding: Confidence | None = None
 
 
 class Finding(ContractModel):
-    """Data_Contracts §9.1. TODO ngày 1: điền trường."""
+    id: Annotated[str, Field(pattern=r"^f[rc]\d+$")]
+    """`fr1`… (rule_engine) · `fc1`… (clause_analysis)."""
+    sources: Annotated[list[FindingSource], Field(min_length=1)]
+    """Có cả hai nguồn khi đã gộp trùng."""
+    type: FindingType
+    original_type: FindingType | None = None
+    """Chỉ có khi bị hạ xuống insufficient_basis."""
+    severity: Severity
+    trap_code: Annotated[str, Field(pattern=r"^T\d{2}$")] | None = None
+    rule_id: str | None = None
+    locations: list[Evidence] = []
+    calc_refs: list[str] = []
+    """Các trường của CalculationResult được dùng."""
+    legal_basis: list[str] = []
+    """chunk_id trong kho luật."""
+    confidence: FindingConfidence = FindingConfidence()
+    action: Action
+    validation_errors: list[ValidationErrorCode] = []
+
+    @model_validator(mode="after")
+    def _check(self) -> "Finding":
+        if self.trap_code is None and self.rule_id is None:
+            raise ValueError("Finding cần ít nhất một trong trap_code, rule_id")
+        if self.original_type is not None and self.type is not FindingType.INSUFFICIENT_BASIS:
+            raise ValueError("original_type chỉ có khi type=insufficient_basis")
+        return self
+
+
+class ClauseFindingRaw(ContractModel):
+    """Đầu ra thô của LLM #2; clause_analysis chuyển sang Finding (§9.1)."""
+
+    clause_id: str
+    trap_code: str
+    type: FindingType
+    """Không được vượt max_type của mã bẫy (kiểm ở clause_analysis và aggregate)."""
+    quote: str
+    legal_chunk_ids: list[str] = []
+    """Chỉ được chọn trong danh sách đoạn luật đã đưa vào prompt."""
+    short_reason: str
+    """Chỉ để debug, không hiển thị."""
+    confidence: Confidence
