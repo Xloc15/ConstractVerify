@@ -1,6 +1,6 @@
-# ConstractVerify: Kiến trúc module và cấu trúc repo (v2)
+# ConstractVerify: Kiến trúc module và cấu trúc repo (v2.1)
 
-- Ngày: 25/11/2026
+- Ngày: 27/11/2026 (v2.1: `clause_analysis` khởi động sau `classify`; ghi object dữ liệu trên từng mũi tên của luồng. v2.2: schema và enum chuyển sang `ConstractVerify_Data_Contracts.md`; cập nhật classify, confirm, rule_engine, clause_analysis, aggregate theo bản review)
 - Thay thế bản v1 (bản chia theo `core/` + adapter). Bản này chia module **theo luồng xử lý** đã thống nhất.
 - Kiến trúc: **modular monolith** (nguyên khối chia module). Backend là 1 ứng dụng FastAPI, frontend là 1 ứng dụng web riêng, chung một repo.
 
@@ -10,26 +10,46 @@
 
 ```
 [Frontend: ScanScreen]
-        │ ảnh / PDF + loại bên cho vay người dùng chọn
+        │  ảnh/PDF + lender_type (loại bên cho vay người dùng chọn)
         ▼
- 0. ingest ───────────► kiểm tra chất lượng, chuẩn hóa trang
+ 0. ingest (code)
+        │  PageSet
         ▼
- 1. extraction (LLM #1) ► ExtractionResult: trường, khoản tiền, điều khoản, mục thiếu
-        │                     │
-        │                     └──(chạy nền ngay)──► 4b. clause_analysis (LLM #2 + RAG)
-        ▼                                                      │
- 2. classify ─────────► ngoài phạm vi? ──► Dừng sớm (❓)       │
-        ▼                                                      │
- 3. confirm  ◄──────── [Frontend: ConfirmScreen] người dùng sửa│
-        ▼                                                      │
- 4a. rule_engine (code) ──► tính lãi thực, so ngưỡng           │
-        │                                                      │
-        └──────────────► 5. aggregate ◄────────────────────────┘
-                              ▼   gộp, kiểm chứng finding, kết luận tổng
-                         6. explain (template + LLM #3 tùy chọn)
-                              ▼
-                         7. output_guard ──► [Frontend: ReportScreen]
+ 1. extraction (LLM #1)
+        │  ExtractionResult
+        ▼
+ 2. classify (code)
+        ├── Classification (out_of_scope) ──► Dừng sớm: báo cáo ❓ ──► [Frontend: ReportScreen]
+        │
+        ├── clauses + Classification (in_scope / needs_verification) ──┐
+        │                                                               ▼
+        │  ExtractionResult + Classification          4b. clause_analysis (LLM #2 + RAG)
+        ▼                                                 chạy nền, song song với bước 3
+ 3. confirm ◄── edits ── [Frontend: ConfirmScreen]                      │
+        │  ConfirmedLoanInfo + Classification                           │
+        ▼                                                               │
+ 4a. rule_engine (code)                                                 │ Finding[]
+        │  CalculationResult + Finding[]                                │
+        ▼                                                               │
+ 5. aggregate (code) ◄──────────────────────────────────────────────────┘
+        │  AggregatedResult (+ CalculationResult)
+        ▼
+ 6. explain (template + LLM #3 tùy chọn)
+        │  ReportDraft
+        ▼
+ 7. output_guard (code)
+        │  Report
+        ▼
+[Frontend: ReportScreen]
 ```
+
+Nhãn trên mỗi mũi tên là object trong `contracts/` được `pipeline` truyền từ module trước sang module sau (gọi hàm trực tiếp, không qua API). Ngoài các object trên mũi tên, `pipeline` còn truyền `KnowledgeBase` cho các module cần tri thức, và truyền lại `CalculationResult` + `ConfirmedLoanInfo` cho `output_guard` để kiểm số.
+
+**Thời điểm chạy nền `clause_analysis`:** khởi động **ngay sau `classify`**, và chỉ khi hợp đồng `in_scope` hoặc `needs_verification`. Lý do:
+- `classify` là code thuần, chạy mất vài mili giây, nên chờ nó không làm người dùng chờ thêm.
+- `clause_analysis` cần `Classification` (`rule_set`, `lender_kind`) để lọc danh mục bẫy và đoạn luật trước khi gọi LLM.
+- Hợp đồng `out_of_scope` không bao giờ tốn một lần gọi LLM #2.
+- Chỉ phải hủy và chạy lại khi người dùng **đổi loại bên cho vay** ở màn Xác nhận.
 
 ### Phân loại module theo bản chất
 
@@ -88,194 +108,52 @@ Mỗi module mô tả theo: **Mục đích · Input · Output · Xử lý chính
 
 #### 2.1. Thiết kế `ExtractionResult`
 
-Ba ý tưởng chính:
-1. **Mỗi trường là một `FieldValue`** có trạng thái, không phải giá trị trần. Nhờ vậy phân biệt được "hợp đồng không ghi" với "ảnh không đọc được".
-2. **Mọi khoản tiền đi vào một danh sách chung `money_items`**, tách *tên trên giấy* (`label_in_contract`) khỏi *bản chất kinh tế* (`nature`). Khoản nào không khớp schema cũng không bị rơi mất.
-3. **`missing`, `inconsistencies`, `unaccounted_amounts`** là ba danh sách tường minh cho các vấn đề dữ liệu.
+> Schema đầy đủ, enum và invariant: **`ConstractVerify_Data_Contracts.md` §1, §2, §4**. Mục này chỉ tóm tắt ý tưởng.
 
-```json
-{
-  "schema_version": "1.0",
-  "document": {
-    "is_loan_contract": { "value": true, "confidence": 0.95, "reason": "Có cụm 'Hợp đồng vay tiền', có bên cho vay/bên vay" },
-    "title_text": "HỢP ĐỒNG VAY TIỀN"
-  },
+Bốn ý tưởng chính:
+1. **Mỗi trường là một `FieldValue`** (`value`, `status`, `raw_text`, `confidence`, `evidence`), không phải giá trị trần. Nhờ vậy phân biệt được "hợp đồng không ghi" với "ảnh không đọc được".
+2. **Mỗi loại khoản tiền chỉ nằm ở một chỗ** (Data_Contracts §0.4). Gốc, lãi theo hợp đồng, lãi chậm trả, phạt và phí trả trước hạn có trường riêng; mọi khoản khác (phí, khấu trừ, tiền giữ chỗ, tiền cọc) đi vào `money_items`. `money_items` tách *tên trên giấy* (`label_in_contract`) khỏi *bản chất kinh tế* (`nature`, chỉ là gợi ý).
+3. **`clauses` phủ toàn bộ văn bản** (kể cả mở đầu `c0`, vùng chữ ký `c_sig`, ghi chú viết tay), để lưới an toàn regex không bỏ sót.
+4. **`missing`, `inconsistencies`, `unaccounted_amounts` do code sinh** trong `postprocess`, không để LLM tự viết.
 
-  "parties": {
-    "lender": {
-      "name":      { "value": "Nguyễn Văn A", "status": "found", "confidence": 0.93, "evidence": { "page": 1, "clause_id": "c1" } },
-      "kind_hint": { "value": "individual", "status": "found", "confidence": 0.7 },
-      "business_signals": []
-    },
-    "borrower": {
-      "name": { "value": "Trần Thị B", "status": "found", "confidence": 0.95, "evidence": { "page": 1, "clause_id": "c1" } }
-    }
-  },
-
-  "fields": {
-    "principal_stated":   { "value": 10000000, "raw_text": "10.000.000đ", "status": "found", "confidence": 0.98, "evidence": { "page": 1, "clause_id": "c2" } },
-    "principal_in_words": { "value": "Mười triệu đồng", "status": "found", "confidence": 0.9, "evidence": { "page": 1, "clause_id": "c2" } },
-    "amount_received":    { "value": null, "status": "not_stated", "confidence": null, "evidence": null },
-    "disbursement_date":  { "value": null, "status": "not_stated" },
-    "term":               { "value": { "count": 3, "unit": "month" }, "status": "found", "confidence": 0.92, "evidence": { "page": 1, "clause_id": "c4" } },
-    "interest": {
-      "value": { "rate": 0.01, "period": "month", "method": "simple", "base": "principal_stated" },
-      "raw_text": "lãi 1%/tháng", "status": "found", "confidence": 0.9, "evidence": { "page": 1, "clause_id": "c3" }
-    },
-    "repayment": {
-      "value": {
-        "schedule": null,
-        "schedule_rule": { "amount": null, "frequency": "month", "count": 3, "start": null, "principal_at": "end" }
-      },
-      "status": "ambiguous", "confidence": 0.6, "evidence": { "page": 1, "clause_id": "c4" }
-    },
-    "late_penalty": {
-      "value": { "rate": 0.05, "period": "day", "base": "outstanding" },
-      "raw_text": "phạt 5%/ngày trên số tiền chậm trả", "status": "found", "confidence": 0.88, "evidence": { "page": 2, "clause_id": "c6" }
-    },
-    "prepayment":  { "value": null, "status": "not_stated" },
-    "signatures":  { "value": { "lender": true, "borrower": false }, "status": "found", "confidence": 0.7 }
-  },
-
-  "money_items": [
-    {
-      "id": "m1",
-      "label_in_contract": "phí hồ sơ",
-      "amount": 2000000,
-      "raw_text": "Bên B thanh toán phí hồ sơ 2.000.000đ khi nhận tiền",
-      "payer": "borrower",
-      "payee": "lender",
-      "timing": "at_disbursement",
-      "deducted_from_disbursement": true,
-      "refundable": false,
-      "nature": "disguised_interest",
-      "nature_reason": "Bên vay trả cho bên cho vay, không hoàn lại, gắn với việc nhận tiền vay",
-      "confidence": 0.85,
-      "evidence": { "page": 1, "clause_id": "c3" }
-    },
-    {
-      "id": "m2",
-      "label_in_contract": "tiền giữ chỗ",
-      "amount": 300000,
-      "raw_text": "...",
-      "payer": "borrower", "payee": "lender",
-      "timing": "periodic",
-      "deducted_from_disbursement": false,
-      "refundable": "unclear",
-      "nature": "unknown",
-      "nature_reason": "Không rõ có hoàn lại hay không",
-      "confidence": 0.6,
-      "evidence": { "page": 2, "clause_id": "c5" }
-    }
-  ],
-
-  "clauses": [
-    { "id": "c3", "page": 1, "heading": "Điều 3. Lãi suất và phí", "text": "..." }
-  ],
-
-  "missing": [
-    { "field": "amount_received",   "reason": "not_stated", "impact": "Không xác định được tiền thực nhận; sẽ hỏi người dùng" },
-    { "field": "disbursement_date", "reason": "not_stated", "impact": "Cần để dựng lịch trả; mặc định hỏi người dùng" },
-    { "field": "prepayment",        "reason": "not_stated", "impact": "Hợp đồng không quy định trả trước hạn" }
-  ],
-
-  "inconsistencies": [
-    { "type": "stated_vs_received", "fields": ["principal_stated", "money_items.m1"],
-      "detail": "Ghi vay 10.000.000đ nhưng khấu trừ 2.000.000đ khi nhận" }
-  ],
-
-  "unaccounted_amounts": [
-    { "raw_text": "500.000đ", "page": 2, "clause_id": "c7", "context": "...chi phí phát sinh 500.000đ..." }
-  ],
-
-  "contract_type_signals": {
-    "lender_has_tax_code": false,
-    "license_mentioned": false,
-    "keywords": ["vay tiền", "cầm cố"]
-  }
-}
-```
-
-Các enum (tập giá trị cố định) cần chốt:
-
-| Enum | Giá trị |
-|---|---|
-| `status` | `found` · `not_stated` (hợp đồng không ghi) · `unreadable` (ảnh không đọc được) · `ambiguous` (ghi nhưng mơ hồ) · `derived` (code suy ra, chỉ có sau bước confirm) |
-| `nature` | `principal` · `interest` · `disguised_interest` · `penalty` · `collateral_deposit` (tiền cọc có hoàn lại) · `third_party_fee` (trả cho bên thứ ba) · `unknown` |
-| `timing` | `at_disbursement` · `periodic` · `at_maturity` · `on_event` (khi vi phạm, trả trước hạn) |
-| `missing.reason` | `not_stated` · `unreadable` · `ambiguous` |
-
-> **Ranh giới trách nhiệm:** `nature` do LLM **gợi ý** để giải thích và để người dùng xác nhận. Việc khoản nào được **tính vào lãi thực** do `rule_engine` quyết định bằng quy tắc cố định: *mọi khoản bên vay trả cho bên cho vay, không hoàn lại, ngoài tiền gốc* đều là chi phí vay. Như vậy LLM có gắn nhãn sai thì kết quả tính vẫn không đổi.
+> **Ranh giới trách nhiệm:** `nature` do LLM **gợi ý** để giải thích. Việc khoản nào được **tính vào lãi thực** do `rule_engine` quyết định từ các dữ kiện `payer`, `payee`, `refundable`, `timing` (Data_Contracts §8.2). Các dữ kiện này cũng do LLM đọc ra, nên **màn Xác nhận bắt người dùng xác nhận chúng**. Nhờ vậy, LLM gắn sai `nature` thì kết quả tính vẫn không đổi.
 
 ### 2. `classify`: Xác định loại hợp đồng và phạm vi
 
 - **Mục đích:** trả lời 2 câu: *Có phải hợp đồng vay không?* và *Bên cho vay thuộc loại nào?* Câu thứ hai quyết định có áp trần 20%/năm hay không.
 - **Input:** `ExtractionResult.document`, `parties.lender`, `contract_type_signals`; loại bên cho vay **người dùng chọn** ở ScanScreen.
-- **Output:** `Classification`
-  ```json
-  { "contract_type": "civil_loan | pawn | app_lender | credit_institution | not_a_loan | unknown",
-    "scope": "in_scope | out_of_scope | needs_verification",
-    "rule_set": "civil_loan",
-    "reasons": ["Người dùng chọn: cá nhân", "Không thấy mã số thuế hay giấy phép"],
-    "conflict": false }
-  ```
-- **Xử lý chính:** bảng quyết định (decision table) bằng code:
-
-  | Người dùng chọn | Tín hiệu từ hợp đồng | Kết quả |
-  |---|---|---|
-  | bất kỳ | `is_loan_contract = false` | `not_a_loan`, `out_of_scope` |
-  | Tổ chức tín dụng / công ty tài chính | bất kỳ | `credit_institution`, `out_of_scope` |
-  | Cá nhân / cầm đồ / app | có giấy phép, tên "ngân hàng", "công ty tài chính" | `needs_verification`, `conflict = true` |
-  | Cá nhân / cầm đồ / app | khớp | loại tương ứng, `in_scope` |
-  | Không biết | không rõ | `unknown`, `needs_verification` |
-
+- **Output:** `Classification` gồm `document_kind`, `lender_kind`, `scope`, `rule_set`, `conflict`, `reason_codes`, `input_hash`. Schema và **bảng quyết định có thứ tự** ở `ConstractVerify_Data_Contracts.md` §5.
+- **Xử lý chính:** bảng quyết định (decision table) bằng code, dựa trên lựa chọn của người dùng và `contract_type_signals` (tín hiệu có mã, kèm bằng chứng). Hai điểm cần nhớ:
+  - Chỉ tín hiệu **tổ chức tín dụng** (tên ngân hàng / công ty tài chính, giấy phép hoạt động tín dụng) mới gây xung đột. Tiệm cầm đồ, app vay có đăng ký kinh doanh vẫn `in_scope`.
+  - `rule_set` là trường duy nhất để chọn bộ quy tắc và lọc đoạn luật.
 - **Không được làm:** dùng LLM ra quyết định cuối cùng.
-- **Hệ quả cho luồng:** `out_of_scope` → dừng, trả báo cáo ❓ kèm lý do. `needs_verification` → vẫn chạy tiếp nhưng **chặn mọi kết luận ⚖️ dựa trên trần 20%**, chỉ cho phép ⚠️.
+- **Hệ quả cho luồng:** `out_of_scope` → dừng, trả báo cáo ❓ kèm lý do. `needs_verification` → vẫn chạy tiếp nhưng **chặn mọi kết luận ⚖️ dựa trên trần 20%**, chỉ cho phép ⚠️. Người dùng đổi loại bên cho vay ở màn Xác nhận → `pipeline` gọi lại `classify`.
 
 ### 3. `confirm`: Người dùng xác nhận số liệu
 
 - **Mục đích:** human-in-the-loop (con người nằm trong vòng kiểm soát) cho đúng các con số quyết định kết luận.
-- **Input:** `ExtractionResult` + chỉnh sửa người dùng gửi lên.
-- **Output:** `ConfirmedLoanInfo` (bất biến, có `version` và `hash`)
-  ```json
-  { "version": 2, "hash": "sha256:...",
-    "contract_type": "civil_loan",
-    "principal_stated":  { "value": 10000000, "source": "extracted" },
-    "amount_received":   { "value": 8000000,  "source": "user_edited" },
-    "disbursement_date": { "value": "2026-11-25", "source": "user_edited" },
-    "repayment_schedule": [ { "due": "2026-12-25", "amount": 100000 }, "..." ],
-    "money_items": [ { "id": "m1", "amount": 2000000, "counts_as_cost": true, "source": "extracted" } ],
-    "late_penalty": { "rate": 0.05, "period": "day", "base": "outstanding", "source": "extracted" },
-    "unresolved_missing": ["prepayment"] }
-  ```
+- **Input:** `ExtractionResult`, `Classification`, `ConfirmEdits` (chỉnh sửa người dùng gửi lên, Data_Contracts §6).
+- **Output:** `ConfirmedLoanInfo` (bất biến, có `version` và `hash`). Có đủ các trường mà `rule_engine` cần; mỗi trường là một `ConfirmedValue` (`value`, `source`, `original_status`, `confirmed`). Schema và validator ở `ConstractVerify_Data_Contracts.md` §7.
 - **Xử lý chính:**
-  - Màn xác nhận chỉ hỏi **6–8 trường then chốt**: loại bên cho vay, gốc ghi giấy, tiền thực nhận, ngày nhận tiền, lịch/quy tắc trả, lãi ghi trên giấy, lãi phạt, và các khoản tiền trong `money_items`/`unaccounted_amounts`.
+  - Màn xác nhận chỉ hỏi **6–8 trường then chốt**: loại bên cho vay, gốc ghi giấy, tiền thực nhận, ngày nhận tiền, lịch/quy tắc trả, lãi ghi trên giấy, lãi phạt. Với mỗi khoản trong `money_items`/`unaccounted_amounts`, người dùng xác nhận **ai trả, trả cho ai, có hoàn lại không, trả lúc nào**; với khoản trả cho bên thứ ba thì hỏi thêm **có bắt buộc phải trả mới được vay không** và **người nhận có do bên cho vay chỉ định không**. Đây là các dữ kiện quyết định khoản tiền có bị tính vào lãi thực hay không.
   - Nếu `amount_received` không được ghi nhưng có khoản khấu trừ thì gợi ý `received = stated − Σ khấu trừ`, gắn `source: derived`, **bắt buộc** người dùng bấm xác nhận.
-  - Mở rộng `schedule_rule` thành lịch trả cụ thể để người dùng xem.
-  - Kiểm tra chéo phía server: thực nhận ≤ gốc ghi giấy; ngày hợp lệ; tổng lịch trả > 0.
-- **Không được làm:** tin dữ liệu chỉ vì frontend đã kiểm tra.
-- **Hệ quả:** mỗi lần sửa tạo version mới. `rule_engine` → `aggregate` → `explain` → `output_guard` chạy lại. `clause_analysis` **chỉ** chạy lại khi `contract_type` đổi.
+  - Mở rộng `schedule_rule` thành lịch trả cụ thể để người dùng xem; quy phí theo % ra số tiền.
+  - Kiểm tra chéo phía server theo các invariant I1–I5 (Data_Contracts §7).
+- **Không được làm:** tin dữ liệu chỉ vì frontend đã kiểm tra; quyết định khoản nào là chi phí vay (việc của `rule_engine`).
+- **Hệ quả:** mỗi lần sửa tạo version mới. `rule_engine` → `aggregate` → `explain` → `output_guard` chạy lại. `clause_analysis` **chỉ** chạy lại khi `Classification` đổi `rule_set` hoặc `lender_kind`.
 
 ### 4a. `rule_engine`: Tính toán và so ngưỡng (code thuần)
 
 - **Mục đích:** mọi con số và mọi kết luận dựa trên ngưỡng pháp luật.
 - **Input:** `ConfirmedLoanInfo`, `Classification`, `rules.yaml`.
-- **Output:** `CalculationResult` + `Finding[]` (nguồn: `rule_engine`)
-  ```json
-  { "cashflows": [ { "date": "2026-11-25", "amount": -8000000 }, { "date": "2026-12-25", "amount": 100000 }, "..." ],
-    "total_cost": 2300000,
-    "legal_rate_annual": 1.141,
-    "economic_rate": { "nominal_annual": 1.066, "effective_annual": 1.76 },
-    "cap_multiple": 5.7,
-    "in_grey_zone": false,
-    "assumptions": ["Ngày nhận tiền do người dùng nhập"] }
-  ```
-- **Xử lý chính:**
-  - `cashflow.py`: dựng dòng tiền; `amount_received` là **nguồn sự thật duy nhất** của dòng tiền vào, các khoản khấu trừ **không** thành dòng tiền riêng (chống tính hai lần).
-  - `rates.py`: `legal_rate` (đại lượng duy nhất để so ngưỡng; công thức chốt ở ADR) và `economic_rate` (XIRR, chỉ để giải thích). Giải nghiệm bằng chia đôi khoảng (bisection) trên `Decimal`; kiểm tra số lần đổi dấu của dòng tiền.
-  - `checks/`, mỗi check một file, mỗi check gắn `rule_id` trong `rules.yaml`:
-    - `rate_cap.py`: ≤20% ✅, 20–100% ⚠️/⚖️, ≥100% 🚨; có **vùng xám** ±N điểm % quanh ngưỡng.
-    - `late_penalty.py`: lãi phạt so với quy định.
+- **Output:** `CalculationResult` + `Finding[]` (nguồn: `rule_engine`). `CalculationResult` gồm `cashflows`, `cost_items`, `legal_rate` (kèm `formula_id`, `day_count`), `economic_rate`, `cap_multiple`, `rate_zone`, `assumptions`; mọi tỷ lệ là `Decimal` serialize dạng chuỗi. Schema ở `ConstractVerify_Data_Contracts.md` §8.
+- **Xử lý chính** (tên file bên trong do người làm module quyết):
+  - Dựng dòng tiền kịch bản chuẩn theo Data_Contracts §0.4: `amount_received` là **nguồn sự thật duy nhất** của dòng tiền vào; khoản khấu trừ **không** thành dòng tiền riêng; khoản `on_event` không vào kịch bản chuẩn.
+  - Quyết định khoản nào là chi phí vay theo quy tắc cố định (Data_Contracts §8.2). Khoản chưa chắc chắn được tính theo kịch bản bảo thủ, đồng thời tính thêm **kịch bản nhạy cảm**. Kết luận về lãi phụ thuộc một giả định thì không vượt quá ⚠️ (Data_Contracts §8.3).
+  - `legal_rate` (đại lượng duy nhất để so ngưỡng; lãi đơn trên dư nợ bình quân theo ngày, Data_Contracts §8.4) và `economic_rate` (XIRR, chỉ để giải thích). Giải nghiệm bằng chia đôi khoảng (bisection) trên `Decimal`; kiểm tra số lần đổi dấu của dòng tiền.
+  - Các check, mỗi check gắn `rule_id` trong `rules.yaml`:
+    - Trần lãi: xếp `legal_rate` vào `rate_zone` rồi phát finding theo bảng ở Data_Contracts §9.2. Vùng xám quanh 20% không bao giờ cho ra ✅ khi lãi đã vượt trần.
+    - Lãi chậm trả và phạt vi phạm (`late_interest`, `breach_penalty`) so với quy định.
     - `required_fields.py`: thiếu nội dung bắt buộc.
     - `principal_mismatch.py`: số ≠ chữ, ghi giấy ≠ thực nhận.
     - `unaccounted_money.py`: còn khoản tiền chưa được người dùng xác nhận bản chất.
@@ -285,7 +163,7 @@ Các enum (tập giá trị cố định) cần chốt:
 
 - **Mục đích:** phát hiện điều khoản bất lợi hoặc bẫy **cần hiểu ngữ nghĩa** (đòi nợ xâm phạm riêng tư, đơn phương đổi điều kiện, phí trả trước vô lý…), đối chiếu với luật.
 - **Input:** `clauses[]`, `Classification`, danh mục bẫy `traps.json`, kho luật `legal_chunks.jsonl`.
-- **Output:** `Finding[]` (nguồn: `clause_analysis`)
+- **Output:** `Finding[]` (nguồn: `clause_analysis`). LLM #2 trả về `ClauseFindingRaw` (`clause_id`, `trap_code`, `type`, `quote`, `legal_chunk_ids`, `short_reason`, `confidence`); module chuyển sang `Finding` theo bảng ở `ConstractVerify_Data_Contracts.md` §9.1.
   ```json
   { "clause_id": "c8", "trap_code": "T11", "type": "fraud_signal",
     "quote": "Bên A được quyền liên hệ người thân, đồng nghiệp của Bên B khi chậm trả",
@@ -294,41 +172,36 @@ Các enum (tập giá trị cố định) cần chốt:
     "confidence": 0.82 }
   ```
 - **Xử lý chính:**
-  1. **Retriever (bộ truy xuất):** lọc metadata trước (`pham_vi` chứa `contract_type`, `chu_de` liên quan) → kho MVP chỉ còn khoảng 30–60 đoạn, **đưa hết vào context**. Vector search để dành cho khi kho mở rộng.
-  2. **Prompt:** danh mục bẫy (đã lọc theo `applies_to`) + các đoạn luật, mỗi đoạn có `chunk_id` + toàn bộ điều khoản hợp đồng có `clause_id`.
-  3. LLM trả lời theo schema; `legal_chunk_ids` **chỉ được chọn trong danh sách đã đưa vào**.
-  4. Cache kết quả theo `hash(clauses + contract_type)`.
-- **Thời điểm chạy:** **ngay sau extraction, chạy nền** song song với lúc người dùng xác nhận (chỉ cần văn bản điều khoản). Nếu `classify` ra `out_of_scope` thì hủy.
+  1. **Retriever (bộ truy xuất):** lọc metadata trước (`pham_vi` chứa `rule_set`, `chu_de` liên quan) → kho MVP chỉ còn khoảng 30–60 đoạn, **đưa hết vào context**. Vector search để dành cho khi kho mở rộng.
+  2. **Prompt:** danh mục bẫy (đã lọc `applies_to` theo `lender_kind`) + các đoạn luật, mỗi đoạn có `chunk_id` + toàn bộ điều khoản hợp đồng có `clause_id`.
+  3. LLM trả lời theo schema; `legal_chunk_ids` **chỉ được chọn trong danh sách đã đưa vào**; `type` không được vượt `max_type` của mã bẫy.
+  4. Cache kết quả theo `hash(clauses + rule_set + lender_kind)`.
+- **Thời điểm chạy:** **chạy nền ngay sau `classify`**, chỉ khi `scope` là `in_scope` hoặc `needs_verification`; song song với lúc người dùng xác nhận (chỉ cần văn bản điều khoản + `Classification`). `out_of_scope` thì không khởi động. Người dùng đổi loại bên cho vay ở màn Xác nhận thì hủy task cũ và chạy lại.
 - **Không được làm:** tính hoặc nêu con số mới; viết số hiệu điều luật ngoài danh sách được cấp.
 
 ### 5. `aggregate`: Tổng hợp và kiểm chứng finding
 
 - **Mục đích:** gộp hai nhánh thành một danh sách finding đáng tin, rồi ra kết luận tổng.
 - **Input:** `Finding[]` từ 4a và 4b, `CalculationResult`, `Classification`, `ExtractionResult`.
-- **Output:** `AggregatedResult`
-  ```json
-  { "verdict": "high_risk", "verdict_reason": "Lãi thực ≈114%/năm, gấp 5,7 lần mức tối đa",
-    "findings": [ "...đã sắp xếp theo mức tác động..." ],
-    "coverage": { "checked": 14, "total": 14, "skipped": [] } }
-  ```
+- **Output:** `AggregatedResult` gồm `verdict` (`safe` / `caution` / `high_risk` / `insufficient`), `verdict_reason_code`, `findings` đã sắp theo `severity`, `coverage`, `branch_status`. Schema ở `ConstractVerify_Data_Contracts.md` §9.4.
 - **Xử lý chính:**
-  - **Gộp trùng (dedupe):** cùng `clause_id` + cùng `trap_code` → một finding, giữ bằng chứng của cả hai nguồn.
-  - **Xung đột:** nếu 4b nói "lãi cao" mà 4a tính ≤ 20% thì **số của 4a thắng**; finding của 4b hạ xuống ⚠️ hoặc bỏ phần nói về lãi.
+  - **Gộp trùng (dedupe):** cùng `trap_code` và có ít nhất một `clause_id` trùng nhau trong `locations` → một finding, giữ bằng chứng của cả hai nguồn. Finding không có `trap_code` thì không gộp.
+  - **Xung đột:** mã bẫy có `rate_related: true` mà 4a xếp `rate_zone` là `within_cap` / `near_cap_below` thì **số của 4a thắng**; finding của 4b hạ xuống `insufficient_basis` (`conflict_with_calc`).
   - **Kiểm chứng từng finding** (tất định):
-    1. `trap_code` có trong `traps.json` và áp dụng được cho `contract_type`.
+    1. `trap_code` có trong `traps.json` và áp dụng được cho `lender_kind`; `type` không vượt `max_type`.
     2. `clause_id` tồn tại; `quote` là chuỗi con của văn bản điều khoản (sau khi chuẩn hóa khoảng trắng).
     3. Từ phủ định trong `quote` giữ nguyên so với bản gốc.
     4. `legal_chunk_ids` đều có trong kho.
-    5. Finding `legal_risk` phải trỏ tới quy tắc `verified: true`.
+    5. Finding `legal_risk` phải trỏ tới quy tắc `verified: true` và `scope = in_scope`.
 
-    Không qua → hạ xuống `insufficient_basis`, **không xóa**.
-  - **Kết luận tổng** theo thứ tự ưu tiên cố định: có nhánh lỗi hoặc thiếu `legal_rate` → tối đa ❓ (không bao giờ ✅) → có 🚨 hoặc `legal_rate` ≥ 100% ngoài vùng xám → ❌ → có ⚠️/⚖️ → ⚠️ → còn lại ✅.
+    Không qua → hạ xuống `insufficient_basis`, giữ `original_type` và `validation_errors`, **không xóa**.
+  - **Kết luận tổng** theo thứ tự cố định (Data_Contracts §9.4): có 🚨 sau kiểm chứng → ❌ → có nhánh lỗi hoặc `rate_zone = unknown` → ❓ → có ⚖️/⚠️ → ⚠️ → còn lại ✅. 🚨 đứng trước nhánh thiếu dữ liệu để không bỏ sót ca ❌ (NFR-6).
 - **Không được làm:** tạo finding mới; đổi con số.
 
 ### 6. `explain`: Giải thích bằng ngôn ngữ tự nhiên
 
 - **Mục đích:** biến kết quả thành lời người không biết luật đọc hiểu trong 30 giây, có trích dẫn.
-- **Input:** `AggregatedResult`, `CalculationResult`, `glossary.yaml`, `templates/`, `legal_chunks.jsonl`.
+- **Input:** `AggregatedResult`, `CalculationResult`, `glossary/`, `templates/`, `legal_chunks.jsonl`.
 - **Output:** `ReportDraft`
   ```json
   { "headline": "Không nên ký: lãi thực khoảng 114%/năm, gấp hơn 5 lần mức pháp luật cho phép.",
@@ -374,32 +247,60 @@ Frontend không tính toán hay kết luận gì. Type TypeScript sinh tự đ�
 
 | Thành phần | Việc | Ghi chú |
 |---|---|---|
-| `contracts/` | Pydantic model của dữ liệu **chuyển giữa các module** (`PageSet`, `ExtractionResult`, `Classification`, `ConfirmedLoanInfo`, `CalculationResult`, `Finding`, `AggregatedResult`, `ReportDraft`, `Report`) | Chốt ngày 1, sau đó chỉ thêm trường |
+| `contracts/` | Pydantic model của dữ liệu **chuyển giữa các module** (`PageSet`, `ExtractionResult`, `Classification`, `ConfirmEdits`, `ConfirmedLoanInfo`, `CalculationResult`, `Finding`, `AggregatedResult`, `ReportDraft`, `Report`). Đặc tả: `ConstractVerify_Data_Contracts.md` | Chốt ngày 1, sau đó chỉ thêm trường |
 | `platform/llm/` | Interface `LLMClient` + 3 bản: `real`, `fake` (fixture), `replay` (DEMO_MODE) | Module 1, 4b, 6 nhận client qua tham số, không tự tạo |
-| `platform/knowledge/` | Nạp `rules.yaml`, `traps.json`, `legal_chunks.jsonl`, `glossary.yaml` lúc khởi động; kiểm tra chéo mọi `chunk_id` được tham chiếu đều tồn tại | Sai thì app không khởi động |
+| `platform/knowledge/` | Nạp toàn bộ `knowledge/` lúc khởi động; kiểm tra chéo: mọi `chunk_id` được tham chiếu đều tồn tại, mọi mã có thể sinh ra đều có câu trong `templates/`, không có thuật ngữ trùng giữa các file `glossary/`, mỗi mã bẫy có đủ `applies_to`, `max_type`, `rate_related` | Sai thì app không khởi động |
 | `platform/storage/` | Phiên trong RAM + thư mục tạm, TTL 30 phút, nút "Xóa ngay" | Chạy 1 worker |
 | `platform/observability/` | Log JSON, đo thời gian từng module, che CCCD/SĐT | NFR-4 |
-| `pipeline/` | Máy trạng thái phiên; gọi module theo thứ tự; chạy nền 4b; chạy lại khi confirm | Nơi **duy nhất** biết thứ tự các module |
+| `pipeline/` | Máy trạng thái phiên; gọi module theo thứ tự; khởi động 4b chạy nền sau classify; chạy lại khi confirm | Nơi **duy nhất** biết thứ tự các module |
 | `api/` | Route HTTP, map lỗi sang thông điệp tiếng Việt | Chỉ gọi `pipeline` và `storage` |
 
 ---
 
 ## 4. Cấu trúc repo
 
+Mục này chỉ chốt **khung thư mục** và các file dùng chung. **Các file bên trong từng module** (thuật toán, prompt, check, test chi tiết) do người làm module đó thiết kế và quyết định khi bắt đầu module, với một ràng buộc duy nhất: mỗi module có `service.py` là cửa vào duy nhất (mục 5).
+
 ```
 constractverify/
-├── README.md
-├── .env.example
-├── docs/                      # architecture.md, Rule.md, TrapCheck.md, decisions/ (ADR)
-├── knowledge/                 # rules.yaml, traps.json, legal_chunks.jsonl, templates/
+├── README.md                 # chạy 1 lệnh, sơ đồ luồng, disclaimer
+├── Makefile                  # make dev | test | eval | demo | lint
+├── .env.example              # LLM_PROVIDER, LLM_API_KEY, DEMO_MODE, SESSION_TTL_MIN...
+├── .gitignore
+│
+├── docs/
+│   ├── ConstractVerify_Rule.md                   # yêu cầu bài toán
+│   ├── ConstractVerify_Kien_truc_va_cau_truc_repo.md  # tài liệu này
+│   ├── ConstractVerify_Data_Contracts.md         # schema + enum (nguồn sự thật duy nhất)
+│   ├── ConstractVerify_Phan_cong.md              # phân công, quy ước nhóm
+│   ├── ConstractVerify_Review_Data_Contracts.md  # bản review data contracts
+│   ├── TrapCheck.md                              # (Lộc) danh mục bẫy T01–T14
+│   └── decisions/                                # ADR (bản ghi quyết định kiến trúc)
+│
+├── knowledge/                # DỮ LIỆU tri thức (không phải code); người giữ ghi trong ngoặc, xem Phan_cong.md §3.5, §4
+│   ├── rules.yaml            # (Lộc) ngưỡng, công thức, cờ verified
+│   ├── traps.json            # (Lộc) T01–T14: applies_to, max_type, rate_related, legal_chunk_ids
+│   ├── legal_chunks.jsonl    # (Lộc) 1 dòng = 1 Điều/khoản + metadata
+│   ├── SOURCES.md            # (Lộc) nguồn chính thức, ngày tra, người duyệt
+│   ├── scope.yaml            # (Hưng, Lộc duyệt) từ khóa cho từng SignalCode, bảng phạm vi
+│   ├── lexicon/              # (Hưng) tên khoản tiền, đơn vị tiền, mẫu nhận diện CCCD/SĐT
+│   ├── templates/            # câu hiển thị cho mọi mã; người sinh ra mã viết câu
+│   │   ├── extraction.vi.yaml    # (Hưng) impact_code, detail_code, reason_codes
+│   │   ├── findings.vi.yaml      # (Lộc) trap_code, rule_id
+│   │   ├── verdicts.vi.yaml      # (Lộc) verdict_reason_code
+│   │   └── assumptions.vi.yaml   # (Lộc) AssumptionCode
+│   └── glossary/             # thuật ngữ → giải thích dễ hiểu; một thuật ngữ chỉ ở một file
+│       ├── confirm.vi.yaml       # (Hưng) thuật ngữ trên ScanScreen/ConfirmScreen
+│       └── legal.vi.yaml         # (Lộc) thuật ngữ pháp lý trên ReportScreen
 │
 ├── backend/
 │   ├── pyproject.toml
+│   ├── .importlinter         # ép quy tắc phụ thuộc (mục 5)
 │   ├── app/
 │   │   ├── main.py
 │   │   ├── config.py
-│   │   ├── contracts/         # dữ liệu đi giữa các module (ExtractionResult, ConfirmedLoanInfo, Finding...)
-│   │   ├── modules/           # 9 module theo luồng, mỗi module có service.py làm cửa vào
+│   │   ├── contracts/        # Pydantic model đi giữa các module (chốt ngày 1)
+│   │   ├── modules/          # 9 module theo luồng, mỗi module: <tên>/service.py + file nội bộ tự quyết
 │   │   │   ├── ingest/
 │   │   │   ├── extraction/
 │   │   │   ├── classify/
@@ -409,22 +310,29 @@ constractverify/
 │   │   │   ├── aggregate/
 │   │   │   ├── explain/
 │   │   │   └── output_guard/
-│   │   ├── platform/          # llm/, knowledge/, storage/, observability/
-│   │   ├── pipeline/          # điều phối luồng, chạy nền
-│   │   └── api/               # routes HTTP
-│   └── tests/                 # modules/, fixtures/, integration/
+│   │   ├── platform/         # llm/, knowledge/, storage/, observability/
+│   │   ├── pipeline/         # điều phối luồng, chạy nền clause_analysis
+│   │   └── api/              # routes HTTP
+│   └── tests/
+│       ├── modules/          # gương theo app/modules/<module>/
+│       ├── fixtures/         # ca test dùng chung + response LLM giả lập
+│       └── integration/      # luồng đầy đủ với LLM giả lập
 │
 ├── frontend/
 │   ├── package.json
 │   └── src/
-│       ├── api/               # client + types sinh từ OpenAPI
-│       ├── screens/           # Scan, Confirm, Report
+│       ├── api/              # client + types sinh từ OpenAPI (không sửa tay)
+│       ├── screens/          # Scan, Confirm, Report
 │       └── components/
 │
-├── evaluation/                # dataset/{dev,test}, run.py
-├── demo/                      # cache kết quả LLM cho demo dự phòng
-└── scripts/
+├── evaluation/               # dataset/{dev,test}, script chạy và tính chỉ số
+├── demo/                     # cache response LLM cho hợp đồng demo
+└── scripts/                  # sinh types, kiểm tra knowledge, ghi cache demo
 ```
+
+**Đã chốt** (vì nhiều người cùng dùng): khung thư mục trên, danh sách object trong `contracts/` (mục 3), interface `platform/llm/client.py` và `platform/knowledge/models.py` (mục 5), định dạng các file trong `knowledge/` (tên file trong `knowledge/` do người giữ phần đó tự thêm khi cần, theo nguyên tắc ở `Phan_cong.md` §3.5).
+
+**Để lúc làm module mới quyết:** các file bên trong `modules/<x>/`, `platform/<x>/`, `pipeline/`, `api/routes/`, `frontend/src/components/`, và tên file test chi tiết.
 
 ---
 
@@ -446,15 +354,8 @@ Vì sao:
 
 ---
 
-## 6. Chia việc gợi ý (nhóm 3–4 người)
+## 6. Phân công và quy ước nhóm
 
-| Người | Module | Phụ thuộc |
-|---|---|---|
-| **A**: tính toán | `confirm`, `rule_engine`, `aggregate`, `output_guard` | `contracts`, fixture `extraction/*.json` |
-| **B**: AI | `extraction`, `clause_analysis`, `explain`, `platform/llm` | `contracts`, `knowledge/` |
-| **C**: tri thức + dữ liệu | `knowledge/**`, `classify`, `evaluation/**` | định dạng `rules.yaml`, `traps.json` |
-| **D** (hoặc B kiêm): giao diện + hạ tầng | `frontend/**`, `ingest`, `pipeline`, `api`, `platform/storage` | OpenAPI |
-
-**Ngày 1 bắt buộc chốt:** toàn bộ `contracts/`, enum ở mục 2.1, định dạng `knowledge/`, công thức `legal_rate`, độ rộng vùng xám. Cuối ngày 2 phải chạy được luồng đầy đủ với `LLM_PROVIDER=fake`.
+Xem file riêng **`ConstractVerify_Phan_cong.md`**: phân công module cho Lộc và Hưng, điểm bàn giao và chữ ký hàm, fixture, quyền sửa file dùng chung, quy ước (đơn vị tiền, lỗi, git, công cụ), phát triển local và camera điện thoại, lịch 7 ngày, phương án khi trễ.
 
 > Các ngưỡng và cách tính pháp lý cần tra lại trên nguồn chính thức theo phụ lục của `ConstractVerify_Rule.md`. Kiến trúc để mọi ngưỡng nằm trong `knowledge/rules.yaml` có cờ `verified`, nên sửa căn cứ không phải sửa code.
