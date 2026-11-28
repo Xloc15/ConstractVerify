@@ -18,10 +18,19 @@ log = logging.getLogger(__name__)
 
 def _real(settings: Settings, model: str):
     try:
-        client = OpenAIVisionClient(api_key=settings.llm_api_key, model=model)
+        client = OpenAIVisionClient(
+            api_key=settings.llm_api_key,
+            model=model,
+            timeout=settings.llm_timeout_s,
+            max_retries=settings.llm_max_retries,
+        )
     except AppError:
-        log.warning("LLM thật chưa cấu hình (thiếu API key hoặc model)")
+        log.warning(
+            "LLM thật chưa cấu hình: thiếu %s",
+            "API key" if not settings.llm_api_key else "model (OPENAI_VISION_MODEL)",
+        )
         return None
+    log.info("LLM thật: model=%s", model)
     if settings.record_replay:
         return RecordingLLM(client, settings.replay_dir)
     return client

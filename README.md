@@ -26,7 +26,8 @@ Yêu cầu: Python ≥ 3.12 và [uv](https://docs.astral.sh/uv/), Node ≥ 20.
 ```bash
 cp .env.example .env
 make install
-make dev-backend    # http://localhost:8000/api/health
+make llm-check      # (tuỳ chọn) gọi thử LLM thật với key/model trong .env
+make dev-backend    # http://localhost:8000/api/health — đọc biến từ .env
 make dev-frontend   # http://localhost:5173
 make test
 ```

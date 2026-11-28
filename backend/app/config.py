@@ -30,6 +30,10 @@ class Settings:
     text_model: str = field(
         default_factory=lambda: _env("OPENAI_TEXT_MODEL") or _env("OPENAI_VISION_MODEL")
     )
+    llm_timeout_s: float = field(default_factory=lambda: float(_env("LLM_TIMEOUT_S", "60")))
+    """Thời gian chờ tối đa cho một lần gọi API (chưa tính retry)."""
+    llm_max_retries: int = field(default_factory=lambda: int(_env("LLM_MAX_RETRIES", "2")))
+    """Số lần SDK tự thử lại khi lỗi mạng, timeout, 429, 5xx."""
     explain_use_llm: bool = field(default_factory=lambda: _bool("EXPLAIN_USE_LLM"))
     clause_timeout_s: float = field(default_factory=lambda: float(_env("CLAUSE_TIMEOUT_S", "25")))
     knowledge_dir: Path = field(
