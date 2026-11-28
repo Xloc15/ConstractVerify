@@ -1,0 +1,17 @@
+{
+  "_calc": "3.000.000 × 365 / (10.000.000 × 92) = 119,02%",
+  "verdict": "caution",
+  "verdict_reason_code": "RATE_VERY_HIGH_NEEDS_VERIFICATION",
+  "rate_zone": "criminal_level",
+  "legal_rate_pct": "119.02",
+  "total_cost": 3000000,
+  "total_paid": 13000000,
+  "zone_depends_on": [],
+  "finding_rule_ids": [
+    "R-CRIMINAL-MULT"
+  ],
+  "finding_trap_codes": [],
+  "finding_types": [
+    "unfavorable"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "document_kind": "loan_contract",
+  "lender_kind_user": "app_lender",
+  "lender_kind": "app_lender",
+  "scope": "in_scope",
+  "rule_set": "civil_loan",
+  "conflict": false,
+  "reason_codes": [
+    "USER_CHOICE"
+  ],
+  "input_hash": "sha256:c86e2a3e5db89c66dd3aba8d423947d6adec9b7d1504cbf421a50eb099eb5160"
+}

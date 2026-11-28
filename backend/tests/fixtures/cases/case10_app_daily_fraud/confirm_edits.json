@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "extraction_id": "case10_app_daily_fraud",
+  "based_on_version": null,
+  "lender_kind": null,
+  "field_overrides": {},
+  "money_item_decisions": [
+    {
+      "id": "m1",
+      "payer": "borrower",
+      "payee": "lender",
+      "mandatory": "yes",
+      "payee_designated_by_lender": null,
+      "refundable": "no",
+      "deducted_from_disbursement": "yes",
+      "amount": 1000000,
+      "occurrences": null,
+      "timing": "at_disbursement",
+      "frequency": null
+    }
+  ],
+  "unaccounted_decisions": [
+    {
+      "id": "u1",
+      "action": "part_of_field",
+      "money_item": null,
+      "field": "fields.repayment",
+      "reason": ""
+    }
+  ],
+  "confirmed_derived": [
+    "fields.amount_received",
+    "repayment_schedule"
+  ],
+  "acknowledged_warnings": []
+}

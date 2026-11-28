@@ -1,0 +1,24 @@
+{
+  "findings": [
+    {
+      "clause_id": "c5",
+      "trap_code": "T09",
+      "type": "unfavorable",
+      "quote": "Bên A có quyền điều chỉnh lãi suất mà không cần báo trước.",
+      "legal_chunk_ids": [
+        "bvqlntd2023-d25"
+      ],
+      "short_reason": "mock",
+      "confidence": 0.8
+    },
+    {
+      "clause_id": "c5",
+      "trap_code": "T11",
+      "type": "fraud_signal",
+      "quote": "Bên A được liên hệ người thân và đồng nghiệp của Bên B.",
+      "legal_chunk_ids": [],
+      "short_reason": "mock",
+      "confidence": 0.8
+    }
+  ]
+}

@@ -1,0 +1,306 @@
+# Câu hiển thị cho finding (Lộc). Khóa: trap_code (T01…), rule_id, hoặc "rule_id.variant".
+# explain tra khóa theo thứ tự: "<rule_id>.<variant>" → "<rule_id>" → "<trap_code>".
+#
+# Placeholder lấy từ Finding.params (do CODE tính). Hậu tố quyết định cách định dạng:
+#   *_vnd  → tiền "10.000.000đ"      *_rate → phần trăm "114,06%"
+#   *_x    → bội số "5,7"            còn lại → in nguyên giá trị
+# Không viết con số cứng ngoài các ngưỡng có trong rules.yaml (output_guard kiểm số).
+# Không dùng cụm khẳng định tội phạm hay khuyên kiện tụng (guard.yaml).
+
+R-RATE-CAP.near_cap_above:
+  title: Lãi thực vừa vượt mức tối đa 20%/năm
+  impact: Lãi thực khoảng {legal_rate}/năm, nhỉnh hơn mức tối đa {cap_rate}/năm.
+  explanation: >-
+    Tính cả các khoản phí và khấu trừ, bạn trả {total_cost_vnd} tiền chi phí cho số tiền
+    thực nhận {amount_received_vnd}. Mức này nằm sát ngưỡng nên kết quả có thể thay đổi
+    theo cách tính; nên hỏi tư vấn viên trước khi ký.
+  calc: "Chi phí vay {total_cost_vnd} trên dư nợ bình quân trong {days} ngày ≈ {legal_rate}/năm"
+  questions:
+    - Lãi và các khoản phí có thể giảm để tổng chi phí không vượt {cap_rate}/năm không?
+  glossary: [legal_rate, rate_cap]
+
+R-RATE-CAP.above_cap:
+  title: Lãi thực vượt mức tối đa 20%/năm
+  impact: Lãi thực khoảng {legal_rate}/năm, gấp {cap_multiple_x} lần mức tối đa {cap_rate}/năm.
+  explanation: >-
+    Tính cả các khoản phí và khấu trừ, bạn trả {total_cost_vnd} tiền chi phí cho số tiền
+    thực nhận {amount_received_vnd}. Theo căn cứ đang tham khảo, phần lãi vượt mức tối đa
+    có thể không có hiệu lực, nhưng quy tắc này chưa được người có chuyên môn pháp lý duyệt.
+  calc: "Chi phí vay {total_cost_vnd} trên dư nợ bình quân trong {days} ngày ≈ {legal_rate}/năm"
+  questions:
+    - Vì sao tổng chi phí vay cao hơn mức tối đa {cap_rate}/năm?
+    - Có thể ghi rõ lãi suất năm và mọi khoản phí vào hợp đồng không?
+  glossary: [legal_rate, rate_cap]
+
+R-RATE-CAP.near_criminal:
+  title: Lãi thực rất cao, sát ngưỡng 100%/năm
+  impact: Lãi thực khoảng {legal_rate}/năm, gấp {cap_multiple_x} lần mức tối đa {cap_rate}/năm.
+  explanation: >-
+    Bạn trả {total_cost_vnd} tiền chi phí cho số tiền thực nhận {amount_received_vnd}.
+    Mức lãi này nằm sát ngưỡng gấp 5 lần mức tối đa, nên cần tư vấn viên xem lại trước khi ký.
+  calc: "Chi phí vay {total_cost_vnd} trên dư nợ bình quân trong {days} ngày ≈ {legal_rate}/năm"
+  questions:
+    - Vì sao tổng chi phí vay cao như vậy? Có khoản nào được hoàn lại không?
+  glossary: [legal_rate, rate_cap, usury]
+
+R-RATE-CAP.unknown:
+  title: Chưa tính được lãi thực
+  impact: Thiếu số liệu nên chưa so được với mức tối đa {cap_rate}/năm.
+  explanation: >-
+    Cần đủ số tiền thực nhận, ngày nhận tiền và lịch trả để tính lãi thực. Hãy bổ sung
+    các thông tin còn thiếu ở màn Xác nhận.
+  calc: null
+  questions:
+    - Ngày giải ngân và lịch trả cụ thể là gì?
+  glossary: [legal_rate]
+
+R-CRIMINAL-MULT.criminal_level:
+  title: Dấu hiệu cho vay lãi nặng
+  impact: Lãi thực khoảng {legal_rate}/năm, gấp {cap_multiple_x} lần mức tối đa {cap_rate}/năm.
+  explanation: >-
+    Bạn thực nhận {amount_received_vnd} nhưng tổng phải trả {total_paid_vnd}, tức chi phí
+    vay {total_cost_vnd}. Lãi suất gấp từ 5 lần mức tối đa trở lên là dấu hiệu của cho vay
+    lãi nặng. Đây là cảnh báo, không phải kết luận có hành vi phạm tội: việc đó do cơ quan
+    có thẩm quyền xác định.
+  calc: "Chi phí vay {total_cost_vnd} trên dư nợ bình quân trong {days} ngày ≈ {legal_rate}/năm"
+  questions:
+    - Có thể ghi đúng số tiền thực nhận vào hợp đồng không?
+  glossary: [legal_rate, rate_cap, usury]
+
+R-PRINCIPAL-GAP:
+  title: Tiền thực nhận thấp hơn số ghi trên giấy
+  impact: Giấy ghi {principal_stated_vnd} nhưng bạn chỉ nhận {amount_received_vnd}.
+  explanation: >-
+    Khoản chênh {gap_vnd} bị giữ lại ngay khi nhận tiền, nhưng bạn vẫn phải trả theo số
+    ghi trên giấy. Khoản chênh này được tính vào chi phí vay khi tính lãi thực.
+  calc: null
+  questions:
+    - Có thể ghi đúng số tiền thực nhận {amount_received_vnd} vào hợp đồng không?
+  glossary: [legal_rate]
+
+R-LATE-INTEREST:
+  title: Lãi chậm trả cao
+  impact: Lãi chậm trả quy ra khoảng {late_annual_rate}/năm, cao hơn {limit_annual_rate}/năm.
+  explanation: >-
+    Mức tham khảo cho lãi trên nợ gốc quá hạn là 150% lãi trong hạn. Nếu chậm trả, số tiền
+    phải trả sẽ tăng rất nhanh. Quy tắc này chưa được người có chuyên môn pháp lý duyệt.
+  calc: null
+  questions:
+    - Nếu chậm trả vài ngày thì phải trả thêm bao nhiêu tiền?
+  glossary: [late_interest]
+
+R-BREACH-PENALTY.same_amount:
+  title: Vừa phạt vừa tính lãi chậm trả
+  impact: Khi chậm trả, bạn có thể bị phạt vi phạm và tính lãi chậm trả trên cùng một khoản.
+  explanation: >-
+    Hợp đồng có cả phạt vi phạm và lãi chậm trả cho cùng việc chậm trả. Hai khoản cộng
+    dồn làm chi phí tăng nhanh. Nên hỏi rõ trước khi ký.
+  calc: null
+  questions:
+    - Khi chậm trả, khoản phạt và lãi chậm trả được tính cùng lúc hay chỉ một khoản?
+  glossary: [breach_penalty, late_interest]
+
+R-BREACH-PENALTY.per_day:
+  title: Tiền phạt tính theo ngày
+  impact: Tiền phạt vi phạm tăng theo mỗi ngày chậm trả.
+  explanation: >-
+    Phạt vi phạm thường là một khoản tiền một lần. Phạt tính theo ngày khiến số tiền phạt
+    tăng liên tục. Nên hỏi rõ trước khi ký.
+  calc: null
+  questions:
+    - Tiền phạt có mức tối đa không?
+  glossary: [breach_penalty]
+
+R-PREPAYMENT.not_allowed:
+  title: Không được trả nợ trước hạn
+  impact: Bạn có thể không được tất toán sớm để giảm tiền lãi.
+  explanation: >-
+    Hợp đồng không cho trả trước hạn. Nếu có tiền sớm, bạn vẫn phải chờ đến hạn hoặc trả
+    đủ lãi theo kỳ hạn.
+  calc: null
+  questions:
+    - Nếu muốn trả hết trước hạn thì phải trả những khoản nào?
+  glossary: [prepayment]
+
+R-PREPAYMENT.fee:
+  title: Có phí khi trả nợ trước hạn
+  impact: Trả nợ sớm vẫn phải nộp thêm phí.
+  explanation: >-
+    Hợp đồng thu phí khi bạn trả nợ trước hạn. Hãy hỏi rõ mức phí trước khi ký.
+  calc: null
+  questions:
+    - Phí trả trước hạn được tính trên khoản nào?
+  glossary: [prepayment]
+
+R-DATA-MISSING:
+  title: Thiếu thông tin để tính lãi thực
+  impact: "Còn thiếu: {missing_fields}."
+  explanation: >-
+    Chưa đủ số liệu nên chưa kết luận được về lãi suất. Hãy bổ sung ở màn Xác nhận hoặc
+    hỏi bên cho vay.
+  calc: null
+  questions: []
+  glossary: []
+
+# ── Mã bẫy (thường do clause_analysis phát hiện) ──
+
+T01:
+  title: Có khoản phí có thể là tiền lãi trá hình
+  impact: Khoản phí này làm tăng tổng chi phí vay của bạn.
+  explanation: >-
+    Phí hồ sơ, phí thẩm định, phí tư vấn trả cho bên cho vay cũng là chi phí của khoản vay.
+    Khi tính lãi thực, các khoản này được cộng vào.
+  calc: null
+  questions:
+    - Khoản phí này dùng cho việc gì và có bắt buộc không?
+  glossary: [legal_rate]
+
+T02:
+  title: Tiền vay bị trừ trước khi giao
+  impact: Bạn nhận ít tiền hơn nhưng vẫn phải trả theo số ghi trên giấy.
+  explanation: >-
+    Một phần tiền vay bị giữ lại ngay khi giải ngân. Phần này thực chất là chi phí vay
+    trả trước.
+  calc: null
+  questions:
+    - Vì sao số tiền giao cho tôi ít hơn số ghi trên hợp đồng?
+  glossary: [legal_rate]
+
+T03:
+  title: Xác nhận đã nhận đủ tiền
+  impact: Sau này khó chứng minh bạn thực nhận ít hơn số ghi trên giấy.
+  explanation: >-
+    Hợp đồng có câu bạn xác nhận đã nhận đủ tiền. Nếu thực tế bạn nhận ít hơn, đừng ký
+    câu này mà yêu cầu ghi đúng số tiền thực nhận.
+  calc: null
+  questions:
+    - Có thể ghi đúng số tiền tôi thực nhận vào hợp đồng không?
+  glossary: []
+
+T04:
+  title: Không ghi rõ mức lãi
+  impact: Bên cho vay có thể tự quyết mức lãi sau khi bạn đã ký.
+  explanation: >-
+    Hợp đồng nói có lãi nhưng không ghi rõ mức lãi. Hãy yêu cầu ghi mức lãi cụ thể theo
+    năm trước khi ký.
+  calc: null
+  questions:
+    - Lãi suất cụ thể mỗi năm là bao nhiêu?
+  glossary: [legal_rate]
+
+T05:
+  title: Lãi tính theo ngày hoặc góp ngày
+  impact: Mức lãi nhỏ mỗi ngày có thể rất cao khi quy ra năm.
+  explanation: >-
+    Lãi theo ngày hoặc góp ngày khó so với mức tối đa theo năm. Lãi thực ở trên đã được
+    quy ra năm để bạn so sánh.
+  calc: null
+  questions:
+    - Nếu quy ra năm thì lãi suất là bao nhiêu?
+  glossary: [legal_rate]
+
+T06:
+  title: Lãi chậm trả cao
+  impact: Nếu chậm trả, số tiền phải trả tăng nhanh.
+  explanation: >-
+    Điều khoản về lãi chậm trả có mức cao so với lãi trong hạn. Hãy hỏi rõ cách tính trước
+    khi ký.
+  calc: null
+  questions:
+    - Nếu chậm trả vài ngày thì phải trả thêm bao nhiêu tiền?
+  glossary: [late_interest]
+
+T07:
+  title: Phạt vi phạm chồng lên lãi chậm trả
+  impact: Một lần chậm trả có thể bị tính cả tiền phạt lẫn lãi chậm trả.
+  explanation: >-
+    Hợp đồng có cả phạt vi phạm và lãi chậm trả cho cùng việc chậm trả, hoặc phạt tính theo
+    ngày.
+  calc: null
+  questions:
+    - Khi chậm trả, khoản phạt và lãi chậm trả được tính cùng lúc hay chỉ một khoản?
+  glossary: [breach_penalty, late_interest]
+
+T08:
+  title: Hạn chế trả nợ trước hạn
+  impact: Bạn có thể khó tất toán sớm để giảm chi phí.
+  explanation: >-
+    Hợp đồng cấm hoặc thu phí cao khi trả nợ trước hạn.
+  calc: null
+  questions:
+    - Nếu muốn trả hết trước hạn thì phải trả những khoản nào?
+  glossary: [prepayment]
+
+T09:
+  title: Bên cho vay được tự ý đổi điều kiện
+  impact: Lãi, kỳ hạn hoặc điều kiện vay có thể bị thay đổi mà bạn không đồng ý.
+  explanation: >-
+    Điều khoản cho phép bên cho vay đơn phương thay đổi điều kiện của hợp đồng. Hãy yêu cầu
+    mọi thay đổi phải có sự đồng ý bằng văn bản của bạn.
+  calc: null
+  questions:
+    - Mọi thay đổi về lãi hoặc kỳ hạn có cần tôi đồng ý bằng văn bản không?
+  glossary: [unilateral_change]
+
+T10:
+  title: Tiền cọc hoặc tiền giữ chỗ không rõ hoàn lại
+  impact: Nếu không được trả lại, khoản này là chi phí vay của bạn.
+  explanation: >-
+    Hợp đồng không nói rõ khi nào và với điều kiện gì khoản tiền này được trả lại.
+  calc: null
+  questions:
+    - Khoản tiền này có được trả lại không, khi nào và bằng cách nào?
+  glossary: []
+
+T11:
+  title: Đòi nợ bằng cách liên hệ người thân hoặc công khai thông tin
+  impact: Thông tin khoản vay của bạn có thể bị tiết lộ cho người khác.
+  explanation: >-
+    Điều khoản cho phép bên cho vay liên hệ người thân, đồng nghiệp hoặc công khai thông tin
+    của bạn khi chậm trả. Nên hỏi tư vấn viên trước khi ký.
+  calc: null
+  questions:
+    - Khi chậm trả, bên cho vay sẽ liên hệ với ai và bằng cách nào?
+  glossary: []
+
+T12:
+  title: Phải giao giấy tờ tùy thân bản gốc
+  impact: Bạn có thể bị gây khó khăn trong sinh hoạt và bị ép trả nợ.
+  explanation: >-
+    Hợp đồng yêu cầu bạn giao bản gốc giấy tờ tùy thân hoặc giấy tờ tài sản cho bên cho vay
+    giữ. Nên hỏi tư vấn viên trước khi giao.
+  calc: null
+  questions:
+    - Giấy tờ được trả lại khi nào? Có biên bản giao nhận không?
+  glossary: []
+
+T13:
+  title: Có thể mất tài sản khi chậm trả
+  impact: Bên cho vay có thể lấy tài sản của bạn khi chậm trả.
+  explanation: >-
+    Hợp đồng cho bên cho vay nhận luôn tài sản, hoặc kèm giấy mua bán tài sản, khi bạn chậm
+    trả. Nên hỏi tư vấn viên trước khi ký.
+  calc: null
+  questions:
+    - Nếu chậm trả, tài sản của tôi được xử lý thế nào?
+  glossary: []
+
+T14:
+  title: Phải trả phí cho bên thứ ba do bên cho vay chỉ định
+  impact: Khoản phí này làm tăng chi phí vay của bạn.
+  explanation: >-
+    Nếu bắt buộc phải trả khoản này mới được vay, và người nhận do bên cho vay chỉ định, thì
+    khoản này được tính vào chi phí vay.
+  calc: null
+  questions:
+    - Tôi có được tự chọn đơn vị cung cấp dịch vụ này không?
+  glossary: [legal_rate]
+
+# Câu thay thế khi output_guard phát hiện lời văn lỗi (không có con số).
+GUARD_FALLBACK:
+  title: Điểm cần chú ý
+  impact: Hãy xem nguyên văn điều khoản bên dưới.
+  explanation: Nội dung giải thích chi tiết chưa hiển thị được. Hãy đọc kỹ điều khoản và hỏi tư vấn viên.
+  calc: null
+  questions: []
+  glossary: []

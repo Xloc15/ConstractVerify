@@ -1,0 +1,20 @@
+{
+  "_calc": "Rule.md §7.4: 2.300.000 × 365 / (8.000.000 × 92) = 114,06%",
+  "verdict": "high_risk",
+  "verdict_reason_code": "RATE_CRIMINAL_LEVEL",
+  "rate_zone": "criminal_level",
+  "legal_rate_pct": "114.06",
+  "total_cost": 2300000,
+  "total_paid": 10300000,
+  "finding_rule_ids": [
+    "R-CRIMINAL-MULT",
+    "R-PRINCIPAL-GAP"
+  ],
+  "finding_trap_codes": [
+    "T02"
+  ],
+  "finding_types": [
+    "fraud_signal",
+    "unfavorable"
+  ]
+}

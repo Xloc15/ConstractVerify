@@ -1,0 +1,14 @@
+{
+  "_calc": "unaccounted_amounts[u1] chưa có quyết định → blocks_calculation",
+  "verdict": "insufficient",
+  "verdict_reason_code": "RATE_UNKNOWN",
+  "rate_zone": "unknown",
+  "legal_rate_pct": null,
+  "zone_depends_on": [],
+  "finding_rule_ids": [
+    "R-DATA-MISSING"
+  ],
+  "finding_trap_codes": [
+    "T01"
+  ]
+}

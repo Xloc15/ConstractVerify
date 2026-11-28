@@ -1,0 +1,434 @@
+"""Máy trạng thái phiên và điều phối luồng: NƠI DUY NHẤT biết thứ tự các module (Kien_truc §3).
+
+ingest → extraction → classify ─┬─► (nền) clause_analysis
+                                └─► confirm → rule_engine → aggregate → explain → output_guard
+
+Cài đặt port `contracts/intake_api.py::IntakePipeline` cho route của Hưng, cộng thêm
+report/retry/dev cho route của Lộc.
+"""
+
+import hashlib
+import json
+import logging
+import re
+from concurrent.futures import CancelledError, Executor, Future
+from concurrent.futures import TimeoutError as FutureTimeout
+from pathlib import Path
+
+from app.contracts.calc import CalculationResult
+from app.contracts.classification import Classification
+from app.contracts.enums import BranchStatus, LenderKind, Scope
+from app.contracts.errors import AppError
+from app.contracts.extraction import ExtractionResult
+from app.contracts.finding import Finding
+from app.contracts.ingest import UploadedFile
+from app.contracts.intake_api import IntakeSnapshot, UploadPayload
+from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
+from app.contracts.report import AggregatedResult, Report
+from app.contracts.session_api import DevAnalyzeRequest, DevAnalyzeResponse
+from app.modules.aggregate import service as aggregate
+from app.modules.classify import service as classify
+from app.modules.clause_analysis import service as clause_analysis
+from app.modules.confirm import service as confirm
+from app.modules.explain import service as explain
+from app.modules.extraction import service as extraction_module
+from app.modules.ingest import service as ingest
+from app.modules.output_guard import service as output_guard
+from app.modules.rule_engine import service as rule_engine
+from app.platform.knowledge.models import KnowledgeBase
+from app.platform.llm.fake import FakeLLM
+from app.platform.observability.logging import timed
+from app.platform.storage.sessions import Session, SessionStore
+
+from .fixtures import FixtureCatalog
+
+log = logging.getLogger(__name__)
+EMPTY_CLAUSES = {"findings": []}
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def fake_clause_llm(response: dict | None) -> FakeLLM:
+    """FakeLLM cho LLM #2; tên model gồm hash của response để cache không lẫn giữa các case."""
+    payload = response if response is not None else EMPTY_CLAUSES
+    tag = _digest(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode())[:12]
+    return FakeLLM({"ClauseAnalysisOutput": payload}, model=f"fake-clause:{tag}")
+
+
+class Pipeline:
+    def __init__(
+        self,
+        *,
+        kb: KnowledgeBase,
+        store: SessionStore,
+        executor: Executor,
+        catalog: FixtureCatalog,
+        extraction_mode: str = "fixture",
+        provider: str = "fake",
+        vision_llm=None,
+        clause_llm=None,
+        explain_llm=None,
+        clause_timeout_s: float = 25,
+    ):
+        self.kb = kb
+        self.store = store
+        self.executor = executor
+        self.catalog = catalog
+        self.extraction_mode = extraction_mode
+        self.provider = provider
+        self.vision_llm = vision_llm
+        self.clause_llm = clause_llm
+        self.explain_llm = explain_llm
+        self.clause_timeout_s = clause_timeout_s
+
+    # ── Port cho route của Hưng (IntakePipeline) ──
+
+    def upload(self, session_id: str, files: list[UploadPayload], order: list[int]):
+        session = self.store.get(session_id)
+        with session.lock:
+            session.generation += 1
+            self._reset(session)
+            folder = session.directory / f"upload-{session.generation}"
+            folder.mkdir(parents=True)
+            uploaded, digests = [], []
+            for index, payload in enumerate(files):
+                suffix = re.sub(r"[^a-z0-9.]", "", Path(payload.filename).suffix.lower())[:8]
+                path = folder / f"file{index}{suffix}"
+                path.write_bytes(payload.content)
+                uploaded.append(UploadedFile(path=str(path), name=payload.filename))
+                digests.append(_digest(payload.content))
+            try:
+                with timed(log, "ingest", session.id):
+                    page_set = ingest.run(uploaded, order)
+            except AppError as exc:
+                session.status, session.error = "failed", {"code": exc.code}
+                raise
+            session.page_set = page_set
+            session.upload_hashes = [digests[i] for i in order]
+            session.status = "uploaded"
+            return self._snapshot(session)
+
+    def extract(self, session_id: str, lender_kind: LenderKind):
+        session = self.store.get(session_id)
+        with session.lock:
+            if session.page_set is None:
+                raise AppError("SESSION_NO_PAGES", "Hãy tải ảnh hợp đồng trước.")
+            generation, pages, digests = session.generation, session.page_set, session.upload_hashes
+            self._reset(session, keep_pages=True)
+            session.status = "extracting"
+        case = None
+        try:
+            with timed(log, "extraction", session.id):
+                if self.extraction_mode == "fixture":
+                    case = self.catalog.match(digests)
+                    extraction = ExtractionResult.model_validate(
+                        self.catalog.require(case, "extraction.json")
+                    )
+                else:
+                    if self.vision_llm is None:
+                        raise AppError(
+                            "VISION_NOT_CONFIGURED",
+                            "Chưa cấu hình dịch vụ đọc ảnh (LLM_PROVIDER, API key, model).",
+                        )
+                    extraction = extraction_module.run(pages, self.vision_llm, self.kb)
+            classification = classify.run(extraction, lender_kind, self.kb)
+        except AppError as exc:
+            with session.lock:
+                if generation == session.generation:
+                    session.status, session.error = "failed", {"code": exc.code}
+            raise
+        with session.lock:
+            if generation != session.generation:
+                raise AppError("SESSION_STALE", "Ảnh đã thay đổi trong lúc đọc. Hãy thử lại.")
+            session.extraction, session.classification = extraction, classification
+            session.fixture_case = case
+            session.status = (
+                "out_of_scope" if classification.scope is Scope.OUT_OF_SCOPE else "ready"
+            )
+            self._start_clause(session)
+            return self._snapshot(session)
+
+    def snapshot(self, session_id: str):
+        session = self.store.get(session_id)
+        with session.lock:
+            return self._snapshot(session)
+
+    def confirm(self, session_id: str, edits: ConfirmEdits):
+        session = self.store.get(session_id)
+        with session.lock:
+            if session.extraction is None or session.classification is None:
+                raise AppError("CONFIRM_NOT_READY", "Chưa có dữ liệu trích xuất để xác nhận.")
+            classification = session.classification
+            if (
+                edits.lender_kind is not None
+                and edits.lender_kind != classification.lender_kind_user
+            ):
+                classification = classify.run(session.extraction, edits.lender_kind, self.kb)
+                if classification.scope is Scope.OUT_OF_SCOPE:
+                    session.classification, session.confirmed = classification, None
+                    session.status, session.report = "out_of_scope", None
+                    self._start_clause(session)
+                    return self._snapshot(session)
+            # Kiểm version trong khóa phiên = compare-and-swap (HUNG_HANDOFF §4).
+            with timed(log, "confirm", session.id):
+                confirmed = confirm.run(
+                    session.extraction, classification, edits, session.confirmed
+                )
+            session.classification, session.confirmed, session.edits = (
+                classification,
+                confirmed,
+                edits,
+            )
+            session.status, session.report, session.report_key = "confirmed", None, None
+            self._start_clause(session)  # chỉ chạy lại khi rule_set/lender_kind đổi
+            return self._snapshot(session)
+
+    # ── Báo cáo (route của Lộc) ──
+
+    def report(self, session_id: str) -> Report:
+        session = self.store.get(session_id)
+        with session.lock:
+            extraction, classification = session.extraction, session.classification
+            confirmed, task = session.confirmed, session.clause_task
+            if classification is None or extraction is None:
+                raise AppError("REPORT_NOT_READY", "Chưa có kết quả trích xuất.")
+            out_of_scope = classification.scope is Scope.OUT_OF_SCOPE
+            if not out_of_scope and confirmed is None:
+                raise AppError("REPORT_NOT_READY", "Hãy xác nhận số liệu trước khi xem kết quả.")
+            key = (classification.input_hash, confirmed.hash if confirmed else None)
+            if session.report is not None and session.report_key == key:
+                return session.report
+        findings, status = (None, BranchStatus.SKIPPED) if out_of_scope else self._clause(task)
+        _, _, report = self.analyze(extraction, classification, confirmed, findings, status)
+        with session.lock:
+            # Chỉ lưu nếu dữ liệu chưa đổi trong lúc chờ nhánh nền; timeout thì không lưu.
+            current = (
+                session.classification.input_hash if session.classification else None,
+                session.confirmed.hash if session.confirmed else None,
+            )
+            if current == key and status is not BranchStatus.TIMEOUT:
+                session.report, session.report_key = report, key
+        return report
+
+    def retry_report(self, session_id: str) -> Report:
+        session = self.store.get(session_id)
+        with session.lock:
+            session.report, session.report_key, session.clause_key = None, None, None
+            self._start_clause(session)
+        return self.report(session_id)
+
+    def analyze(
+        self,
+        extraction: ExtractionResult,
+        classification: Classification,
+        confirmed: ConfirmedLoanInfo | None,
+        clause_findings: list[Finding] | None,
+        clause_status: BranchStatus,
+        session_id: str | None = None,
+    ) -> tuple[CalculationResult | None, AggregatedResult, Report]:
+        if classification.scope is Scope.OUT_OF_SCOPE:
+            aggregated = aggregate.run([], None, None, classification, extraction, self.kb)
+            draft = explain.run(aggregated, None, self.kb, None)
+            return None, aggregated, output_guard.run(draft, aggregated, None, None, self.kb)
+        with timed(log, "rule_engine", session_id):
+            calc, rule_findings = rule_engine.run(confirmed, classification, self.kb)
+        aggregated = aggregate.run(
+            rule_findings,
+            clause_findings,
+            calc,
+            classification,
+            extraction,
+            self.kb,
+            clause_status=clause_status,
+        )
+        draft = explain.run(aggregated, calc, self.kb, self.explain_llm)
+        report = output_guard.run(draft, aggregated, calc, confirmed, self.kb)
+        return calc, aggregated, report
+
+    def page_image(self, session_id: str, page_no: int) -> Path:
+        session = self.store.get(session_id)
+        with session.lock:
+            pages = session.page_set.pages if session.page_set else []
+        for page in pages:
+            if page.page_no == page_no:
+                path = Path(page.image_path).resolve()
+                if session.directory.resolve() in path.parents and path.is_file():
+                    return path
+        raise AppError("PAGE_NOT_FOUND", "Không tìm thấy trang này.")
+
+    # ── /dev (APP_ENV=dev) ──
+
+    def dev_analyze(self, request: DevAnalyzeRequest) -> DevAnalyzeResponse:
+        expected, case = None, request.case_id
+        if case:
+            extraction = ExtractionResult.model_validate(
+                self.catalog.require(case, "extraction.json")
+            )
+            stored = self.catalog.load(case, "classification.json")
+            user_kind = request.lender_kind or (stored or {}).get("lender_kind_user", "unknown")
+            classification = classify.run(extraction, user_kind, self.kb)
+            confirmed = None
+            if classification.scope is not Scope.OUT_OF_SCOPE:
+                raw = self.catalog.load(case, "confirmed.json")
+                if raw and stored and classification.input_hash == stored.get("input_hash"):
+                    confirmed = ConfirmedLoanInfo.model_validate(raw)
+                else:
+                    edits = request.edits or ConfirmEdits.model_validate(
+                        self.catalog.load(case, "confirm_edits.json")
+                        or {"extraction_id": extraction.extraction_id}
+                    )
+                    confirmed = confirm.run(
+                        extraction,
+                        classification,
+                        edits.model_copy(update={"lender_kind": None}),
+                        None,
+                    )
+            clause_response = request.clause_response or self.catalog.load(
+                case, "llm/clause_analysis.json"
+            )
+            expected = self.catalog.load(case, "expected_analysis.json")
+        else:
+            if request.extraction is None or request.classification is None:
+                raise AppError(
+                    "DEV_REQUEST_INVALID", "Cần case_id hoặc extraction + classification."
+                )
+            extraction, classification = request.extraction, request.classification
+            confirmed, clause_response = request.confirmed, request.clause_response
+            if classification.scope is not Scope.OUT_OF_SCOPE and confirmed is None:
+                raise AppError("DEV_REQUEST_INVALID", "Cần confirmed cho hợp đồng trong phạm vi.")
+        findings, status = None, BranchStatus.SKIPPED
+        if classification.scope is not Scope.OUT_OF_SCOPE:
+            try:
+                findings = clause_analysis.run(
+                    extraction.clauses, classification, fake_clause_llm(clause_response), self.kb
+                )
+                status = BranchStatus.OK
+            except AppError:
+                status = BranchStatus.ERROR
+        calc, aggregated, report = self.analyze(
+            extraction, classification, confirmed, findings, status
+        )
+        return DevAnalyzeResponse(
+            classification=classification,
+            calculation=calc,
+            aggregated=aggregated,
+            report=report,
+            expected=expected,
+            mismatches=compare_expected(expected, calc, aggregated) if expected else [],
+        )
+
+    # ── Nội bộ ──
+
+    def _reset(self, session: Session, keep_pages: bool = False) -> None:
+        if not keep_pages:
+            session.page_set, session.upload_hashes = None, []
+        session.extraction = session.classification = session.confirmed = None
+        session.edits = session.report = session.report_key = session.error = None
+        session.fixture_case = None
+        self._cancel_clause(session)
+
+    def _cancel_clause(self, session: Session) -> None:
+        if session.clause_task is not None:
+            session.clause_task.cancel()
+        session.clause_task, session.clause_key = None, None
+
+    def _clause_llm(self, session: Session):
+        if self.provider == "fake":
+            response = (
+                self.catalog.load(session.fixture_case, "llm/clause_analysis.json")
+                if session.fixture_case
+                else None
+            )
+            return fake_clause_llm(response)
+        return self.clause_llm
+
+    def _start_clause(self, session: Session) -> None:
+        """Chạy nền ngay sau classify, chỉ khi trong phạm vi;
+
+        Đổi rule_set/lender_kind thì chạy lại.
+        """
+        classification = session.classification
+        if classification is None or classification.scope is Scope.OUT_OF_SCOPE:
+            self._cancel_clause(session)
+            return
+        key = (classification.rule_set, classification.lender_kind)
+        if session.clause_task is not None and session.clause_key == key:
+            return
+        self._cancel_clause(session)
+        llm = self._clause_llm(session)
+        clauses, sid = session.extraction.clauses, session.id
+
+        def job() -> list[Finding]:
+            if llm is None:
+                raise AppError("LLM_NOT_CONFIGURED", "Chưa cấu hình LLM phân tích điều khoản.")
+            with timed(log, "clause_analysis", sid):
+                return clause_analysis.run(clauses, classification, llm, self.kb)
+
+        session.clause_task, session.clause_key = self.executor.submit(job), key
+
+    def _clause(self, task: Future | None) -> tuple[list[Finding] | None, BranchStatus]:
+        if task is None:
+            return None, BranchStatus.ERROR
+        try:
+            return task.result(timeout=self.clause_timeout_s), BranchStatus.OK
+        except FutureTimeout:
+            return None, BranchStatus.TIMEOUT
+        except CancelledError:
+            return None, BranchStatus.ERROR
+        except Exception:
+            log.exception("clause_analysis lỗi")
+            return None, BranchStatus.ERROR
+
+    def _snapshot(self, session: Session) -> IntakeSnapshot:
+        if session.status == "created":
+            raise AppError("SESSION_NO_PAGES", "Hãy tải ảnh hợp đồng trước.")
+        pages = session.page_set.pages if session.page_set else []
+        return IntakeSnapshot(
+            session_id=session.id,
+            status=session.status,
+            extraction=session.extraction,
+            classification=session.classification,
+            confirmed=session.confirmed,
+            page_urls=[f"/api/sessions/{session.id}/pages/{p.page_no}/image" for p in pages],
+            page_quality=[p.quality for p in pages],
+        )
+
+
+def compare_expected(expected: dict, calc, aggregated: AggregatedResult) -> list[str]:
+    """So kết quả với expected_analysis.json (NFR-3: tiền khớp tới đồng, lãi khớp 2 số lẻ của %)."""
+    from decimal import ROUND_HALF_UP, Decimal
+
+    def pct(value) -> str | None:
+        if value is None:
+            return None
+        return str((Decimal(str(value)) * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+    actual = {
+        "verdict": aggregated.verdict.value,
+        "verdict_reason_code": aggregated.verdict_reason_code,
+        "rate_zone": calc.rate_zone.value if calc else None,
+        "legal_rate_pct": pct(calc.legal_rate.value) if calc else None,
+        "total_cost": calc.total_cost if calc else None,
+        "total_paid": calc.total_paid if calc else None,
+        "zone_depends_on": list(calc.zone_depends_on) if calc else [],
+        "finding_rule_ids": sorted({f.rule_id for f in aggregated.findings if f.rule_id}),
+        "finding_trap_codes": sorted({f.trap_code for f in aggregated.findings if f.trap_code}),
+        "finding_types": sorted({f.type.value for f in aggregated.findings}),
+        "downgraded_trap_codes": sorted(
+            {f.trap_code for f in aggregated.findings if f.original_type and f.trap_code}
+        ),
+    }
+    out = []
+    for key, want in expected.items():
+        if key.startswith("_") or key not in actual:
+            continue
+        got = actual[key]
+        if key == "legal_rate_pct" and want is not None:
+            want = str(Decimal(str(want)).quantize(Decimal("0.01")))
+        if isinstance(want, list):
+            want = sorted(want)
+        if got != want:
+            out.append(f"{key}: expected {want!r}, got {got!r}")
+    return out

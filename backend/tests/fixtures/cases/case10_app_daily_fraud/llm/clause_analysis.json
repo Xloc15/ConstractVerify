@@ -1,0 +1,34 @@
+{
+  "findings": [
+    {
+      "clause_id": "c3",
+      "trap_code": "T05",
+      "type": "unfavorable",
+      "quote": "Góp 60.000đ mỗi ngày trong 100 ngày",
+      "legal_chunk_ids": [
+        "blds2015-d468-k1",
+        "khong-ton-tai-d999"
+      ],
+      "short_reason": "mock",
+      "confidence": 0.8
+    },
+    {
+      "clause_id": "c4",
+      "trap_code": "T12",
+      "type": "unfavorable",
+      "quote": "Bên B giao bản gốc căn cước cho Bên A giữ",
+      "legal_chunk_ids": [],
+      "short_reason": "mock",
+      "confidence": 0.8
+    },
+    {
+      "clause_id": "c2",
+      "trap_code": "T01",
+      "type": "unfavorable",
+      "quote": "Phí tư vấn 1.000.000đ bắt buộc",
+      "legal_chunk_ids": [],
+      "short_reason": "quote bịa",
+      "confidence": 0.8
+    }
+  ]
+}

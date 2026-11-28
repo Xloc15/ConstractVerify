@@ -1,0 +1,32 @@
+# Câu kết luận tổng (Lộc). Khóa = AggregatedResult.verdict_reason_code.
+# Placeholder theo quy ước hậu tố ở findings.vi.yaml (*_rate, *_vnd, *_x).
+headlines:
+  RATE_CRIMINAL_LEVEL: "Không nên ký: lãi thực khoảng {legal_rate}/năm, gấp {cap_multiple_x} lần mức tối đa pháp luật cho phép."
+  FRAUD_SIGNAL: "Không nên ký khi chưa làm rõ: hợp đồng có dấu hiệu tín dụng đen."
+  BRANCH_ERROR: Chưa phân tích xong hợp đồng do lỗi hệ thống. Số liệu bạn đã xác nhận vẫn được giữ.
+  RATE_UNKNOWN: Chưa đủ số liệu để tính lãi thực. Hãy bổ sung thông tin còn thiếu.
+  RATE_NEAR_CRIMINAL: "Cần cân nhắc kỹ: lãi thực khoảng {legal_rate}/năm, rất cao so với mức tối đa."
+  RATE_ABOVE_CAP: "Cần cân nhắc: lãi thực khoảng {legal_rate}/năm, vượt mức tối đa {cap_rate}/năm."
+  RATE_NEAR_CAP_ABOVE: "Cần cân nhắc: lãi thực khoảng {legal_rate}/năm, nhỉnh hơn mức tối đa {cap_rate}/năm."
+  RATE_VERY_HIGH_NEEDS_VERIFICATION: "Cần cân nhắc kỹ: lãi thực khoảng {legal_rate}/năm, rất cao; cần xác minh loại bên cho vay trước khi kết luận."
+  RATE_DEPENDS_ON_ASSUMPTION: "Cần hỏi lại bên cho vay: lãi thực có thể vượt mức tối đa tùy vào các khoản tiền chưa rõ."
+  UNFAVORABLE_TERMS: "Cần cân nhắc: hợp đồng có điều khoản bất lợi cho bạn."
+  LEGAL_RISK: "Cần cân nhắc: hợp đồng có điểm có thể không phù hợp quy định."
+  SAFE_NEAR_CAP: "Chưa thấy vấn đề lớn: lãi thực khoảng {legal_rate}/năm, sát mức tối đa {cap_rate}/năm."
+  SAFE: "Chưa thấy vấn đề lớn: lãi thực khoảng {legal_rate}/năm, trong giới hạn cho phép."
+  OUT_OF_SCOPE_NOT_A_LOAN: Tài liệu này không phải hợp đồng vay nên chưa phân tích được.
+  OUT_OF_SCOPE_UNSUPPORTED_CURRENCY: Hiện chỉ phân tích khoản vay bằng tiền Việt Nam.
+  OUT_OF_SCOPE_CREDIT_INSTITUTION: Khoản vay của tổ chức tín dụng áp dụng luật riêng, nằm ngoài phạm vi kiểm tra.
+  OUT_OF_SCOPE_OTHER: Hợp đồng này nằm ngoài phạm vi kiểm tra.
+
+disclaimer: >-
+  ConstractVerify là công cụ cảnh báo sớm, không thay thế luật sư hay cơ quan có thẩm quyền.
+  Căn cứ pháp luật hiển thị là bản tóm tắt chưa được người có chuyên môn duyệt.
+advisor_hint: Bạn nên hỏi tư vấn viên pháp lý trước khi ký.
+
+# Câu thay thế KHÔNG có con số, output_guard dùng khi headline không qua kiểm tra.
+fallback_headlines:
+  safe: Chưa thấy vấn đề lớn trong hợp đồng này.
+  caution: Cần cân nhắc trước khi ký hợp đồng này.
+  high_risk: Không nên ký khi chưa làm rõ các điểm rủi ro bên dưới.
+  insufficient: Chưa đủ căn cứ để kết luận về hợp đồng này.

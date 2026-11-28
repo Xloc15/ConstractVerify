@@ -5,6 +5,168 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/config": {
+      "get": {
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Config",
+        "operationId": "config_api_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions": {
+      "post": {
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Create Session",
+        "operationId": "create_session_api_sessions_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionCreated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}": {
+      "get": {
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Session Info",
+        "operationId": "session_info_api_sessions__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Delete Session",
+        "description": "Nút \"Xóa dữ liệu của tôi\": xóa phiên, ảnh và mọi kết quả ngay lập tức.",
+        "operationId": "delete_session_api_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}/pages/{page_no}/image": {
+      "get": {
+        "tags": [
+          "sessions"
+        ],
+        "summary": "Page Image",
+        "operationId": "page_image_api_sessions__session_id__pages__page_no__image_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "page_no",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Page No"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sessions/{session_id}/pages": {
       "post": {
         "tags": [
@@ -201,6 +363,159 @@
         }
       }
     },
+    "/api/sessions/{session_id}/report": {
+      "get": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Get Report",
+        "description": "Tính nếu chưa có cho bản confirmed hiện tại; chờ nhánh clause_analysis\ntối đa CLAUSE_TIMEOUT_S.\n\nFrontend chỉ hiển thị khi `input_hash` khớp `confirmed.hash` đang có.",
+        "operationId": "get_report_api_sessions__session_id__report_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}/report/retry": {
+      "post": {
+        "tags": [
+          "report"
+        ],
+        "summary": "Retry Report",
+        "description": "Nút \"Thử lại\" (Design §7.1a): chạy lại nhánh phân tích, giữ số liệu đã xác nhận.",
+        "operationId": "retry_report_api_sessions__session_id__report_retry_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dev/cases": {
+      "get": {
+        "tags": [
+          "dev"
+        ],
+        "summary": "Cases",
+        "operationId": "cases_api_dev_cases_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DevCase"
+                  },
+                  "type": "array",
+                  "title": "Response Cases Api Dev Cases Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dev/analyze": {
+      "post": {
+        "tags": [
+          "dev"
+        ],
+        "summary": "Analyze",
+        "description": "`case_id` hoặc bộ object tự gửi → Report + các object trung gian, so với đáp án.",
+        "operationId": "analyze_api_dev_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevAnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevAnalyzeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "summary": "Health",
@@ -226,6 +541,71 @@
   },
   "components": {
     "schemas": {
+      "Action": {
+        "type": "string",
+        "enum": [
+          "do_not_sign",
+          "ask_lender",
+          "consult_advisor",
+          "recapture_photo",
+          "none"
+        ],
+        "title": "Action"
+      },
+      "AggregatedResult": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "input_hash": {
+            "type": "string",
+            "title": "Input Hash"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "verdict_reason_code": {
+            "type": "string",
+            "title": "Verdict Reason Code"
+          },
+          "verdict_reason_params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Verdict Reason Params",
+            "default": {}
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "title": "Findings",
+            "default": []
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage"
+          },
+          "branch_status": {
+            "$ref": "#/components/schemas/BranchStatuses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "input_hash",
+          "verdict",
+          "verdict_reason_code",
+          "verdict_reason_params",
+          "findings",
+          "coverage",
+          "branch_status"
+        ],
+        "title": "AggregatedResult"
+      },
       "AmountBase": {
         "type": "string",
         "enum": [
@@ -236,6 +616,68 @@
           "unknown"
         ],
         "title": "AmountBase"
+      },
+      "AppConfig": {
+        "properties": {
+          "session_ttl_min": {
+            "type": "integer",
+            "title": "Session Ttl Min"
+          },
+          "max_pages": {
+            "type": "integer",
+            "title": "Max Pages",
+            "default": 5
+          },
+          "max_upload_mb": {
+            "type": "integer",
+            "title": "Max Upload Mb",
+            "default": 10
+          },
+          "extraction_mode": {
+            "type": "string",
+            "title": "Extraction Mode"
+          },
+          "llm_provider": {
+            "type": "string",
+            "title": "Llm Provider"
+          },
+          "dev_endpoints": {
+            "type": "boolean",
+            "title": "Dev Endpoints"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_ttl_min",
+          "max_pages",
+          "max_upload_mb",
+          "extraction_mode",
+          "llm_provider",
+          "dev_endpoints"
+        ],
+        "title": "AppConfig"
+      },
+      "Assumption": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "detail_params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detail Params",
+            "default": {}
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "detail_params"
+        ],
+        "title": "Assumption"
       },
       "BBox": {
         "properties": {
@@ -297,10 +739,10 @@
         ],
         "title": "Body_upload_pages_api_sessions__session_id__pages_post"
       },
-      "BorrowerParty": {
+      "BorrowerParty-Input": {
         "properties": {
           "name": {
-            "$ref": "#/components/schemas/FieldValue_str_"
+            "$ref": "#/components/schemas/FieldValue_str_-Input"
           },
           "id_number_present": {
             "type": "boolean",
@@ -315,7 +757,301 @@
         ],
         "title": "BorrowerParty"
       },
-      "Classification": {
+      "BorrowerParty-Output": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/FieldValue_str_-Output"
+          },
+          "id_number_present": {
+            "type": "boolean",
+            "title": "Id Number Present"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "id_number_present"
+        ],
+        "title": "BorrowerParty"
+      },
+      "BranchStatus": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "error",
+          "timeout",
+          "skipped"
+        ],
+        "title": "BranchStatus"
+      },
+      "BranchStatuses": {
+        "properties": {
+          "rule_engine": {
+            "$ref": "#/components/schemas/BranchStatus"
+          },
+          "clause_analysis": {
+            "$ref": "#/components/schemas/BranchStatus"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule_engine",
+          "clause_analysis"
+        ],
+        "title": "BranchStatuses"
+      },
+      "CalcStatus": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "insufficient_data",
+          "error"
+        ],
+        "title": "CalcStatus"
+      },
+      "CalculationResult": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "input_hash": {
+            "type": "string",
+            "title": "Input Hash"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CalcStatus"
+          },
+          "cashflows": {
+            "items": {
+              "$ref": "#/components/schemas/CashFlow"
+            },
+            "type": "array",
+            "title": "Cashflows",
+            "default": []
+          },
+          "cost_items": {
+            "items": {
+              "$ref": "#/components/schemas/CostItem"
+            },
+            "type": "array",
+            "title": "Cost Items",
+            "default": []
+          },
+          "total_paid": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Paid"
+          },
+          "total_cost": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Cost"
+          },
+          "legal_rate": {
+            "$ref": "#/components/schemas/LegalRate"
+          },
+          "economic_rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EconomicRate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cap_multiple": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Multiple"
+          },
+          "rate_zone": {
+            "$ref": "#/components/schemas/RateZone"
+          },
+          "zone_depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Zone Depends On",
+            "default": []
+          },
+          "sensitivity": {
+            "items": {
+              "$ref": "#/components/schemas/Sensitivity"
+            },
+            "type": "array",
+            "title": "Sensitivity",
+            "default": []
+          },
+          "assumptions": {
+            "items": {
+              "$ref": "#/components/schemas/Assumption"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "input_hash",
+          "status",
+          "cashflows",
+          "cost_items",
+          "total_paid",
+          "total_cost",
+          "legal_rate",
+          "economic_rate",
+          "cap_multiple",
+          "rate_zone",
+          "zone_depends_on",
+          "sensitivity",
+          "assumptions"
+        ],
+        "title": "CalculationResult"
+      },
+      "CashFlow": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CashFlowKind"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "amount",
+          "kind",
+          "ref"
+        ],
+        "title": "CashFlow"
+      },
+      "CashFlowKind": {
+        "type": "string",
+        "enum": [
+          "disbursement",
+          "repayment",
+          "fee"
+        ],
+        "title": "CashFlowKind"
+      },
+      "Citation": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "label",
+          "url"
+        ],
+        "title": "Citation",
+        "description": "Do CODE dựng từ chunk_id, LLM không tự viết."
+      },
+      "Classification-Input": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "document_kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "lender_kind_user": {
+            "$ref": "#/components/schemas/LenderKind"
+          },
+          "lender_kind": {
+            "$ref": "#/components/schemas/LenderKind"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "rule_set": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleSet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conflict": {
+            "type": "boolean",
+            "title": "Conflict"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reason Codes"
+          },
+          "input_hash": {
+            "type": "string",
+            "title": "Input Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document_kind",
+          "lender_kind_user",
+          "lender_kind",
+          "scope",
+          "rule_set",
+          "conflict",
+          "reason_codes",
+          "input_hash"
+        ],
+        "title": "Classification"
+      },
+      "Classification-Output": {
         "properties": {
           "schema_version": {
             "type": "string",
@@ -376,7 +1112,51 @@
         ],
         "title": "Classification"
       },
-      "Clause": {
+      "Clause-Input": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ClauseKind"
+          },
+          "pages": {
+            "items": {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Pages"
+          },
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "pages",
+          "text"
+        ],
+        "title": "Clause"
+      },
+      "Clause-Output": {
         "properties": {
           "id": {
             "type": "string",
@@ -512,7 +1292,7 @@
         "title": "ConfirmEdits",
         "description": "Chỉ gửi những gì người dùng sửa hoặc xác nhận."
       },
-      "ConfirmedLoanInfo": {
+      "ConfirmedLoanInfo-Input": {
         "properties": {
           "schema_version": {
             "type": "string",
@@ -556,30 +1336,135 @@
             "$ref": "#/components/schemas/ConfirmedValue_date_"
           },
           "term": {
-            "$ref": "#/components/schemas/ConfirmedValue_Term_"
+            "$ref": "#/components/schemas/ConfirmedValue_Term_-Input"
           },
           "stated_interest": {
-            "$ref": "#/components/schemas/ConfirmedValue_InterestTerms_"
+            "$ref": "#/components/schemas/ConfirmedValue_InterestTerms_-Input"
           },
           "repayment_schedule": {
-            "$ref": "#/components/schemas/ConfirmedSchedule"
+            "$ref": "#/components/schemas/ConfirmedSchedule-Input"
           },
           "money_items": {
             "items": {
-              "$ref": "#/components/schemas/ConfirmedMoneyItem"
+              "$ref": "#/components/schemas/ConfirmedMoneyItem-Input"
             },
             "type": "array",
             "title": "Money Items",
             "default": []
           },
           "late_interest": {
-            "$ref": "#/components/schemas/ConfirmedValue_PenaltyTerms_"
+            "$ref": "#/components/schemas/ConfirmedValue_PenaltyTerms_-Input"
           },
           "breach_penalty": {
-            "$ref": "#/components/schemas/ConfirmedValue_PenaltyTerms_"
+            "$ref": "#/components/schemas/ConfirmedValue_PenaltyTerms_-Input"
           },
           "prepayment": {
-            "$ref": "#/components/schemas/ConfirmedValue_PrepaymentTerms_"
+            "$ref": "#/components/schemas/ConfirmedValue_PrepaymentTerms_-Input"
+          },
+          "signature_blocks": {
+            "$ref": "#/components/schemas/ConfirmedValue_SignatureBlocks_"
+          },
+          "unresolved": {
+            "items": {
+              "$ref": "#/components/schemas/UnresolvedField"
+            },
+            "type": "array",
+            "title": "Unresolved",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "hash",
+          "extraction_id",
+          "classification_hash",
+          "lender_kind",
+          "parties_present",
+          "id_number_present",
+          "principal_stated",
+          "amount_received",
+          "disbursement_date",
+          "term",
+          "stated_interest",
+          "repayment_schedule",
+          "late_interest",
+          "breach_penalty",
+          "prepayment",
+          "signature_blocks"
+        ],
+        "title": "ConfirmedLoanInfo",
+        "description": "Bất biến; mỗi lần sửa tạo version mới. `hash` không tính `version` và `hash`."
+      },
+      "ConfirmedLoanInfo-Output": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "hash": {
+            "type": "string",
+            "title": "Hash"
+          },
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "classification_hash": {
+            "type": "string",
+            "title": "Classification Hash"
+          },
+          "lender_kind": {
+            "$ref": "#/components/schemas/ConfirmedValue_LenderKind_"
+          },
+          "parties_present": {
+            "$ref": "#/components/schemas/PartyFlags"
+          },
+          "id_number_present": {
+            "$ref": "#/components/schemas/PartyFlags"
+          },
+          "principal_stated": {
+            "$ref": "#/components/schemas/ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"
+          },
+          "amount_received": {
+            "$ref": "#/components/schemas/ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"
+          },
+          "disbursement_date": {
+            "$ref": "#/components/schemas/ConfirmedValue_date_"
+          },
+          "term": {
+            "$ref": "#/components/schemas/ConfirmedValue_Term_-Output"
+          },
+          "stated_interest": {
+            "$ref": "#/components/schemas/ConfirmedValue_InterestTerms_-Output"
+          },
+          "repayment_schedule": {
+            "$ref": "#/components/schemas/ConfirmedSchedule-Output"
+          },
+          "money_items": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmedMoneyItem-Output"
+            },
+            "type": "array",
+            "title": "Money Items",
+            "default": []
+          },
+          "late_interest": {
+            "$ref": "#/components/schemas/ConfirmedValue_PenaltyTerms_-Output"
+          },
+          "breach_penalty": {
+            "$ref": "#/components/schemas/ConfirmedValue_PenaltyTerms_-Output"
+          },
+          "prepayment": {
+            "$ref": "#/components/schemas/ConfirmedValue_PrepaymentTerms_-Output"
           },
           "signature_blocks": {
             "$ref": "#/components/schemas/ConfirmedValue_SignatureBlocks_"
@@ -620,7 +1505,81 @@
         "title": "ConfirmedLoanInfo",
         "description": "Bất biến; mỗi lần sửa tạo version mới. `hash` không tính `version` và `hash`."
       },
-      "ConfirmedMoneyItem": {
+      "ConfirmedMoneyItem-Input": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Amount"
+          },
+          "dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Dates"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "payee": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "mandatory": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "payee_designated_by_lender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refundable": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "deducted_from_disbursement": {
+            "type": "boolean",
+            "title": "Deducted From Disbursement"
+          },
+          "timing": {
+            "$ref": "#/components/schemas/MoneyTiming"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ValueSource"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "amount",
+          "dates",
+          "payer",
+          "payee",
+          "mandatory",
+          "refundable",
+          "deducted_from_disbursement",
+          "timing",
+          "source"
+        ],
+        "title": "ConfirmedMoneyItem",
+        "description": "Chỉ chứa DỮ KIỆN. Không có `counts_as_cost`: rule_engine quyết định (§8.2)."
+      },
+      "ConfirmedMoneyItem-Output": {
         "properties": {
           "id": {
             "type": "string",
@@ -695,14 +1654,14 @@
         "title": "ConfirmedMoneyItem",
         "description": "Chỉ chứa DỮ KIỆN. Không có `counts_as_cost`: rule_engine quyết định (§8.2)."
       },
-      "ConfirmedSchedule": {
+      "ConfirmedSchedule-Input": {
         "properties": {
           "source": {
             "$ref": "#/components/schemas/ValueSource"
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/ConfirmedScheduleItem"
+              "$ref": "#/components/schemas/ConfirmedScheduleItem-Input"
             },
             "type": "array",
             "title": "Items"
@@ -716,7 +1675,73 @@
         ],
         "title": "ConfirmedSchedule"
       },
-      "ConfirmedScheduleItem": {
+      "ConfirmedSchedule-Output": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmedScheduleItem-Output"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "items"
+        ],
+        "title": "ConfirmedSchedule"
+      },
+      "ConfirmedScheduleItem-Input": {
+        "properties": {
+          "due": {
+            "type": "string",
+            "format": "date",
+            "title": "Due"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Amount"
+          },
+          "principal_part": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Part"
+          },
+          "interest_part": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Part"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "due",
+          "amount"
+        ],
+        "title": "ConfirmedScheduleItem"
+      },
+      "ConfirmedScheduleItem-Output": {
         "properties": {
           "due": {
             "type": "string",
@@ -798,12 +1823,45 @@
         ],
         "title": "ConfirmedValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]]"
       },
-      "ConfirmedValue_InterestTerms_": {
+      "ConfirmedValue_InterestTerms_-Input": {
         "properties": {
           "value": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/InterestTerms"
+                "$ref": "#/components/schemas/InterestTerms-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "original_status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[InterestTerms]"
+      },
+      "ConfirmedValue_InterestTerms_-Output": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterestTerms-Output"
               },
               {
                 "type": "null"
@@ -864,12 +1922,12 @@
         ],
         "title": "ConfirmedValue[LenderKind]"
       },
-      "ConfirmedValue_PenaltyTerms_": {
+      "ConfirmedValue_PenaltyTerms_-Input": {
         "properties": {
           "value": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PenaltyTerms"
+                "$ref": "#/components/schemas/PenaltyTerms-Input"
               },
               {
                 "type": "null"
@@ -897,12 +1955,78 @@
         ],
         "title": "ConfirmedValue[PenaltyTerms]"
       },
-      "ConfirmedValue_PrepaymentTerms_": {
+      "ConfirmedValue_PenaltyTerms_-Output": {
         "properties": {
           "value": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PrepaymentTerms"
+                "$ref": "#/components/schemas/PenaltyTerms-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "original_status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[PenaltyTerms]"
+      },
+      "ConfirmedValue_PrepaymentTerms_-Input": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrepaymentTerms-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "original_status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[PrepaymentTerms]"
+      },
+      "ConfirmedValue_PrepaymentTerms_-Output": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrepaymentTerms-Output"
               },
               {
                 "type": "null"
@@ -963,12 +2087,45 @@
         ],
         "title": "ConfirmedValue[SignatureBlocks]"
       },
-      "ConfirmedValue_Term_": {
+      "ConfirmedValue_Term_-Input": {
         "properties": {
           "value": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Term"
+                "$ref": "#/components/schemas/Term-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "original_status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "source",
+          "original_status",
+          "confirmed"
+        ],
+        "title": "ConfirmedValue[Term]"
+      },
+      "ConfirmedValue_Term_-Output": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Term-Output"
               },
               {
                 "type": "null"
@@ -1031,10 +2188,236 @@
         ],
         "title": "ConfirmedValue[date]"
       },
-      "Document": {
+      "CostItem": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "amount_total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Amount Total"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ref",
+          "amount_total",
+          "reason_code"
+        ],
+        "title": "CostItem"
+      },
+      "Coverage": {
+        "properties": {
+          "traps_checked": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Traps Checked"
+          },
+          "traps_total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Traps Total"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedTrap"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "traps_checked",
+          "traps_total",
+          "skipped"
+        ],
+        "title": "Coverage"
+      },
+      "DevAnalyzeRequest": {
+        "properties": {
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "lender_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LenderKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extraction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtractionResult-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "classification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Classification-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmedLoanInfo-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "edits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmEdits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clause_response": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clause Response"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DevAnalyzeRequest",
+        "description": "Một trong hai: `case_id` (lấy fixture) hoặc bộ object tự gửi."
+      },
+      "DevAnalyzeResponse": {
+        "properties": {
+          "classification": {
+            "$ref": "#/components/schemas/Classification-Output"
+          },
+          "calculation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalculationResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aggregated": {
+            "$ref": "#/components/schemas/AggregatedResult"
+          },
+          "report": {
+            "$ref": "#/components/schemas/Report"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "mismatches": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mismatches",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "classification",
+          "calculation",
+          "aggregated",
+          "report",
+          "expected",
+          "mismatches"
+        ],
+        "title": "DevAnalyzeResponse"
+      },
+      "DevCase": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "has_confirmed": {
+            "type": "boolean",
+            "title": "Has Confirmed"
+          },
+          "has_expected": {
+            "type": "boolean",
+            "title": "Has Expected"
+          },
+          "readme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readme"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "case_id",
+          "has_confirmed",
+          "has_expected",
+          "readme"
+        ],
+        "title": "DevCase"
+      },
+      "Document-Input": {
         "properties": {
           "kind": {
-            "$ref": "#/components/schemas/FieldValue_DocumentKind_"
+            "$ref": "#/components/schemas/FieldValue_DocumentKind_-Input"
           },
           "title_text": {
             "anyOf": [
@@ -1048,7 +2431,36 @@
             "title": "Title Text"
           },
           "currency": {
-            "$ref": "#/components/schemas/FieldValue_str_"
+            "$ref": "#/components/schemas/FieldValue_str_-Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "title_text",
+          "currency"
+        ],
+        "title": "Document"
+      },
+      "Document-Output": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/FieldValue_DocumentKind_-Output"
+          },
+          "title_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Text"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/FieldValue_str_-Output"
           }
         },
         "additionalProperties": false,
@@ -1068,6 +2480,38 @@
           "unclear"
         ],
         "title": "DocumentKind"
+      },
+      "EconomicRate": {
+        "properties": {
+          "periodic": {
+            "$ref": "#/components/schemas/PeriodicRate"
+          },
+          "nominal_annual": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "title": "Nominal Annual",
+            "examples": [
+              "0.2"
+            ]
+          },
+          "effective_annual": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "title": "Effective Annual",
+            "examples": [
+              "0.2"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "periodic",
+          "nominal_annual",
+          "effective_annual"
+        ],
+        "title": "EconomicRate",
+        "description": "IRR, chỉ để giải thích, không dùng so ngưỡng."
       },
       "Evidence-Input": {
         "properties": {
@@ -1191,7 +2635,7 @@
         ],
         "title": "ExtractionMeta"
       },
-      "ExtractionResult": {
+      "ExtractionResult-Input": {
         "properties": {
           "schema_version": {
             "type": "string",
@@ -1207,17 +2651,17 @@
             "$ref": "#/components/schemas/ExtractionMeta"
           },
           "document": {
-            "$ref": "#/components/schemas/Document"
+            "$ref": "#/components/schemas/Document-Input"
           },
           "parties": {
-            "$ref": "#/components/schemas/Parties"
+            "$ref": "#/components/schemas/Parties-Input"
           },
           "fields": {
-            "$ref": "#/components/schemas/Fields"
+            "$ref": "#/components/schemas/Fields-Input"
           },
           "money_items": {
             "items": {
-              "$ref": "#/components/schemas/MoneyItem"
+              "$ref": "#/components/schemas/MoneyItem-Input"
             },
             "type": "array",
             "title": "Money Items",
@@ -1225,7 +2669,7 @@
           },
           "clauses": {
             "items": {
-              "$ref": "#/components/schemas/Clause"
+              "$ref": "#/components/schemas/Clause-Input"
             },
             "type": "array",
             "title": "Clauses"
@@ -1256,7 +2700,91 @@
           },
           "contract_type_signals": {
             "items": {
-              "$ref": "#/components/schemas/Signal"
+              "$ref": "#/components/schemas/Signal-Input"
+            },
+            "type": "array",
+            "title": "Contract Type Signals",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "extraction_id",
+          "meta",
+          "document",
+          "parties",
+          "fields",
+          "clauses"
+        ],
+        "title": "ExtractionResult"
+      },
+      "ExtractionResult-Output": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ExtractionMeta"
+          },
+          "document": {
+            "$ref": "#/components/schemas/Document-Output"
+          },
+          "parties": {
+            "$ref": "#/components/schemas/Parties-Output"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/Fields-Output"
+          },
+          "money_items": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyItem-Output"
+            },
+            "type": "array",
+            "title": "Money Items",
+            "default": []
+          },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/Clause-Output"
+            },
+            "type": "array",
+            "title": "Clauses"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingItem"
+            },
+            "type": "array",
+            "title": "Missing",
+            "default": []
+          },
+          "inconsistencies": {
+            "items": {
+              "$ref": "#/components/schemas/Inconsistency"
+            },
+            "type": "array",
+            "title": "Inconsistencies",
+            "default": []
+          },
+          "unaccounted_amounts": {
+            "items": {
+              "$ref": "#/components/schemas/UnaccountedAmount"
+            },
+            "type": "array",
+            "title": "Unaccounted Amounts",
+            "default": []
+          },
+          "contract_type_signals": {
+            "items": {
+              "$ref": "#/components/schemas/Signal-Output"
             },
             "type": "array",
             "title": "Contract Type Signals",
@@ -1291,7 +2819,70 @@
         ],
         "title": "FieldStatus"
       },
-      "FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____": {
+      "FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Input": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]]"
+      },
+      "FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Output": {
         "properties": {
           "value": {
             "anyOf": [
@@ -1354,7 +2945,68 @@
         ],
         "title": "FieldValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]]"
       },
-      "FieldValue_DocumentKind_": {
+      "FieldValue_DocumentKind_-Input": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[DocumentKind]"
+      },
+      "FieldValue_DocumentKind_-Output": {
         "properties": {
           "value": {
             "anyOf": [
@@ -1415,12 +3067,73 @@
         ],
         "title": "FieldValue[DocumentKind]"
       },
-      "FieldValue_InterestTerms_": {
+      "FieldValue_InterestTerms_-Input": {
         "properties": {
           "value": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/InterestTerms"
+                "$ref": "#/components/schemas/InterestTerms-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[InterestTerms]"
+      },
+      "FieldValue_InterestTerms_-Output": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterestTerms-Output"
               },
               {
                 "type": "null"
@@ -1476,7 +3189,68 @@
         ],
         "title": "FieldValue[InterestTerms]"
       },
-      "FieldValue_LenderKind_": {
+      "FieldValue_LenderKind_-Input": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LenderKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[LenderKind]"
+      },
+      "FieldValue_LenderKind_-Output": {
         "properties": {
           "value": {
             "anyOf": [
@@ -1537,12 +3311,73 @@
         ],
         "title": "FieldValue[LenderKind]"
       },
-      "FieldValue_PenaltyTerms_": {
+      "FieldValue_PenaltyTerms_-Input": {
         "properties": {
           "value": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PenaltyTerms"
+                "$ref": "#/components/schemas/PenaltyTerms-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[PenaltyTerms]"
+      },
+      "FieldValue_PenaltyTerms_-Output": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PenaltyTerms-Output"
               },
               {
                 "type": "null"
@@ -1598,12 +3433,73 @@
         ],
         "title": "FieldValue[PenaltyTerms]"
       },
-      "FieldValue_PrepaymentTerms_": {
+      "FieldValue_PrepaymentTerms_-Input": {
         "properties": {
           "value": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PrepaymentTerms"
+                "$ref": "#/components/schemas/PrepaymentTerms-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[PrepaymentTerms]"
+      },
+      "FieldValue_PrepaymentTerms_-Output": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrepaymentTerms-Output"
               },
               {
                 "type": "null"
@@ -1659,12 +3555,73 @@
         ],
         "title": "FieldValue[PrepaymentTerms]"
       },
-      "FieldValue_Repayment_": {
+      "FieldValue_Repayment_-Input": {
         "properties": {
           "value": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Repayment"
+                "$ref": "#/components/schemas/Repayment-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[Repayment]"
+      },
+      "FieldValue_Repayment_-Output": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Repayment-Output"
               },
               {
                 "type": "null"
@@ -1720,7 +3677,68 @@
         ],
         "title": "FieldValue[Repayment]"
       },
-      "FieldValue_SignatureBlocks_": {
+      "FieldValue_SignatureBlocks_-Input": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureBlocks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[SignatureBlocks]"
+      },
+      "FieldValue_SignatureBlocks_-Output": {
         "properties": {
           "value": {
             "anyOf": [
@@ -1781,12 +3799,73 @@
         ],
         "title": "FieldValue[SignatureBlocks]"
       },
-      "FieldValue_Term_": {
+      "FieldValue_Term_-Input": {
         "properties": {
           "value": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Term"
+                "$ref": "#/components/schemas/Term-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[Term]"
+      },
+      "FieldValue_Term_-Output": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Term-Output"
               },
               {
                 "type": "null"
@@ -1842,7 +3921,70 @@
         ],
         "title": "FieldValue[Term]"
       },
-      "FieldValue_date_": {
+      "FieldValue_date_-Input": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[date]"
+      },
+      "FieldValue_date_-Output": {
         "properties": {
           "value": {
             "anyOf": [
@@ -1905,7 +4047,69 @@
         ],
         "title": "FieldValue[date]"
       },
-      "FieldValue_str_": {
+      "FieldValue_str_-Input": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FieldStatus"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "raw_text",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FieldValue[str]"
+      },
+      "FieldValue_str_-Output": {
         "properties": {
           "value": {
             "anyOf": [
@@ -1967,40 +4171,40 @@
         ],
         "title": "FieldValue[str]"
       },
-      "Fields": {
+      "Fields-Input": {
         "properties": {
           "principal_stated": {
-            "$ref": "#/components/schemas/FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"
+            "$ref": "#/components/schemas/FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Input"
           },
           "principal_in_words": {
-            "$ref": "#/components/schemas/FieldValue_str_"
+            "$ref": "#/components/schemas/FieldValue_str_-Input"
           },
           "amount_received": {
-            "$ref": "#/components/schemas/FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"
+            "$ref": "#/components/schemas/FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Input"
           },
           "disbursement_date": {
-            "$ref": "#/components/schemas/FieldValue_date_"
+            "$ref": "#/components/schemas/FieldValue_date_-Input"
           },
           "term": {
-            "$ref": "#/components/schemas/FieldValue_Term_"
+            "$ref": "#/components/schemas/FieldValue_Term_-Input"
           },
           "interest": {
-            "$ref": "#/components/schemas/FieldValue_InterestTerms_"
+            "$ref": "#/components/schemas/FieldValue_InterestTerms_-Input"
           },
           "repayment": {
-            "$ref": "#/components/schemas/FieldValue_Repayment_"
+            "$ref": "#/components/schemas/FieldValue_Repayment_-Input"
           },
           "late_interest": {
-            "$ref": "#/components/schemas/FieldValue_PenaltyTerms_"
+            "$ref": "#/components/schemas/FieldValue_PenaltyTerms_-Input"
           },
           "breach_penalty": {
-            "$ref": "#/components/schemas/FieldValue_PenaltyTerms_"
+            "$ref": "#/components/schemas/FieldValue_PenaltyTerms_-Input"
           },
           "prepayment": {
-            "$ref": "#/components/schemas/FieldValue_PrepaymentTerms_"
+            "$ref": "#/components/schemas/FieldValue_PrepaymentTerms_-Input"
           },
           "signature_blocks": {
-            "$ref": "#/components/schemas/FieldValue_SignatureBlocks_"
+            "$ref": "#/components/schemas/FieldValue_SignatureBlocks_-Input"
           }
         },
         "additionalProperties": false,
@@ -2020,6 +4224,266 @@
         ],
         "title": "Fields",
         "description": "§4.3. Mọi trường đều là FieldValue và đều bắt buộc có mặt."
+      },
+      "Fields-Output": {
+        "properties": {
+          "principal_stated": {
+            "$ref": "#/components/schemas/FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Output"
+          },
+          "principal_in_words": {
+            "$ref": "#/components/schemas/FieldValue_str_-Output"
+          },
+          "amount_received": {
+            "$ref": "#/components/schemas/FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Output"
+          },
+          "disbursement_date": {
+            "$ref": "#/components/schemas/FieldValue_date_-Output"
+          },
+          "term": {
+            "$ref": "#/components/schemas/FieldValue_Term_-Output"
+          },
+          "interest": {
+            "$ref": "#/components/schemas/FieldValue_InterestTerms_-Output"
+          },
+          "repayment": {
+            "$ref": "#/components/schemas/FieldValue_Repayment_-Output"
+          },
+          "late_interest": {
+            "$ref": "#/components/schemas/FieldValue_PenaltyTerms_-Output"
+          },
+          "breach_penalty": {
+            "$ref": "#/components/schemas/FieldValue_PenaltyTerms_-Output"
+          },
+          "prepayment": {
+            "$ref": "#/components/schemas/FieldValue_PrepaymentTerms_-Output"
+          },
+          "signature_blocks": {
+            "$ref": "#/components/schemas/FieldValue_SignatureBlocks_-Output"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "principal_stated",
+          "principal_in_words",
+          "amount_received",
+          "disbursement_date",
+          "term",
+          "interest",
+          "repayment",
+          "late_interest",
+          "breach_penalty",
+          "prepayment",
+          "signature_blocks"
+        ],
+        "title": "Fields",
+        "description": "§4.3. Mọi trường đều là FieldValue và đều bắt buộc có mặt."
+      },
+      "Finding": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^f[rc]\\d+$",
+            "title": "Id"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FindingSource"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Sources"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FindingType"
+          },
+          "original_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FindingType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "trap_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^T\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trap Code"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence-Output"
+            },
+            "type": "array",
+            "title": "Locations",
+            "default": []
+          },
+          "calc_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Calc Refs",
+            "default": []
+          },
+          "legal_basis": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Legal Basis",
+            "default": []
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/FindingConfidence",
+            "default": {}
+          },
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "validation_errors": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationErrorCode"
+            },
+            "type": "array",
+            "title": "Validation Errors",
+            "default": []
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "sources",
+          "type",
+          "original_type",
+          "severity",
+          "trap_code",
+          "rule_id",
+          "locations",
+          "calc_refs",
+          "legal_basis",
+          "confidence",
+          "action",
+          "validation_errors",
+          "params"
+        ],
+        "title": "Finding"
+      },
+      "FindingConfidence": {
+        "properties": {
+          "extraction": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction"
+          },
+          "finding": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "extraction",
+          "finding"
+        ],
+        "title": "FindingConfidence"
+      },
+      "FindingSource": {
+        "type": "string",
+        "enum": [
+          "rule_engine",
+          "clause_analysis"
+        ],
+        "title": "FindingSource"
+      },
+      "FindingType": {
+        "type": "string",
+        "enum": [
+          "legal_risk",
+          "unfavorable",
+          "fraud_signal",
+          "insufficient_basis"
+        ],
+        "title": "FindingType"
+      },
+      "GlossaryEntry": {
+        "properties": {
+          "term": {
+            "type": "string",
+            "title": "Term"
+          },
+          "meaning": {
+            "type": "string",
+            "title": "Meaning"
+          },
+          "example": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "term",
+          "meaning",
+          "example"
+        ],
+        "title": "GlossaryEntry"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2098,7 +4562,7 @@
           "extraction": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ExtractionResult"
+                "$ref": "#/components/schemas/ExtractionResult-Output"
               },
               {
                 "type": "null"
@@ -2108,7 +4572,7 @@
           "classification": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Classification"
+                "$ref": "#/components/schemas/Classification-Output"
               },
               {
                 "type": "null"
@@ -2118,7 +4582,7 @@
           "confirmed": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ConfirmedLoanInfo"
+                "$ref": "#/components/schemas/ConfirmedLoanInfo-Output"
               },
               {
                 "type": "null"
@@ -2174,7 +4638,89 @@
         ],
         "title": "InterestMethod"
       },
-      "InterestTerms": {
+      "InterestTerms-Input": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/InterestKind"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "per_principal": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Principal"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method": {
+            "$ref": "#/components/schemas/InterestMethod"
+          },
+          "base": {
+            "$ref": "#/components/schemas/AmountBase"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "method",
+          "base"
+        ],
+        "title": "InterestTerms"
+      },
+      "InterestTerms-Output": {
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/InterestKind"
@@ -2261,6 +4807,42 @@
         ],
         "title": "InterestTerms"
       },
+      "LegalRate": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "formula_id": {
+            "type": "string",
+            "title": "Formula Id"
+          },
+          "day_count": {
+            "type": "string",
+            "title": "Day Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "formula_id",
+          "day_count"
+        ],
+        "title": "LegalRate",
+        "description": "Đại lượng DUY NHẤT để so ngưỡng (§8.4)."
+      },
       "LenderKind": {
         "type": "string",
         "enum": [
@@ -2272,13 +4854,35 @@
         ],
         "title": "LenderKind"
       },
-      "LenderParty": {
+      "LenderParty-Input": {
         "properties": {
           "name": {
-            "$ref": "#/components/schemas/FieldValue_str_"
+            "$ref": "#/components/schemas/FieldValue_str_-Input"
           },
           "kind_hint": {
-            "$ref": "#/components/schemas/FieldValue_LenderKind_"
+            "$ref": "#/components/schemas/FieldValue_LenderKind_-Input"
+          },
+          "id_number_present": {
+            "type": "boolean",
+            "title": "Id Number Present"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind_hint",
+          "id_number_present"
+        ],
+        "title": "LenderParty"
+      },
+      "LenderParty-Output": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/FieldValue_str_-Output"
+          },
+          "kind_hint": {
+            "$ref": "#/components/schemas/FieldValue_LenderKind_-Output"
           },
           "id_number_present": {
             "type": "boolean",
@@ -2334,7 +4938,148 @@
         ],
         "title": "MoneyAmountKind"
       },
-      "MoneyItem": {
+      "MoneyItem-Input": {
+        "properties": {
+          "label_in_contract": {
+            "type": "string",
+            "title": "Label In Contract"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Input"
+          },
+          "amount_kind": {
+            "$ref": "#/components/schemas/MoneyAmountKind"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "percent_base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountBase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "payee": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "mandatory": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "payee_designated_by_lender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timing": {
+            "$ref": "#/components/schemas/MoneyTiming"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occurrences": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrences"
+          },
+          "deducted_from_disbursement": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "refundable": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "nature": {
+            "$ref": "#/components/schemas/MoneyNature"
+          },
+          "nature_reason": {
+            "type": "string",
+            "title": "Nature Reason"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label_in_contract",
+          "raw_text",
+          "evidence",
+          "amount_kind",
+          "payer",
+          "payee",
+          "mandatory",
+          "timing",
+          "deducted_from_disbursement",
+          "refundable",
+          "nature",
+          "nature_reason",
+          "confidence",
+          "id"
+        ],
+        "title": "MoneyItem"
+      },
+      "MoneyItem-Output": {
         "properties": {
           "label_in_contract": {
             "type": "string",
@@ -2794,13 +5539,30 @@
         ],
         "title": "PageQuality"
       },
-      "Parties": {
+      "Parties-Input": {
         "properties": {
           "lender": {
-            "$ref": "#/components/schemas/LenderParty"
+            "$ref": "#/components/schemas/LenderParty-Input"
           },
           "borrower": {
-            "$ref": "#/components/schemas/BorrowerParty"
+            "$ref": "#/components/schemas/BorrowerParty-Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lender",
+          "borrower"
+        ],
+        "title": "Parties"
+      },
+      "Parties-Output": {
+        "properties": {
+          "lender": {
+            "$ref": "#/components/schemas/LenderParty-Output"
+          },
+          "borrower": {
+            "$ref": "#/components/schemas/BorrowerParty-Output"
           }
         },
         "additionalProperties": false,
@@ -2848,7 +5610,62 @@
         ],
         "title": "PenaltyKind"
       },
-      "PenaltyTerms": {
+      "PenaltyTerms-Input": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PenaltyKind"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "base": {
+            "$ref": "#/components/schemas/AmountBase"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "base"
+        ],
+        "title": "PenaltyTerms",
+        "description": "Dùng cho cả lãi chậm trả và phạt vi phạm."
+      },
+      "PenaltyTerms-Output": {
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/PenaltyKind"
@@ -2916,6 +5733,28 @@
         ],
         "title": "PeriodUnit"
       },
+      "PeriodicRate": {
+        "properties": {
+          "rate": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "title": "Rate",
+            "examples": [
+              "0.2"
+            ]
+          },
+          "unit": {
+            "$ref": "#/components/schemas/PeriodUnit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rate",
+          "unit"
+        ],
+        "title": "PeriodicRate"
+      },
       "PrepaymentFeeKind": {
         "type": "string",
         "enum": [
@@ -2925,7 +5764,73 @@
         ],
         "title": "PrepaymentFeeKind"
       },
-      "PrepaymentTerms": {
+      "PrepaymentTerms-Input": {
+        "properties": {
+          "allowed": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "fee_kind": {
+            "$ref": "#/components/schemas/PrepaymentFeeKind"
+          },
+          "fee_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Rate"
+          },
+          "fee_amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Amount"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountBase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notice_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "allowed",
+          "fee_kind"
+        ],
+        "title": "PrepaymentTerms"
+      },
+      "PrepaymentTerms-Output": {
         "properties": {
           "allowed": {
             "$ref": "#/components/schemas/TriState"
@@ -3004,13 +5909,26 @@
         ],
         "title": "PrincipalRepayment"
       },
-      "Repayment": {
+      "RateZone": {
+        "type": "string",
+        "enum": [
+          "within_cap",
+          "near_cap_below",
+          "near_cap_above",
+          "above_cap",
+          "near_criminal",
+          "criminal_level",
+          "unknown"
+        ],
+        "title": "RateZone"
+      },
+      "Repayment-Input": {
         "properties": {
           "schedule": {
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/ScheduleItem"
+                  "$ref": "#/components/schemas/ScheduleItem-Input"
                 },
                 "type": "array"
               },
@@ -3023,7 +5941,39 @@
           "rule": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ScheduleRule"
+                "$ref": "#/components/schemas/ScheduleRule-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Repayment",
+        "description": "Có `schedule`, `rule` hoặc cả hai."
+      },
+      "Repayment-Output": {
+        "properties": {
+          "schedule": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ScheduleItem-Output"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleRule-Output"
               },
               {
                 "type": "null"
@@ -3040,6 +5990,379 @@
         "title": "Repayment",
         "description": "Có `schedule`, `rule` hoặc cả hai."
       },
+      "Report": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "input_hash": {
+            "type": "string",
+            "title": "Input Hash"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "verdict_reason_code": {
+            "type": "string",
+            "title": "Verdict Reason Code"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          },
+          "branch_status": {
+            "$ref": "#/components/schemas/BranchStatuses"
+          },
+          "numbers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportNumbers"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "breakdown": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportBreakdown"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/ReportFinding"
+            },
+            "type": "array",
+            "title": "Findings",
+            "default": []
+          },
+          "questions_for_lender": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions For Lender",
+            "default": []
+          },
+          "glossary": {
+            "items": {
+              "$ref": "#/components/schemas/GlossaryEntry"
+            },
+            "type": "array",
+            "title": "Glossary",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "input_hash",
+          "verdict",
+          "verdict_reason_code",
+          "headline",
+          "disclaimer",
+          "branch_status",
+          "numbers",
+          "breakdown",
+          "findings",
+          "questions_for_lender",
+          "glossary"
+        ],
+        "title": "Report"
+      },
+      "ReportBreakdown": {
+        "properties": {
+          "cashflows": {
+            "items": {
+              "$ref": "#/components/schemas/ReportCashFlow"
+            },
+            "type": "array",
+            "title": "Cashflows",
+            "default": []
+          },
+          "cost_items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportCostItem"
+            },
+            "type": "array",
+            "title": "Cost Items",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cashflows",
+          "cost_items"
+        ],
+        "title": "ReportBreakdown",
+        "description": "Bảng tính chi tiết. null khi không có CalculationResult."
+      },
+      "ReportCashFlow": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CashFlowKind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "label",
+          "amount",
+          "kind"
+        ],
+        "title": "ReportCashFlow"
+      },
+      "ReportCostItem": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount_total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Amount Total"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "amount_total",
+          "reason"
+        ],
+        "title": "ReportCostItem"
+      },
+      "ReportFinding": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FindingType"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "impact": {
+            "type": "string",
+            "title": "Impact"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportQuote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calc_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calc Text"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Citations",
+            "default": []
+          },
+          "questions_for_lender": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions For Lender",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "severity",
+          "action",
+          "title",
+          "impact",
+          "explanation",
+          "quote",
+          "calc_text",
+          "citations",
+          "questions_for_lender"
+        ],
+        "title": "ReportFinding",
+        "description": "Finding (mã) + DraftFinding (chữ), đã gộp sẵn để frontend không phải join."
+      },
+      "ReportNumbers": {
+        "properties": {
+          "amount_received": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Amount Received"
+          },
+          "total_paid": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Paid"
+          },
+          "term": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Term-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legal_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Rate"
+          },
+          "rate_zone": {
+            "$ref": "#/components/schemas/RateZone"
+          },
+          "cap_multiple": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Multiple"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount_received",
+          "total_paid",
+          "term",
+          "legal_rate",
+          "rate_zone",
+          "cap_multiple"
+        ],
+        "title": "ReportNumbers",
+        "description": "Con số chính. null cả khối khi ca OUT_OF_SCOPE_*."
+      },
+      "ReportQuote": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "clause_id": {
+            "type": "string",
+            "title": "Clause Id"
+          },
+          "clause_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clause Label"
+          },
+          "highlights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Highlights",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "page",
+          "clause_id",
+          "clause_label",
+          "highlights"
+        ],
+        "title": "ReportQuote"
+      },
       "RuleSet": {
         "type": "string",
         "enum": [
@@ -3048,7 +6371,59 @@
         "title": "RuleSet",
         "description": "Trùng giá trị `pham_vi` trong `legal_chunks.jsonl`."
       },
-      "ScheduleItem": {
+      "ScheduleItem-Input": {
+        "properties": {
+          "due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Amount"
+          },
+          "principal_part": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Part"
+          },
+          "interest_part": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Part"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "due",
+          "amount"
+        ],
+        "title": "ScheduleItem"
+      },
+      "ScheduleItem-Output": {
         "properties": {
           "due": {
             "anyOf": [
@@ -3102,7 +6477,54 @@
         ],
         "title": "ScheduleItem"
       },
-      "ScheduleRule": {
+      "ScheduleRule-Input": {
+        "properties": {
+          "frequency": {
+            "$ref": "#/components/schemas/PeriodUnit"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Count"
+          },
+          "amount_per_installment": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Per Installment"
+          },
+          "first_due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Due"
+          },
+          "principal": {
+            "$ref": "#/components/schemas/PrincipalRepayment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "frequency",
+          "count",
+          "principal"
+        ],
+        "title": "ScheduleRule"
+      },
+      "ScheduleRule-Output": {
         "properties": {
           "frequency": {
             "$ref": "#/components/schemas/PeriodUnit"
@@ -3160,7 +6582,146 @@
         ],
         "title": "Scope"
       },
-      "Signal": {
+      "Sensitivity": {
+        "properties": {
+          "assumption_code": {
+            "type": "string",
+            "title": "Assumption Code"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Refs"
+          },
+          "legal_rate": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "title": "Legal Rate",
+            "examples": [
+              "0.2"
+            ]
+          },
+          "rate_zone": {
+            "$ref": "#/components/schemas/RateZone"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assumption_code",
+          "refs",
+          "legal_rate",
+          "rate_zone"
+        ],
+        "title": "Sensitivity",
+        "description": "Kết quả tính lại khi đảo ngược MỘT giả định (§8.3)."
+      },
+      "SessionCreated": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "ttl_min": {
+            "type": "integer",
+            "title": "Ttl Min"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "expires_at",
+          "ttl_min"
+        ],
+        "title": "SessionCreated"
+      },
+      "SessionInfo": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "has_extraction": {
+            "type": "boolean",
+            "title": "Has Extraction"
+          },
+          "has_confirmed": {
+            "type": "boolean",
+            "title": "Has Confirmed"
+          },
+          "confirmed_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Version"
+          },
+          "report_ready": {
+            "type": "boolean",
+            "title": "Report Ready"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "status",
+          "expires_at",
+          "has_extraction",
+          "has_confirmed",
+          "confirmed_version",
+          "report_ready"
+        ],
+        "title": "SessionInfo"
+      },
+      "Severity": {
+        "type": "string",
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ],
+        "title": "Severity"
+      },
+      "Signal-Input": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/SignalCode"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "evidence"
+        ],
+        "title": "Signal"
+      },
+      "Signal-Output": {
         "properties": {
           "code": {
             "$ref": "#/components/schemas/SignalCode"
@@ -3217,7 +6778,57 @@
         "title": "SignatureBlocks",
         "description": "Có Ô KÝ cho từng bên không. Người vay chưa ký là bình thường."
       },
-      "Term": {
+      "SkippedTrap": {
+        "properties": {
+          "trap_code": {
+            "type": "string",
+            "title": "Trap Code"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trap_code",
+          "reason"
+        ],
+        "title": "SkippedTrap"
+      },
+      "Term-Input": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Count"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/PeriodUnit"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count",
+          "unit"
+        ],
+        "title": "Term"
+      },
+      "Term-Output": {
         "properties": {
           "count": {
             "type": "integer",
@@ -3422,6 +7033,23 @@
         ],
         "title": "ValidationError"
       },
+      "ValidationErrorCode": {
+        "type": "string",
+        "enum": [
+          "trap_not_found",
+          "trap_not_applicable",
+          "trap_max_type_exceeded",
+          "clause_not_found",
+          "quote_not_substring",
+          "negation_changed",
+          "chunk_not_found",
+          "rule_not_verified",
+          "scope_needs_verification",
+          "conflict_with_calc"
+        ],
+        "title": "ValidationErrorCode",
+        "description": "Enum `ValidationError` ở Data_Contracts §1.4.\n\nĐổi tên trong Python để không trùng `pydantic.ValidationError`; giá trị JSON giữ nguyên."
+      },
       "ValueSource": {
         "type": "string",
         "enum": [
@@ -3430,6 +7058,16 @@
           "derived"
         ],
         "title": "ValueSource"
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "safe",
+          "caution",
+          "high_risk",
+          "insufficient"
+        ],
+        "title": "Verdict"
       }
     }
   }

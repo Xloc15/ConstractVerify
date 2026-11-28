@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "extraction_id": "case07_refundable_unclear",
+  "based_on_version": null,
+  "lender_kind": null,
+  "field_overrides": {},
+  "money_item_decisions": [
+    {
+      "id": "m1",
+      "payer": "borrower",
+      "payee": "lender",
+      "mandatory": "yes",
+      "payee_designated_by_lender": null,
+      "refundable": "unclear",
+      "deducted_from_disbursement": "no",
+      "amount": 300000,
+      "occurrences": 3,
+      "timing": "periodic",
+      "frequency": "month"
+    }
+  ],
+  "unaccounted_decisions": [],
+  "confirmed_derived": [
+    "money_items[m1].dates"
+  ],
+  "acknowledged_warnings": []
+}

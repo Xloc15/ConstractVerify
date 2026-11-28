@@ -4,10 +4,17 @@ from app.main import app
 
 
 def test_no_pipeline_returns_explicit_503():
-    with TestClient(app) as client:
-        response = client.get("/api/sessions/test/extraction")
+    # Không chạy lifespan (không dùng `with`) → composition root chưa gắn pipeline.
+    response = TestClient(app).get("/api/sessions/test/extraction")
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "INTAKE_PIPELINE_UNAVAILABLE"
+
+
+def test_wired_pipeline_rejects_unknown_session():
+    with TestClient(app) as client:
+        response = client.get("/api/sessions/test/extraction")
+    assert response.status_code == 404
+    assert response.json()["detail"]["code"] == "SESSION_NOT_FOUND"
 
 
 def test_http_calls_pipeline_not_modules():

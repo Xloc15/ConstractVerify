@@ -4,6 +4,78 @@
  */
 
 export interface paths {
+    "/api/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Config */
+        get: operations["config_api_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Session */
+        post: operations["create_session_api_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Session Info */
+        get: operations["session_info_api_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Session
+         * @description Nút "Xóa dữ liệu của tôi": xóa phiên, ảnh và mọi kết quả ngay lập tức.
+         */
+        delete: operations["delete_session_api_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/pages/{page_no}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Page Image */
+        get: operations["page_image_api_sessions__session_id__pages__page_no__image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/pages": {
         parameters: {
             query?: never;
@@ -56,6 +128,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report
+         * @description Tính nếu chưa có cho bản confirmed hiện tại; chờ nhánh clause_analysis
+         *     tối đa CLAUSE_TIMEOUT_S.
+         *
+         *     Frontend chỉ hiển thị khi `input_hash` khớp `confirmed.hash` đang có.
+         */
+        get: operations["get_report_api_sessions__session_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/report/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Report
+         * @description Nút "Thử lại" (Design §7.1a): chạy lại nhánh phân tích, giữ số liệu đã xác nhận.
+         */
+        post: operations["retry_report_api_sessions__session_id__report_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dev/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cases */
+        get: operations["cases_api_dev_cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dev/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyze
+         * @description `case_id` hoặc bộ object tự gửi → Report + các object trung gian, so với đáp án.
+         */
+        post: operations["analyze_api_dev_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -78,10 +230,76 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * Action
+         * @enum {string}
+         */
+        Action: "do_not_sign" | "ask_lender" | "consult_advisor" | "recapture_photo" | "none";
+        /** AggregatedResult */
+        AggregatedResult: {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Input Hash */
+            input_hash: string;
+            verdict: components["schemas"]["Verdict"];
+            /** Verdict Reason Code */
+            verdict_reason_code: string;
+            /**
+             * Verdict Reason Params
+             * @default {}
+             */
+            verdict_reason_params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["Finding"][];
+            coverage: components["schemas"]["Coverage"];
+            branch_status: components["schemas"]["BranchStatuses"];
+        };
+        /**
          * AmountBase
          * @enum {string}
          */
         AmountBase: "principal_stated" | "amount_received" | "outstanding" | "overdue_amount" | "unknown";
+        /** AppConfig */
+        AppConfig: {
+            /** Session Ttl Min */
+            session_ttl_min: number;
+            /**
+             * Max Pages
+             * @default 5
+             */
+            max_pages: number;
+            /**
+             * Max Upload Mb
+             * @default 10
+             */
+            max_upload_mb: number;
+            /** Extraction Mode */
+            extraction_mode: string;
+            /** Llm Provider */
+            llm_provider: string;
+            /** Dev Endpoints */
+            dev_endpoints: boolean;
+        };
+        /** Assumption */
+        Assumption: {
+            /** Code */
+            code: string;
+            /**
+             * Detail Params
+             * @default {}
+             */
+            detail_params: {
+                [key: string]: unknown;
+            };
+        };
         /**
          * BBox
          * @description Khung trên ảnh, tỷ lệ 0–1. MVP luôn null.
@@ -104,13 +322,130 @@ export interface components {
             order: string;
         };
         /** BorrowerParty */
-        BorrowerParty: {
-            name: components["schemas"]["FieldValue_str_"];
+        "BorrowerParty-Input": {
+            name: components["schemas"]["FieldValue_str_-Input"];
             /** Id Number Present */
             id_number_present: boolean;
         };
+        /** BorrowerParty */
+        "BorrowerParty-Output": {
+            name: components["schemas"]["FieldValue_str_-Output"];
+            /** Id Number Present */
+            id_number_present: boolean;
+        };
+        /**
+         * BranchStatus
+         * @enum {string}
+         */
+        BranchStatus: "ok" | "error" | "timeout" | "skipped";
+        /** BranchStatuses */
+        BranchStatuses: {
+            rule_engine: components["schemas"]["BranchStatus"];
+            clause_analysis: components["schemas"]["BranchStatus"];
+        };
+        /**
+         * CalcStatus
+         * @enum {string}
+         */
+        CalcStatus: "ok" | "insufficient_data" | "error";
+        /** CalculationResult */
+        CalculationResult: {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Input Hash */
+            input_hash: string;
+            status: components["schemas"]["CalcStatus"];
+            /**
+             * Cashflows
+             * @default []
+             */
+            cashflows: components["schemas"]["CashFlow"][];
+            /**
+             * Cost Items
+             * @default []
+             */
+            cost_items: components["schemas"]["CostItem"][];
+            /** Total Paid */
+            total_paid: number;
+            /** Total Cost */
+            total_cost: number;
+            legal_rate: components["schemas"]["LegalRate"];
+            economic_rate: components["schemas"]["EconomicRate"] | null;
+            /** Cap Multiple */
+            cap_multiple: string | null;
+            rate_zone: components["schemas"]["RateZone"];
+            /**
+             * Zone Depends On
+             * @default []
+             */
+            zone_depends_on: string[];
+            /**
+             * Sensitivity
+             * @default []
+             */
+            sensitivity: components["schemas"]["Sensitivity"][];
+            /**
+             * Assumptions
+             * @default []
+             */
+            assumptions: components["schemas"]["Assumption"][];
+        };
+        /** CashFlow */
+        CashFlow: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: number;
+            kind: components["schemas"]["CashFlowKind"];
+            /** Ref */
+            ref: string;
+        };
+        /**
+         * CashFlowKind
+         * @enum {string}
+         */
+        CashFlowKind: "disbursement" | "repayment" | "fee";
+        /**
+         * Citation
+         * @description Do CODE dựng từ chunk_id, LLM không tự viết.
+         */
+        Citation: {
+            /** Chunk Id */
+            chunk_id: string;
+            /** Label */
+            label: string;
+            /** Url */
+            url: string;
+        };
         /** Classification */
-        Classification: {
+        "Classification-Input": {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            document_kind: components["schemas"]["DocumentKind"];
+            lender_kind_user: components["schemas"]["LenderKind"];
+            lender_kind: components["schemas"]["LenderKind"];
+            scope: components["schemas"]["Scope"];
+            rule_set: components["schemas"]["RuleSet"] | null;
+            /** Conflict */
+            conflict: boolean;
+            /** Reason Codes */
+            reason_codes: string[];
+            /** Input Hash */
+            input_hash: string;
+        };
+        /** Classification */
+        "Classification-Output": {
             /**
              * Schema Version
              * @default 1.0
@@ -130,7 +465,19 @@ export interface components {
             input_hash: string;
         };
         /** Clause */
-        Clause: {
+        "Clause-Input": {
+            /** Id */
+            id: string;
+            kind: components["schemas"]["ClauseKind"];
+            /** Pages */
+            pages: number[];
+            /** Heading */
+            heading?: string | null;
+            /** Text */
+            text: string;
+        };
+        /** Clause */
+        "Clause-Output": {
             /** Id */
             id: string;
             kind: components["schemas"]["ClauseKind"];
@@ -194,7 +541,7 @@ export interface components {
          * ConfirmedLoanInfo
          * @description Bất biến; mỗi lần sửa tạo version mới. `hash` không tính `version` và `hash`.
          */
-        ConfirmedLoanInfo: {
+        "ConfirmedLoanInfo-Input": {
             /**
              * Schema Version
              * @default 1.0
@@ -215,17 +562,60 @@ export interface components {
             principal_stated: components["schemas"]["ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"];
             amount_received: components["schemas"]["ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"];
             disbursement_date: components["schemas"]["ConfirmedValue_date_"];
-            term: components["schemas"]["ConfirmedValue_Term_"];
-            stated_interest: components["schemas"]["ConfirmedValue_InterestTerms_"];
-            repayment_schedule: components["schemas"]["ConfirmedSchedule"];
+            term: components["schemas"]["ConfirmedValue_Term_-Input"];
+            stated_interest: components["schemas"]["ConfirmedValue_InterestTerms_-Input"];
+            repayment_schedule: components["schemas"]["ConfirmedSchedule-Input"];
             /**
              * Money Items
              * @default []
              */
-            money_items: components["schemas"]["ConfirmedMoneyItem"][];
-            late_interest: components["schemas"]["ConfirmedValue_PenaltyTerms_"];
-            breach_penalty: components["schemas"]["ConfirmedValue_PenaltyTerms_"];
-            prepayment: components["schemas"]["ConfirmedValue_PrepaymentTerms_"];
+            money_items: components["schemas"]["ConfirmedMoneyItem-Input"][];
+            late_interest: components["schemas"]["ConfirmedValue_PenaltyTerms_-Input"];
+            breach_penalty: components["schemas"]["ConfirmedValue_PenaltyTerms_-Input"];
+            prepayment: components["schemas"]["ConfirmedValue_PrepaymentTerms_-Input"];
+            signature_blocks: components["schemas"]["ConfirmedValue_SignatureBlocks_"];
+            /**
+             * Unresolved
+             * @default []
+             */
+            unresolved: components["schemas"]["UnresolvedField"][];
+        };
+        /**
+         * ConfirmedLoanInfo
+         * @description Bất biến; mỗi lần sửa tạo version mới. `hash` không tính `version` và `hash`.
+         */
+        "ConfirmedLoanInfo-Output": {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Version */
+            version: number;
+            /** Hash */
+            hash: string;
+            /** Extraction Id */
+            extraction_id: string;
+            /** Classification Hash */
+            classification_hash: string;
+            lender_kind: components["schemas"]["ConfirmedValue_LenderKind_"];
+            parties_present: components["schemas"]["PartyFlags"];
+            id_number_present: components["schemas"]["PartyFlags"];
+            principal_stated: components["schemas"]["ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"];
+            amount_received: components["schemas"]["ConfirmedValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"];
+            disbursement_date: components["schemas"]["ConfirmedValue_date_"];
+            term: components["schemas"]["ConfirmedValue_Term_-Output"];
+            stated_interest: components["schemas"]["ConfirmedValue_InterestTerms_-Output"];
+            repayment_schedule: components["schemas"]["ConfirmedSchedule-Output"];
+            /**
+             * Money Items
+             * @default []
+             */
+            money_items: components["schemas"]["ConfirmedMoneyItem-Output"][];
+            late_interest: components["schemas"]["ConfirmedValue_PenaltyTerms_-Output"];
+            breach_penalty: components["schemas"]["ConfirmedValue_PenaltyTerms_-Output"];
+            prepayment: components["schemas"]["ConfirmedValue_PrepaymentTerms_-Output"];
             signature_blocks: components["schemas"]["ConfirmedValue_SignatureBlocks_"];
             /**
              * Unresolved
@@ -237,7 +627,30 @@ export interface components {
          * ConfirmedMoneyItem
          * @description Chỉ chứa DỮ KIỆN. Không có `counts_as_cost`: rule_engine quyết định (§8.2).
          */
-        ConfirmedMoneyItem: {
+        "ConfirmedMoneyItem-Input": {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: number;
+            /** Dates */
+            dates: string[];
+            payer: components["schemas"]["Party"];
+            payee: components["schemas"]["Party"];
+            mandatory: components["schemas"]["TriState"];
+            payee_designated_by_lender?: components["schemas"]["TriState"] | null;
+            refundable: components["schemas"]["TriState"];
+            /** Deducted From Disbursement */
+            deducted_from_disbursement: boolean;
+            timing: components["schemas"]["MoneyTiming"];
+            source: components["schemas"]["ValueSource"];
+        };
+        /**
+         * ConfirmedMoneyItem
+         * @description Chỉ chứa DỮ KIỆN. Không có `counts_as_cost`: rule_engine quyết định (§8.2).
+         */
+        "ConfirmedMoneyItem-Output": {
             /** Id */
             id: string;
             /** Label */
@@ -257,13 +670,33 @@ export interface components {
             source: components["schemas"]["ValueSource"];
         };
         /** ConfirmedSchedule */
-        ConfirmedSchedule: {
+        "ConfirmedSchedule-Input": {
             source: components["schemas"]["ValueSource"];
             /** Items */
-            items: components["schemas"]["ConfirmedScheduleItem"][];
+            items: components["schemas"]["ConfirmedScheduleItem-Input"][];
+        };
+        /** ConfirmedSchedule */
+        "ConfirmedSchedule-Output": {
+            source: components["schemas"]["ValueSource"];
+            /** Items */
+            items: components["schemas"]["ConfirmedScheduleItem-Output"][];
         };
         /** ConfirmedScheduleItem */
-        ConfirmedScheduleItem: {
+        "ConfirmedScheduleItem-Input": {
+            /**
+             * Due
+             * Format: date
+             */
+            due: string;
+            /** Amount */
+            amount: number;
+            /** Principal Part */
+            principal_part?: number | null;
+            /** Interest Part */
+            interest_part?: number | null;
+        };
+        /** ConfirmedScheduleItem */
+        "ConfirmedScheduleItem-Output": {
             /**
              * Due
              * Format: date
@@ -286,8 +719,16 @@ export interface components {
             confirmed: boolean;
         };
         /** ConfirmedValue[InterestTerms] */
-        ConfirmedValue_InterestTerms_: {
-            value: components["schemas"]["InterestTerms"] | null;
+        "ConfirmedValue_InterestTerms_-Input": {
+            value: components["schemas"]["InterestTerms-Input"] | null;
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
+            confirmed: boolean;
+        };
+        /** ConfirmedValue[InterestTerms] */
+        "ConfirmedValue_InterestTerms_-Output": {
+            value: components["schemas"]["InterestTerms-Output"] | null;
             source: components["schemas"]["ValueSource"];
             original_status: components["schemas"]["FieldStatus"];
             /** Confirmed */
@@ -302,16 +743,32 @@ export interface components {
             confirmed: boolean;
         };
         /** ConfirmedValue[PenaltyTerms] */
-        ConfirmedValue_PenaltyTerms_: {
-            value: components["schemas"]["PenaltyTerms"] | null;
+        "ConfirmedValue_PenaltyTerms_-Input": {
+            value: components["schemas"]["PenaltyTerms-Input"] | null;
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
+            confirmed: boolean;
+        };
+        /** ConfirmedValue[PenaltyTerms] */
+        "ConfirmedValue_PenaltyTerms_-Output": {
+            value: components["schemas"]["PenaltyTerms-Output"] | null;
             source: components["schemas"]["ValueSource"];
             original_status: components["schemas"]["FieldStatus"];
             /** Confirmed */
             confirmed: boolean;
         };
         /** ConfirmedValue[PrepaymentTerms] */
-        ConfirmedValue_PrepaymentTerms_: {
-            value: components["schemas"]["PrepaymentTerms"] | null;
+        "ConfirmedValue_PrepaymentTerms_-Input": {
+            value: components["schemas"]["PrepaymentTerms-Input"] | null;
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
+            confirmed: boolean;
+        };
+        /** ConfirmedValue[PrepaymentTerms] */
+        "ConfirmedValue_PrepaymentTerms_-Output": {
+            value: components["schemas"]["PrepaymentTerms-Output"] | null;
             source: components["schemas"]["ValueSource"];
             original_status: components["schemas"]["FieldStatus"];
             /** Confirmed */
@@ -326,8 +783,16 @@ export interface components {
             confirmed: boolean;
         };
         /** ConfirmedValue[Term] */
-        ConfirmedValue_Term_: {
-            value: components["schemas"]["Term"] | null;
+        "ConfirmedValue_Term_-Input": {
+            value: components["schemas"]["Term-Input"] | null;
+            source: components["schemas"]["ValueSource"];
+            original_status: components["schemas"]["FieldStatus"];
+            /** Confirmed */
+            confirmed: boolean;
+        };
+        /** ConfirmedValue[Term] */
+        "ConfirmedValue_Term_-Output": {
+            value: components["schemas"]["Term-Output"] | null;
             source: components["schemas"]["ValueSource"];
             original_status: components["schemas"]["FieldStatus"];
             /** Confirmed */
@@ -342,18 +807,101 @@ export interface components {
             /** Confirmed */
             confirmed: boolean;
         };
+        /** CostItem */
+        CostItem: {
+            /** Ref */
+            ref: string;
+            /** Amount Total */
+            amount_total: number;
+            /** Reason Code */
+            reason_code: string;
+        };
+        /** Coverage */
+        Coverage: {
+            /** Traps Checked */
+            traps_checked: number;
+            /** Traps Total */
+            traps_total: number;
+            /**
+             * Skipped
+             * @default []
+             */
+            skipped: components["schemas"]["SkippedTrap"][];
+        };
+        /**
+         * DevAnalyzeRequest
+         * @description Một trong hai: `case_id` (lấy fixture) hoặc bộ object tự gửi.
+         */
+        DevAnalyzeRequest: {
+            /** Case Id */
+            case_id?: string | null;
+            lender_kind?: components["schemas"]["LenderKind"] | null;
+            extraction?: components["schemas"]["ExtractionResult-Input"] | null;
+            classification?: components["schemas"]["Classification-Input"] | null;
+            confirmed?: components["schemas"]["ConfirmedLoanInfo-Input"] | null;
+            edits?: components["schemas"]["ConfirmEdits"] | null;
+            /** Clause Response */
+            clause_response?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** DevAnalyzeResponse */
+        DevAnalyzeResponse: {
+            classification: components["schemas"]["Classification-Output"];
+            calculation: components["schemas"]["CalculationResult"] | null;
+            aggregated: components["schemas"]["AggregatedResult"];
+            report: components["schemas"]["Report"];
+            /** Expected */
+            expected: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Mismatches
+             * @default []
+             */
+            mismatches: string[];
+        };
+        /** DevCase */
+        DevCase: {
+            /** Case Id */
+            case_id: string;
+            /** Has Confirmed */
+            has_confirmed: boolean;
+            /** Has Expected */
+            has_expected: boolean;
+            /** Readme */
+            readme: string | null;
+        };
         /** Document */
-        Document: {
-            kind: components["schemas"]["FieldValue_DocumentKind_"];
+        "Document-Input": {
+            kind: components["schemas"]["FieldValue_DocumentKind_-Input"];
             /** Title Text */
             title_text: string | null;
-            currency: components["schemas"]["FieldValue_str_"];
+            currency: components["schemas"]["FieldValue_str_-Input"];
+        };
+        /** Document */
+        "Document-Output": {
+            kind: components["schemas"]["FieldValue_DocumentKind_-Output"];
+            /** Title Text */
+            title_text: string | null;
+            currency: components["schemas"]["FieldValue_str_-Output"];
         };
         /**
          * DocumentKind
          * @enum {string}
          */
         DocumentKind: "loan_contract" | "not_a_loan" | "unclear";
+        /**
+         * EconomicRate
+         * @description IRR, chỉ để giải thích, không dùng so ngưỡng.
+         */
+        EconomicRate: {
+            periodic: components["schemas"]["PeriodicRate"];
+            /** Nominal Annual */
+            nominal_annual: string;
+            /** Effective Annual */
+            effective_annual: string;
+        };
         /** Evidence */
         "Evidence-Input": {
             /** Page */
@@ -391,7 +939,7 @@ export interface components {
             created_at: string;
         };
         /** ExtractionResult */
-        ExtractionResult: {
+        "ExtractionResult-Input": {
             /**
              * Schema Version
              * @default 1.0
@@ -401,16 +949,16 @@ export interface components {
             /** Extraction Id */
             extraction_id: string;
             meta: components["schemas"]["ExtractionMeta"];
-            document: components["schemas"]["Document"];
-            parties: components["schemas"]["Parties"];
-            fields: components["schemas"]["Fields"];
+            document: components["schemas"]["Document-Input"];
+            parties: components["schemas"]["Parties-Input"];
+            fields: components["schemas"]["Fields-Input"];
             /**
              * Money Items
              * @default []
              */
-            money_items: components["schemas"]["MoneyItem"][];
+            money_items: components["schemas"]["MoneyItem-Input"][];
             /** Clauses */
-            clauses: components["schemas"]["Clause"][];
+            clauses: components["schemas"]["Clause-Input"][];
             /**
              * Missing
              * @default []
@@ -430,7 +978,49 @@ export interface components {
              * Contract Type Signals
              * @default []
              */
-            contract_type_signals: components["schemas"]["Signal"][];
+            contract_type_signals: components["schemas"]["Signal-Input"][];
+        };
+        /** ExtractionResult */
+        "ExtractionResult-Output": {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Extraction Id */
+            extraction_id: string;
+            meta: components["schemas"]["ExtractionMeta"];
+            document: components["schemas"]["Document-Output"];
+            parties: components["schemas"]["Parties-Output"];
+            fields: components["schemas"]["Fields-Output"];
+            /**
+             * Money Items
+             * @default []
+             */
+            money_items: components["schemas"]["MoneyItem-Output"][];
+            /** Clauses */
+            clauses: components["schemas"]["Clause-Output"][];
+            /**
+             * Missing
+             * @default []
+             */
+            missing: components["schemas"]["MissingItem"][];
+            /**
+             * Inconsistencies
+             * @default []
+             */
+            inconsistencies: components["schemas"]["Inconsistency"][];
+            /**
+             * Unaccounted Amounts
+             * @default []
+             */
+            unaccounted_amounts: components["schemas"]["UnaccountedAmount"][];
+            /**
+             * Contract Type Signals
+             * @default []
+             */
+            contract_type_signals: components["schemas"]["Signal-Output"][];
         };
         /**
          * FieldStatus
@@ -438,7 +1028,18 @@ export interface components {
          */
         FieldStatus: "found" | "not_stated" | "unreadable" | "ambiguous";
         /** FieldValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]] */
-        FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____: {
+        "FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Input": {
+            /** Value */
+            value: number | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]] */
+        "FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Output": {
             /** Value */
             value: number | null;
             status: components["schemas"]["FieldStatus"];
@@ -449,7 +1050,17 @@ export interface components {
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
         /** FieldValue[DocumentKind] */
-        FieldValue_DocumentKind_: {
+        "FieldValue_DocumentKind_-Input": {
+            value: components["schemas"]["DocumentKind"] | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[DocumentKind] */
+        "FieldValue_DocumentKind_-Output": {
             value: components["schemas"]["DocumentKind"] | null;
             status: components["schemas"]["FieldStatus"];
             /** Raw Text */
@@ -459,8 +1070,18 @@ export interface components {
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
         /** FieldValue[InterestTerms] */
-        FieldValue_InterestTerms_: {
-            value: components["schemas"]["InterestTerms"] | null;
+        "FieldValue_InterestTerms_-Input": {
+            value: components["schemas"]["InterestTerms-Input"] | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[InterestTerms] */
+        "FieldValue_InterestTerms_-Output": {
+            value: components["schemas"]["InterestTerms-Output"] | null;
             status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
@@ -469,7 +1090,17 @@ export interface components {
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
         /** FieldValue[LenderKind] */
-        FieldValue_LenderKind_: {
+        "FieldValue_LenderKind_-Input": {
+            value: components["schemas"]["LenderKind"] | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[LenderKind] */
+        "FieldValue_LenderKind_-Output": {
             value: components["schemas"]["LenderKind"] | null;
             status: components["schemas"]["FieldStatus"];
             /** Raw Text */
@@ -479,8 +1110,18 @@ export interface components {
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
         /** FieldValue[PenaltyTerms] */
-        FieldValue_PenaltyTerms_: {
-            value: components["schemas"]["PenaltyTerms"] | null;
+        "FieldValue_PenaltyTerms_-Input": {
+            value: components["schemas"]["PenaltyTerms-Input"] | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[PenaltyTerms] */
+        "FieldValue_PenaltyTerms_-Output": {
+            value: components["schemas"]["PenaltyTerms-Output"] | null;
             status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
@@ -489,8 +1130,18 @@ export interface components {
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
         /** FieldValue[PrepaymentTerms] */
-        FieldValue_PrepaymentTerms_: {
-            value: components["schemas"]["PrepaymentTerms"] | null;
+        "FieldValue_PrepaymentTerms_-Input": {
+            value: components["schemas"]["PrepaymentTerms-Input"] | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[PrepaymentTerms] */
+        "FieldValue_PrepaymentTerms_-Output": {
+            value: components["schemas"]["PrepaymentTerms-Output"] | null;
             status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
@@ -499,8 +1150,18 @@ export interface components {
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
         /** FieldValue[Repayment] */
-        FieldValue_Repayment_: {
-            value: components["schemas"]["Repayment"] | null;
+        "FieldValue_Repayment_-Input": {
+            value: components["schemas"]["Repayment-Input"] | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[Repayment] */
+        "FieldValue_Repayment_-Output": {
+            value: components["schemas"]["Repayment-Output"] | null;
             status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
@@ -509,7 +1170,17 @@ export interface components {
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
         /** FieldValue[SignatureBlocks] */
-        FieldValue_SignatureBlocks_: {
+        "FieldValue_SignatureBlocks_-Input": {
+            value: components["schemas"]["SignatureBlocks"] | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[SignatureBlocks] */
+        "FieldValue_SignatureBlocks_-Output": {
             value: components["schemas"]["SignatureBlocks"] | null;
             status: components["schemas"]["FieldStatus"];
             /** Raw Text */
@@ -519,8 +1190,18 @@ export interface components {
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
         /** FieldValue[Term] */
-        FieldValue_Term_: {
-            value: components["schemas"]["Term"] | null;
+        "FieldValue_Term_-Input": {
+            value: components["schemas"]["Term-Input"] | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[Term] */
+        "FieldValue_Term_-Output": {
+            value: components["schemas"]["Term-Output"] | null;
             status: components["schemas"]["FieldStatus"];
             /** Raw Text */
             raw_text: string | null;
@@ -529,7 +1210,18 @@ export interface components {
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
         /** FieldValue[date] */
-        FieldValue_date_: {
+        "FieldValue_date_-Input": {
+            /** Value */
+            value: string | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[date] */
+        "FieldValue_date_-Output": {
             /** Value */
             value: string | null;
             status: components["schemas"]["FieldStatus"];
@@ -540,7 +1232,18 @@ export interface components {
             evidence: components["schemas"]["Evidence-Output"] | null;
         };
         /** FieldValue[str] */
-        FieldValue_str_: {
+        "FieldValue_str_-Input": {
+            /** Value */
+            value: string | null;
+            status: components["schemas"]["FieldStatus"];
+            /** Raw Text */
+            raw_text: string | null;
+            /** Confidence */
+            confidence: number | null;
+            evidence: components["schemas"]["Evidence-Input"] | null;
+        };
+        /** FieldValue[str] */
+        "FieldValue_str_-Output": {
             /** Value */
             value: string | null;
             status: components["schemas"]["FieldStatus"];
@@ -554,18 +1257,105 @@ export interface components {
          * Fields
          * @description §4.3. Mọi trường đều là FieldValue và đều bắt buộc có mặt.
          */
-        Fields: {
-            principal_stated: components["schemas"]["FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"];
-            principal_in_words: components["schemas"]["FieldValue_str_"];
-            amount_received: components["schemas"]["FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____"];
-            disbursement_date: components["schemas"]["FieldValue_date_"];
-            term: components["schemas"]["FieldValue_Term_"];
-            interest: components["schemas"]["FieldValue_InterestTerms_"];
-            repayment: components["schemas"]["FieldValue_Repayment_"];
-            late_interest: components["schemas"]["FieldValue_PenaltyTerms_"];
-            breach_penalty: components["schemas"]["FieldValue_PenaltyTerms_"];
-            prepayment: components["schemas"]["FieldValue_PrepaymentTerms_"];
-            signature_blocks: components["schemas"]["FieldValue_SignatureBlocks_"];
+        "Fields-Input": {
+            principal_stated: components["schemas"]["FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Input"];
+            principal_in_words: components["schemas"]["FieldValue_str_-Input"];
+            amount_received: components["schemas"]["FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Input"];
+            disbursement_date: components["schemas"]["FieldValue_date_-Input"];
+            term: components["schemas"]["FieldValue_Term_-Input"];
+            interest: components["schemas"]["FieldValue_InterestTerms_-Input"];
+            repayment: components["schemas"]["FieldValue_Repayment_-Input"];
+            late_interest: components["schemas"]["FieldValue_PenaltyTerms_-Input"];
+            breach_penalty: components["schemas"]["FieldValue_PenaltyTerms_-Input"];
+            prepayment: components["schemas"]["FieldValue_PrepaymentTerms_-Input"];
+            signature_blocks: components["schemas"]["FieldValue_SignatureBlocks_-Input"];
+        };
+        /**
+         * Fields
+         * @description §4.3. Mọi trường đều là FieldValue và đều bắt buộc có mặt.
+         */
+        "Fields-Output": {
+            principal_stated: components["schemas"]["FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Output"];
+            principal_in_words: components["schemas"]["FieldValue_str_-Output"];
+            amount_received: components["schemas"]["FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Output"];
+            disbursement_date: components["schemas"]["FieldValue_date_-Output"];
+            term: components["schemas"]["FieldValue_Term_-Output"];
+            interest: components["schemas"]["FieldValue_InterestTerms_-Output"];
+            repayment: components["schemas"]["FieldValue_Repayment_-Output"];
+            late_interest: components["schemas"]["FieldValue_PenaltyTerms_-Output"];
+            breach_penalty: components["schemas"]["FieldValue_PenaltyTerms_-Output"];
+            prepayment: components["schemas"]["FieldValue_PrepaymentTerms_-Output"];
+            signature_blocks: components["schemas"]["FieldValue_SignatureBlocks_-Output"];
+        };
+        /** Finding */
+        Finding: {
+            /** Id */
+            id: string;
+            /** Sources */
+            sources: components["schemas"]["FindingSource"][];
+            type: components["schemas"]["FindingType"];
+            original_type: components["schemas"]["FindingType"] | null;
+            severity: components["schemas"]["Severity"];
+            /** Trap Code */
+            trap_code: string | null;
+            /** Rule Id */
+            rule_id: string | null;
+            /**
+             * Locations
+             * @default []
+             */
+            locations: components["schemas"]["Evidence-Output"][];
+            /**
+             * Calc Refs
+             * @default []
+             */
+            calc_refs: string[];
+            /**
+             * Legal Basis
+             * @default []
+             */
+            legal_basis: string[];
+            /** @default {} */
+            confidence: components["schemas"]["FindingConfidence"];
+            action: components["schemas"]["Action"];
+            /**
+             * Validation Errors
+             * @default []
+             */
+            validation_errors: components["schemas"]["ValidationErrorCode"][];
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        /** FindingConfidence */
+        FindingConfidence: {
+            /** Extraction */
+            extraction: number | null;
+            /** Finding */
+            finding: number | null;
+        };
+        /**
+         * FindingSource
+         * @enum {string}
+         */
+        FindingSource: "rule_engine" | "clause_analysis";
+        /**
+         * FindingType
+         * @enum {string}
+         */
+        FindingType: "legal_risk" | "unfavorable" | "fraud_signal" | "insufficient_basis";
+        /** GlossaryEntry */
+        GlossaryEntry: {
+            /** Term */
+            term: string;
+            /** Meaning */
+            meaning: string;
+            /** Example */
+            example: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -599,9 +1389,9 @@ export interface components {
              * @enum {string}
              */
             status: "uploaded" | "extracting" | "ready" | "out_of_scope" | "confirmed" | "failed";
-            extraction: components["schemas"]["ExtractionResult"] | null;
-            classification: components["schemas"]["Classification"] | null;
-            confirmed: components["schemas"]["ConfirmedLoanInfo"] | null;
+            extraction: components["schemas"]["ExtractionResult-Output"] | null;
+            classification: components["schemas"]["Classification-Output"] | null;
+            confirmed: components["schemas"]["ConfirmedLoanInfo-Output"] | null;
             /** Page Urls */
             page_urls: string[];
             /** Page Quality */
@@ -618,7 +1408,22 @@ export interface components {
          */
         InterestMethod: "on_initial" | "on_outstanding" | "compound" | "unknown";
         /** InterestTerms */
-        InterestTerms: {
+        "InterestTerms-Input": {
+            kind: components["schemas"]["InterestKind"];
+            /** Rate */
+            rate?: string | null;
+            /** Amount */
+            amount?: number | null;
+            /** Per Principal */
+            per_principal?: number | null;
+            period?: components["schemas"]["PeriodUnit"] | null;
+            method: components["schemas"]["InterestMethod"];
+            base: components["schemas"]["AmountBase"];
+            /** Total Amount */
+            total_amount?: number | null;
+        };
+        /** InterestTerms */
+        "InterestTerms-Output": {
             kind: components["schemas"]["InterestKind"];
             /** Rate */
             rate: string | null;
@@ -633,14 +1438,33 @@ export interface components {
             total_amount: number | null;
         };
         /**
+         * LegalRate
+         * @description Đại lượng DUY NHẤT để so ngưỡng (§8.4).
+         */
+        LegalRate: {
+            /** Value */
+            value: string | null;
+            /** Formula Id */
+            formula_id: string;
+            /** Day Count */
+            day_count: string;
+        };
+        /**
          * LenderKind
          * @enum {string}
          */
         LenderKind: "individual" | "pawn_shop" | "app_lender" | "credit_institution" | "unknown";
         /** LenderParty */
-        LenderParty: {
-            name: components["schemas"]["FieldValue_str_"];
-            kind_hint: components["schemas"]["FieldValue_LenderKind_"];
+        "LenderParty-Input": {
+            name: components["schemas"]["FieldValue_str_-Input"];
+            kind_hint: components["schemas"]["FieldValue_LenderKind_-Input"];
+            /** Id Number Present */
+            id_number_present: boolean;
+        };
+        /** LenderParty */
+        "LenderParty-Output": {
+            name: components["schemas"]["FieldValue_str_-Output"];
+            kind_hint: components["schemas"]["FieldValue_LenderKind_-Output"];
             /** Id Number Present */
             id_number_present: boolean;
         };
@@ -663,7 +1487,38 @@ export interface components {
          */
         MoneyAmountKind: "fixed" | "percent_of_base";
         /** MoneyItem */
-        MoneyItem: {
+        "MoneyItem-Input": {
+            /** Label In Contract */
+            label_in_contract: string;
+            /** Raw Text */
+            raw_text: string;
+            evidence: components["schemas"]["Evidence-Input"];
+            amount_kind: components["schemas"]["MoneyAmountKind"];
+            /** Amount */
+            amount?: number | null;
+            /** Percent */
+            percent?: string | null;
+            percent_base?: components["schemas"]["AmountBase"] | null;
+            payer: components["schemas"]["Party"];
+            payee: components["schemas"]["Party"];
+            mandatory: components["schemas"]["TriState"];
+            payee_designated_by_lender?: components["schemas"]["TriState"] | null;
+            timing: components["schemas"]["MoneyTiming"];
+            frequency?: components["schemas"]["PeriodUnit"] | null;
+            /** Occurrences */
+            occurrences?: number | null;
+            deducted_from_disbursement: components["schemas"]["TriState"];
+            refundable: components["schemas"]["TriState"];
+            nature: components["schemas"]["MoneyNature"];
+            /** Nature Reason */
+            nature_reason: string;
+            /** Confidence */
+            confidence: number;
+            /** Id */
+            id: string;
+        };
+        /** MoneyItem */
+        "MoneyItem-Output": {
             /** Label In Contract */
             label_in_contract: string;
             /** Raw Text */
@@ -774,9 +1629,14 @@ export interface components {
             warnings: string[];
         };
         /** Parties */
-        Parties: {
-            lender: components["schemas"]["LenderParty"];
-            borrower: components["schemas"]["BorrowerParty"];
+        "Parties-Input": {
+            lender: components["schemas"]["LenderParty-Input"];
+            borrower: components["schemas"]["BorrowerParty-Input"];
+        };
+        /** Parties */
+        "Parties-Output": {
+            lender: components["schemas"]["LenderParty-Output"];
+            borrower: components["schemas"]["BorrowerParty-Output"];
         };
         /**
          * Party
@@ -799,7 +1659,20 @@ export interface components {
          * PenaltyTerms
          * @description Dùng cho cả lãi chậm trả và phạt vi phạm.
          */
-        PenaltyTerms: {
+        "PenaltyTerms-Input": {
+            kind: components["schemas"]["PenaltyKind"];
+            /** Rate */
+            rate?: string | null;
+            /** Amount */
+            amount?: number | null;
+            period?: components["schemas"]["PeriodUnit"] | null;
+            base: components["schemas"]["AmountBase"];
+        };
+        /**
+         * PenaltyTerms
+         * @description Dùng cho cả lãi chậm trả và phạt vi phạm.
+         */
+        "PenaltyTerms-Output": {
             kind: components["schemas"]["PenaltyKind"];
             /** Rate */
             rate: string | null;
@@ -813,13 +1686,31 @@ export interface components {
          * @enum {string}
          */
         PeriodUnit: "day" | "week" | "month" | "year";
+        /** PeriodicRate */
+        PeriodicRate: {
+            /** Rate */
+            rate: string;
+            unit: components["schemas"]["PeriodUnit"];
+        };
         /**
          * PrepaymentFeeKind
          * @enum {string}
          */
         PrepaymentFeeKind: "none" | "rate" | "fixed_amount";
         /** PrepaymentTerms */
-        PrepaymentTerms: {
+        "PrepaymentTerms-Input": {
+            allowed: components["schemas"]["TriState"];
+            fee_kind: components["schemas"]["PrepaymentFeeKind"];
+            /** Fee Rate */
+            fee_rate?: string | null;
+            /** Fee Amount */
+            fee_amount?: number | null;
+            base?: components["schemas"]["AmountBase"] | null;
+            /** Notice Days */
+            notice_days?: number | null;
+        };
+        /** PrepaymentTerms */
+        "PrepaymentTerms-Output": {
             allowed: components["schemas"]["TriState"];
             fee_kind: components["schemas"]["PrepaymentFeeKind"];
             /** Fee Rate */
@@ -836,13 +1727,163 @@ export interface components {
          */
         PrincipalRepayment: "at_maturity" | "installments" | "unknown";
         /**
+         * RateZone
+         * @enum {string}
+         */
+        RateZone: "within_cap" | "near_cap_below" | "near_cap_above" | "above_cap" | "near_criminal" | "criminal_level" | "unknown";
+        /**
          * Repayment
          * @description Có `schedule`, `rule` hoặc cả hai.
          */
-        Repayment: {
+        "Repayment-Input": {
             /** Schedule */
-            schedule: components["schemas"]["ScheduleItem"][] | null;
-            rule: components["schemas"]["ScheduleRule"] | null;
+            schedule?: components["schemas"]["ScheduleItem-Input"][] | null;
+            rule?: components["schemas"]["ScheduleRule-Input"] | null;
+        };
+        /**
+         * Repayment
+         * @description Có `schedule`, `rule` hoặc cả hai.
+         */
+        "Repayment-Output": {
+            /** Schedule */
+            schedule: components["schemas"]["ScheduleItem-Output"][] | null;
+            rule: components["schemas"]["ScheduleRule-Output"] | null;
+        };
+        /** Report */
+        Report: {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Input Hash */
+            input_hash: string;
+            verdict: components["schemas"]["Verdict"];
+            /** Verdict Reason Code */
+            verdict_reason_code: string;
+            /** Headline */
+            headline: string;
+            /** Disclaimer */
+            disclaimer: string;
+            branch_status: components["schemas"]["BranchStatuses"];
+            numbers: components["schemas"]["ReportNumbers"] | null;
+            breakdown: components["schemas"]["ReportBreakdown"] | null;
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["ReportFinding"][];
+            /**
+             * Questions For Lender
+             * @default []
+             */
+            questions_for_lender: string[];
+            /**
+             * Glossary
+             * @default []
+             */
+            glossary: components["schemas"]["GlossaryEntry"][];
+        };
+        /**
+         * ReportBreakdown
+         * @description Bảng tính chi tiết. null khi không có CalculationResult.
+         */
+        ReportBreakdown: {
+            /**
+             * Cashflows
+             * @default []
+             */
+            cashflows: components["schemas"]["ReportCashFlow"][];
+            /**
+             * Cost Items
+             * @default []
+             */
+            cost_items: components["schemas"]["ReportCostItem"][];
+        };
+        /** ReportCashFlow */
+        ReportCashFlow: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: number;
+            kind: components["schemas"]["CashFlowKind"];
+        };
+        /** ReportCostItem */
+        ReportCostItem: {
+            /** Label */
+            label: string;
+            /** Amount Total */
+            amount_total: number;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * ReportFinding
+         * @description Finding (mã) + DraftFinding (chữ), đã gộp sẵn để frontend không phải join.
+         */
+        ReportFinding: {
+            /** Id */
+            id: string;
+            type: components["schemas"]["FindingType"];
+            severity: components["schemas"]["Severity"];
+            action: components["schemas"]["Action"];
+            /** Title */
+            title: string;
+            /** Impact */
+            impact: string;
+            /** Explanation */
+            explanation: string;
+            quote: components["schemas"]["ReportQuote"] | null;
+            /** Calc Text */
+            calc_text: string | null;
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["Citation"][];
+            /**
+             * Questions For Lender
+             * @default []
+             */
+            questions_for_lender: string[];
+        };
+        /**
+         * ReportNumbers
+         * @description Con số chính. null cả khối khi ca OUT_OF_SCOPE_*.
+         */
+        ReportNumbers: {
+            /** Amount Received */
+            amount_received: number;
+            /** Total Paid */
+            total_paid: number;
+            term: components["schemas"]["Term-Output"] | null;
+            /** Legal Rate */
+            legal_rate: string | null;
+            rate_zone: components["schemas"]["RateZone"];
+            /** Cap Multiple */
+            cap_multiple: string | null;
+        };
+        /** ReportQuote */
+        ReportQuote: {
+            /** Text */
+            text: string;
+            /** Page */
+            page: number;
+            /** Clause Id */
+            clause_id: string;
+            /** Clause Label */
+            clause_label: string | null;
+            /**
+             * Highlights
+             * @default []
+             */
+            highlights: string[];
         };
         /**
          * RuleSet
@@ -851,7 +1892,18 @@ export interface components {
          */
         RuleSet: "civil_loan";
         /** ScheduleItem */
-        ScheduleItem: {
+        "ScheduleItem-Input": {
+            /** Due */
+            due: string | null;
+            /** Amount */
+            amount: number;
+            /** Principal Part */
+            principal_part?: number | null;
+            /** Interest Part */
+            interest_part?: number | null;
+        };
+        /** ScheduleItem */
+        "ScheduleItem-Output": {
             /** Due */
             due: string | null;
             /** Amount */
@@ -862,7 +1914,18 @@ export interface components {
             interest_part: number | null;
         };
         /** ScheduleRule */
-        ScheduleRule: {
+        "ScheduleRule-Input": {
+            frequency: components["schemas"]["PeriodUnit"];
+            /** Count */
+            count: number;
+            /** Amount Per Installment */
+            amount_per_installment?: number | null;
+            /** First Due */
+            first_due?: string | null;
+            principal: components["schemas"]["PrincipalRepayment"];
+        };
+        /** ScheduleRule */
+        "ScheduleRule-Output": {
             frequency: components["schemas"]["PeriodUnit"];
             /** Count */
             count: number;
@@ -877,8 +1940,63 @@ export interface components {
          * @enum {string}
          */
         Scope: "in_scope" | "out_of_scope" | "needs_verification";
+        /**
+         * Sensitivity
+         * @description Kết quả tính lại khi đảo ngược MỘT giả định (§8.3).
+         */
+        Sensitivity: {
+            /** Assumption Code */
+            assumption_code: string;
+            /** Refs */
+            refs: string[];
+            /** Legal Rate */
+            legal_rate: string;
+            rate_zone: components["schemas"]["RateZone"];
+        };
+        /** SessionCreated */
+        SessionCreated: {
+            /** Session Id */
+            session_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Ttl Min */
+            ttl_min: number;
+        };
+        /** SessionInfo */
+        SessionInfo: {
+            /** Session Id */
+            session_id: string;
+            /** Status */
+            status: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Has Extraction */
+            has_extraction: boolean;
+            /** Has Confirmed */
+            has_confirmed: boolean;
+            /** Confirmed Version */
+            confirmed_version: number | null;
+            /** Report Ready */
+            report_ready: boolean;
+        };
+        /**
+         * Severity
+         * @enum {string}
+         */
+        Severity: "high" | "medium" | "low";
         /** Signal */
-        Signal: {
+        "Signal-Input": {
+            code: components["schemas"]["SignalCode"];
+            evidence: components["schemas"]["Evidence-Input"];
+        };
+        /** Signal */
+        "Signal-Output": {
             code: components["schemas"]["SignalCode"];
             evidence: components["schemas"]["Evidence-Output"];
         };
@@ -901,8 +2019,23 @@ export interface components {
             lender: components["schemas"]["SignatureBlock"];
             borrower: components["schemas"]["SignatureBlock"];
         };
+        /** SkippedTrap */
+        SkippedTrap: {
+            /** Trap Code */
+            trap_code: string;
+            /** Reason */
+            reason: string;
+        };
         /** Term */
-        Term: {
+        "Term-Input": {
+            /** Count */
+            count: number;
+            unit: components["schemas"]["PeriodUnit"];
+            /** End Date */
+            end_date?: string | null;
+        };
+        /** Term */
+        "Term-Output": {
             /** Count */
             count: number;
             unit: components["schemas"]["PeriodUnit"];
@@ -970,10 +2103,23 @@ export interface components {
             ctx?: Record<string, never>;
         };
         /**
+         * ValidationErrorCode
+         * @description Enum `ValidationError` ở Data_Contracts §1.4.
+         *
+         *     Đổi tên trong Python để không trùng `pydantic.ValidationError`; giá trị JSON giữ nguyên.
+         * @enum {string}
+         */
+        ValidationErrorCode: "trap_not_found" | "trap_not_applicable" | "trap_max_type_exceeded" | "clause_not_found" | "quote_not_substring" | "negation_changed" | "chunk_not_found" | "rule_not_verified" | "scope_needs_verification" | "conflict_with_calc";
+        /**
          * ValueSource
          * @enum {string}
          */
         ValueSource: "extracted" | "user_edited" | "derived";
+        /**
+         * Verdict
+         * @enum {string}
+         */
+        Verdict: "safe" | "caution" | "high_risk" | "insufficient";
     };
     responses: never;
     parameters: never;
@@ -983,6 +2129,136 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    config_api_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppConfig"];
+                };
+            };
+        };
+    };
+    create_session_api_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionCreated"];
+                };
+            };
+        };
+    };
+    session_info_api_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_session_api_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_image_api_sessions__session_id__pages__page_no__image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                page_no: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     upload_pages_api_sessions__session_id__pages_post: {
         parameters: {
             query?: never;
@@ -1106,6 +2382,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntakeSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_sessions__session_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_report_api_sessions__session_id__report_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cases_api_dev_cases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevCase"][];
+                };
+            };
+        };
+    };
+    analyze_api_dev_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevAnalyzeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevAnalyzeResponse"];
                 };
             };
             /** @description Validation Error */

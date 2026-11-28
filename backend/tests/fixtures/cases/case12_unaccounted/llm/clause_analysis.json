@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "clause_id": "c3",
+      "trap_code": "T01",
+      "type": "unfavorable",
+      "quote": "Bên B chịu chi phí phát sinh 500.000đ khi ký hợp đồng.",
+      "legal_chunk_ids": [],
+      "short_reason": "mock",
+      "confidence": 0.8
+    }
+  ]
+}

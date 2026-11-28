@@ -87,6 +87,8 @@ class DraftFinding(ContractModel):
     questions_for_lender: list[str] = []
     action: Action
     citations: list[Citation] = []
+    calc_text: str | None = None
+    """Dòng "Cách tính" do template sinh; output_guard kiểm số rồi đưa sang ReportFinding."""
 
 
 class ReportDraft(ContractModel):

@@ -1,0 +1,21 @@
+{
+  "_calc": "Chi phí 300.000 + 3 × 300.000 = 1.200.000; dư nợ 10.000.000 suốt 91 ngày (các khoản trả trước đều vào chi phí) → 1.200.000 × 365 / 910.000.000 = 48,13%. Bỏ tiền giữ chỗ: 300.000 × 365 / 910.000.000 = 12,03%.",
+  "verdict": "caution",
+  "verdict_reason_code": "RATE_DEPENDS_ON_ASSUMPTION",
+  "rate_zone": "above_cap",
+  "legal_rate_pct": "48.13",
+  "total_cost": 1200000,
+  "total_paid": 11200000,
+  "zone_depends_on": [
+    "REFUNDABLE_UNCLEAR_COUNTED"
+  ],
+  "finding_rule_ids": [
+    "R-RATE-CAP"
+  ],
+  "finding_trap_codes": [
+    "T10"
+  ],
+  "finding_types": [
+    "unfavorable"
+  ]
+}

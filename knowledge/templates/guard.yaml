@@ -1,0 +1,15 @@
+# Cấu hình output_guard (Lộc).
+# Cụm từ cấm trong lời văn báo cáo (so không phân biệt hoa thường).
+forbidden_phrases:
+  - chắc chắn phạm tội
+  - đã phạm tội
+  - là tội phạm
+  - chắc chắn lừa đảo
+  - chắc chắn trái luật
+  - bạn nên kiện
+  - hãy kiện
+  - khởi kiện ngay
+  - tố cáo ngay
+
+# Từ phủ định: đoạn trích không được cắt mất từ phủ định đứng ngay trước nó.
+negation_words: [không, chưa, chẳng, chả, cấm, đừng, miễn, khỏi]
