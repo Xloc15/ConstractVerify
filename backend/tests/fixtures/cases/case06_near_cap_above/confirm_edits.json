@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "extraction_id": "case06_near_cap_above",
+  "based_on_version": null,
+  "lender_kind": null,
+  "field_overrides": {},
+  "money_item_decisions": [],
+  "unaccounted_decisions": [],
+  "confirmed_derived": [],
+  "acknowledged_warnings": []
+}

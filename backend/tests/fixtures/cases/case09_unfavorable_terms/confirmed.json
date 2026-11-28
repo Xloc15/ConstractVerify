@@ -1,0 +1,128 @@
+{
+  "schema_version": "1.0",
+  "version": 1,
+  "hash": "sha256:9f04cf68b36eac3902ee9e60a8587978463575fe5bccc8a3b1cfa09c16ff11f7",
+  "extraction_id": "case09_unfavorable_terms",
+  "classification_hash": "sha256:0d39d06b91fec24405e71ff1c5a413dc9793a1651dc1df84c448677464ac225d",
+  "lender_kind": {
+    "value": "individual",
+    "source": "user_edited",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "parties_present": {
+    "lender": false,
+    "borrower": false
+  },
+  "id_number_present": {
+    "lender": false,
+    "borrower": false
+  },
+  "principal_stated": {
+    "value": 10000000,
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "amount_received": {
+    "value": 10000000,
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "disbursement_date": {
+    "value": "2026-01-01",
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "term": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "stated_interest": {
+    "value": {
+      "kind": "rate",
+      "rate": "0.01",
+      "amount": null,
+      "per_principal": null,
+      "period": "month",
+      "method": "on_initial",
+      "base": "principal_stated",
+      "total_amount": null
+    },
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "repayment_schedule": {
+    "source": "extracted",
+    "items": [
+      {
+        "due": "2026-02-01",
+        "amount": 100000,
+        "principal_part": 0,
+        "interest_part": 100000
+      },
+      {
+        "due": "2026-03-01",
+        "amount": 100000,
+        "principal_part": 0,
+        "interest_part": 100000
+      },
+      {
+        "due": "2026-04-01",
+        "amount": 10100000,
+        "principal_part": 10000000,
+        "interest_part": 100000
+      }
+    ]
+  },
+  "money_items": [],
+  "late_interest": {
+    "value": {
+      "kind": "rate",
+      "rate": "0.005",
+      "amount": null,
+      "period": "day",
+      "base": "overdue_amount"
+    },
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "breach_penalty": {
+    "value": {
+      "kind": "fixed_amount",
+      "rate": null,
+      "amount": 200000,
+      "period": "day",
+      "base": "overdue_amount"
+    },
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "prepayment": {
+    "value": {
+      "allowed": "no",
+      "fee_kind": "none",
+      "fee_rate": null,
+      "fee_amount": null,
+      "base": null,
+      "notice_days": null
+    },
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "signature_blocks": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "unresolved": []
+}

@@ -1,0 +1,24 @@
+{
+  "_calc": "Chi phí 20.400.000 − 19.000.000 = 1.400.000; 1.400.000 × 365 / (19.000.000 × 181) = 14,86%",
+  "verdict": "caution",
+  "verdict_reason_code": "UNFAVORABLE_TERMS",
+  "rate_zone": "within_cap",
+  "legal_rate_pct": "14.86",
+  "total_cost": 1400000,
+  "total_paid": 20400000,
+  "zone_depends_on": [],
+  "finding_rule_ids": [
+    "R-PRINCIPAL-GAP"
+  ],
+  "finding_trap_codes": [
+    "T02",
+    "T14"
+  ],
+  "finding_types": [
+    "insufficient_basis",
+    "unfavorable"
+  ],
+  "downgraded_trap_codes": [
+    "T14"
+  ]
+}

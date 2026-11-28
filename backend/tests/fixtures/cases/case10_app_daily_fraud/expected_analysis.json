@@ -1,0 +1,28 @@
+{
+  "_calc": "Thực nhận 4.000.000, trả 6.000.000 → chi phí 2.000.000. 33 kỳ đầu + 20.000 kỳ 34 vào chi phí; Σ dư nợ × ngày = 4.000.000 × 34 + Σ_{j=0}^{65}(3.960.000 − 60.000 j) = 268.660.000.000 → 2.000.000 × 365 / 268.660.000 = 271,72%.",
+  "verdict": "high_risk",
+  "verdict_reason_code": "RATE_CRIMINAL_LEVEL",
+  "rate_zone": "criminal_level",
+  "legal_rate_pct": "271.72",
+  "total_cost": 2000000,
+  "total_paid": 6000000,
+  "zone_depends_on": [],
+  "finding_rule_ids": [
+    "R-CRIMINAL-MULT",
+    "R-PRINCIPAL-GAP"
+  ],
+  "finding_trap_codes": [
+    "T01",
+    "T02",
+    "T05",
+    "T12"
+  ],
+  "finding_types": [
+    "fraud_signal",
+    "insufficient_basis",
+    "unfavorable"
+  ],
+  "downgraded_trap_codes": [
+    "T01"
+  ]
+}

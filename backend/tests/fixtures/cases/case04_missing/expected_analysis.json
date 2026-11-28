@@ -1,0 +1,9 @@
+{
+  "verdict": "insufficient",
+  "verdict_reason_code": "RATE_UNKNOWN",
+  "rate_zone": "unknown",
+  "legal_rate_pct": null,
+  "finding_rule_ids": [
+    "R-DATA-MISSING"
+  ]
+}

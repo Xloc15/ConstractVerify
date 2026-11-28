@@ -1,0 +1,28 @@
+# Nhãn trong bảng tính của báo cáo (Lộc).
+cashflow_labels:
+  disbursement: Nhận tiền
+  repayment: "Trả kỳ {n}"
+  fee: "{label}"
+
+# CostItem.reason_code → câu giải thích (rule_engine sinh mã, Data_Contracts §8.2).
+cost_reasons:
+  SCHEDULE_ABOVE_RECEIVED: Phần phải trả theo lịch vượt số tiền gốc ghi trên giấy.
+  DEDUCTED_AT_DISBURSEMENT: Bị trừ ngay khi nhận tiền.
+  PAID_TO_LENDER: Bạn trả cho bên cho vay và không được hoàn lại.
+  PAID_TO_LENDER_REFUND_UNCLEAR: Bạn trả cho bên cho vay, chưa rõ có được hoàn lại.
+  THIRD_PARTY_MANDATORY: Trả cho bên thứ ba bắt buộc và do bên cho vay chỉ định.
+  THIRD_PARTY_UNCERTAIN: Trả cho bên thứ ba, chưa rõ có bắt buộc hoặc do bên cho vay chỉ định.
+  RECEIVED_GAP: Chênh lệch giữa gốc ghi giấy và tiền thực nhận chưa được giải thích.
+
+cost_labels:
+  repayment_schedule: Tiền lãi theo lịch trả
+  fields.amount_received: Chênh lệch tiền thực nhận
+
+# Đường dẫn trường → tên hiển thị (dùng khi liệt kê trường còn thiếu).
+field_labels:
+  fields.principal_stated: số tiền gốc ghi trên giấy
+  fields.amount_received: số tiền thực nhận
+  fields.disbursement_date: ngày nhận tiền
+  fields.repayment: lịch trả
+  money_items: khoản tiền chưa xác nhận đủ
+  unaccounted_amounts: số tiền chưa được giải thích

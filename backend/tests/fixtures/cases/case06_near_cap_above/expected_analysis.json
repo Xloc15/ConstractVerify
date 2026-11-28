@@ -1,0 +1,17 @@
+{
+  "_calc": "2.100.000 × 365 / (10.000.000 × 365) = 21,00%",
+  "verdict": "caution",
+  "verdict_reason_code": "RATE_NEAR_CAP_ABOVE",
+  "rate_zone": "near_cap_above",
+  "legal_rate_pct": "21.00",
+  "total_cost": 2100000,
+  "total_paid": 12100000,
+  "zone_depends_on": [],
+  "finding_rule_ids": [
+    "R-RATE-CAP"
+  ],
+  "finding_trap_codes": [],
+  "finding_types": [
+    "unfavorable"
+  ]
+}

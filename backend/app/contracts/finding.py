@@ -3,7 +3,7 @@
 Finding KHÔNG chứa câu giải thích: câu chữ do `explain` sinh vào ReportDraft.
 """
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import Field, model_validator
 
@@ -42,6 +42,9 @@ class Finding(ContractModel):
     confidence: FindingConfidence = FindingConfidence()
     action: Action
     validation_errors: list[ValidationErrorCode] = []
+    params: dict[str, Any] = {}
+    """Tham số do CODE tính để điền câu template ở `explain` (số tiền, tỷ lệ, `variant`…).
+    Không chứa câu chữ. Quy ước hậu tố khóa: `*_vnd` tiền, `*_rate` tỷ lệ, `*_x` bội số."""
 
     @model_validator(mode="after")
     def _check(self) -> "Finding":

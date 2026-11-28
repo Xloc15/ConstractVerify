@@ -1,5 +1,6 @@
 from fastapi import HTTPException, Request
 
+from app.api.errors import http_error
 from app.contracts.errors import AppError
 from app.contracts.intake_api import IntakePipeline
 
@@ -22,7 +23,5 @@ def invoke(function, *args):
     try:
         return function(*args)
     except AppError as exc:
-        status = 409 if exc.code.endswith(("CONFLICT", "STALE")) else 422
-        raise HTTPException(
-            status, detail={"code": exc.code, "message_vi": exc.message_vi, "detail": exc.detail}
-        ) from None
+        # Bảng mã → HTTP dùng chung (api/errors.py): thêm 404/410 cho phiên.
+        raise http_error(exc) from None

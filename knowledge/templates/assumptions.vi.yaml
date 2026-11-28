@@ -1,0 +1,20 @@
+# Câu cho AssumptionCode (Lộc). `text`: hiển thị trong bảng tính; `question`: câu hỏi bên cho vay
+# khi kết luận phụ thuộc giả định (Data_Contracts §8.3).
+REFUNDABLE_UNCLEAR_COUNTED:
+  text: "Khoản {label} {amount_vnd} chưa rõ có được hoàn lại, đang được tính là chi phí vay."
+  question: "Khoản {label} {amount_vnd} có được trả lại không, khi nào?"
+THIRD_PARTY_FEE_UNCERTAIN:
+  text: "Khoản {label} {amount_vnd} trả cho bên thứ ba, chưa rõ có bắt buộc hoặc do bên cho vay chỉ định; đang được tính là chi phí vay."
+  question: "Khoản {label} {amount_vnd} có bắt buộc phải trả mới được vay không, và người nhận có do bên cho vay chỉ định không?"
+DISBURSEMENT_DATE_USER_INPUT:
+  text: Ngày nhận tiền do bạn nhập, hợp đồng không ghi.
+  question: Ngày giải ngân chính xác là ngày nào?
+SCHEDULE_DERIVED_FROM_RULE:
+  text: Lịch trả được dựng từ quy tắc trả trong hợp đồng.
+  question: Lịch trả cụ thể từng kỳ là gì?
+PAYMENT_ALLOCATION_COST_FIRST:
+  text: Mỗi lần trả được tính vào chi phí trước, phần còn lại mới trừ vào gốc.
+  question: null
+RECEIVED_GAP_COUNTED:
+  text: "Chênh lệch {gap_vnd} giữa gốc ghi giấy và tiền thực nhận chưa được giải thích hết, đang được tính là chi phí vay."
+  question: "Khoản chênh {gap_vnd} giữa số ghi trên giấy và số tiền tôi nhận là khoản gì?"

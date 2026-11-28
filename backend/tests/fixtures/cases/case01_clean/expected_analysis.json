@@ -1,0 +1,11 @@
+{
+  "_calc": "300.000 × 365 / (10.000.000 × 92) = 11,90%",
+  "verdict": "safe",
+  "verdict_reason_code": "SAFE",
+  "rate_zone": "within_cap",
+  "legal_rate_pct": "11.90",
+  "total_cost": 300000,
+  "total_paid": 10300000,
+  "finding_rule_ids": [],
+  "finding_trap_codes": []
+}

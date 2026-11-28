@@ -1,0 +1,306 @@
+{
+  "schema_version": "1.0",
+  "extraction_id": "case09_unfavorable_terms",
+  "meta": {
+    "model": "mock-authored",
+    "prompt_version": "extract.v1",
+    "created_at": "2026-11-27T15:47:58.049905Z"
+  },
+  "document": {
+    "kind": {
+      "value": "loan_contract",
+      "status": "found",
+      "raw_text": "HỢP ĐỒNG VAY TIỀN",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c0",
+        "quote": "HỢP ĐỒNG VAY TIỀN",
+        "bbox": null
+      }
+    },
+    "title_text": "HỢP ĐỒNG VAY TIỀN",
+    "currency": {
+      "value": "VND",
+      "status": "found",
+      "raw_text": "VND",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c0",
+        "quote": "VND",
+        "bbox": null
+      }
+    }
+  },
+  "parties": {
+    "lender": {
+      "name": {
+        "value": null,
+        "status": "not_stated",
+        "raw_text": null,
+        "confidence": null,
+        "evidence": null
+      },
+      "kind_hint": {
+        "value": null,
+        "status": "not_stated",
+        "raw_text": null,
+        "confidence": null,
+        "evidence": null
+      },
+      "id_number_present": false
+    },
+    "borrower": {
+      "name": {
+        "value": null,
+        "status": "not_stated",
+        "raw_text": null,
+        "confidence": null,
+        "evidence": null
+      },
+      "id_number_present": false
+    }
+  },
+  "fields": {
+    "principal_stated": {
+      "value": 10000000,
+      "status": "found",
+      "raw_text": "Gốc 10.000.000đ",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c1",
+        "quote": "Gốc 10.000.000đ",
+        "bbox": null
+      }
+    },
+    "principal_in_words": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "amount_received": {
+      "value": 10000000,
+      "status": "found",
+      "raw_text": "Thực nhận 10.000.000đ",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c1",
+        "quote": "Thực nhận 10.000.000đ",
+        "bbox": null
+      }
+    },
+    "disbursement_date": {
+      "value": "2026-01-01",
+      "status": "found",
+      "raw_text": "2026-01-01",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c1",
+        "quote": "2026-01-01",
+        "bbox": null
+      }
+    },
+    "term": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "interest": {
+      "value": {
+        "kind": "rate",
+        "rate": "0.01",
+        "amount": null,
+        "per_principal": null,
+        "period": "month",
+        "method": "on_initial",
+        "base": "principal_stated",
+        "total_amount": null
+      },
+      "status": "found",
+      "raw_text": "Lãi 1%/tháng tính trên gốc",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c2",
+        "quote": "Lãi 1%/tháng tính trên gốc",
+        "bbox": null
+      }
+    },
+    "repayment": {
+      "value": {
+        "schedule": [
+          {
+            "due": "2026-02-01",
+            "amount": 100000,
+            "principal_part": 0,
+            "interest_part": 100000
+          },
+          {
+            "due": "2026-03-01",
+            "amount": 100000,
+            "principal_part": 0,
+            "interest_part": 100000
+          },
+          {
+            "due": "2026-04-01",
+            "amount": 10100000,
+            "principal_part": 10000000,
+            "interest_part": 100000
+          }
+        ],
+        "rule": null
+      },
+      "status": "found",
+      "raw_text": "Lãi 1%/tháng tính trên gốc. Trả lãi 100.000đ ngày 2026-02-01 và 2026-03-01; trả 10.100.000đ ngày 2026-04-01.",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c2",
+        "quote": "Lãi 1%/tháng tính trên gốc. Trả lãi 100.000đ ngày 2026-02-01 và 2026-03-01; trả 10.100.000đ ngày 2026-04-01.",
+        "bbox": null
+      }
+    },
+    "late_interest": {
+      "value": {
+        "kind": "rate",
+        "rate": "0.005",
+        "amount": null,
+        "period": "day",
+        "base": "overdue_amount"
+      },
+      "status": "found",
+      "raw_text": "lãi 0,5%/ngày trên số tiền chậm trả",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c3",
+        "quote": "lãi 0,5%/ngày trên số tiền chậm trả",
+        "bbox": null
+      }
+    },
+    "breach_penalty": {
+      "value": {
+        "kind": "fixed_amount",
+        "rate": null,
+        "amount": 200000,
+        "period": "day",
+        "base": "overdue_amount"
+      },
+      "status": "found",
+      "raw_text": "phạt 200.000đ mỗi ngày",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c3",
+        "quote": "phạt 200.000đ mỗi ngày",
+        "bbox": null
+      }
+    },
+    "prepayment": {
+      "value": {
+        "allowed": "no",
+        "fee_kind": "none",
+        "fee_rate": null,
+        "fee_amount": null,
+        "base": null,
+        "notice_days": null
+      },
+      "status": "found",
+      "raw_text": "Bên B không được trả nợ trước hạn.",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c4",
+        "quote": "Bên B không được trả nợ trước hạn.",
+        "bbox": null
+      }
+    },
+    "signature_blocks": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    }
+  },
+  "money_items": [],
+  "clauses": [
+    {
+      "id": "c0",
+      "kind": "preamble",
+      "pages": [
+        1
+      ],
+      "heading": null,
+      "text": "HỢP ĐỒNG VAY TIỀN (MẪU GIẢ LẬP, KHÔNG CÓ THẬT). Đơn vị VND."
+    },
+    {
+      "id": "c1",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Khoản vay",
+      "text": "Gốc 10.000.000đ. Thực nhận 10.000.000đ ngày 2026-01-01."
+    },
+    {
+      "id": "c2",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Lãi",
+      "text": "Lãi 1%/tháng tính trên gốc. Trả lãi 100.000đ ngày 2026-02-01 và 2026-03-01; trả 10.100.000đ ngày 2026-04-01."
+    },
+    {
+      "id": "c3",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Chậm trả",
+      "text": "Chậm trả chịu lãi 0,5%/ngày trên số tiền chậm trả và phạt 200.000đ mỗi ngày."
+    },
+    {
+      "id": "c4",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Trả trước hạn",
+      "text": "Bên B không được trả nợ trước hạn."
+    },
+    {
+      "id": "c5",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Quyền của Bên A",
+      "text": "Bên A có quyền điều chỉnh lãi suất mà không cần báo trước. Khi Bên B chậm trả, Bên A được liên hệ người thân và đồng nghiệp của Bên B."
+    }
+  ],
+  "missing": [
+    {
+      "field": "fields.term",
+      "reason": "not_stated",
+      "impact_code": "REVIEW_FIELD"
+    },
+    {
+      "field": "fields.signature_blocks",
+      "reason": "not_stated",
+      "impact_code": "REVIEW_FIELD"
+    }
+  ],
+  "inconsistencies": [],
+  "unaccounted_amounts": [],
+  "contract_type_signals": []
+}

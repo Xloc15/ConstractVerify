@@ -1,5 +1,184 @@
-"""KnowledgeBase: dữ liệu nạp từ knowledge/ lúc khởi động (Lộc)."""
+"""KnowledgeBase: dữ liệu nạp từ knowledge/ lúc khởi động (Lộc).
+
+Module nhận `KnowledgeBase` qua tham số, không tự đọc file (Phan_cong §5.3).
+Nạp và kiểm tra chéo: `platform/knowledge/loader.py::load_knowledge`.
+"""
+
+from decimal import Decimal
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.contracts.common import Rate
+from app.contracts.enums import Action, FindingType, LenderKind, Severity
+from app.contracts.intake import IntakeKnowledge
 
 
-class KnowledgeBase:
-    """TODO (Lộc): rules, traps, legal chunks, templates, glossary + kiểm tra chéo lúc khởi động."""
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+# ── rules.yaml ──
+
+
+class RuleDef(_Model):
+    id: str
+    kind: str
+    """`legal` (căn cứ pháp lý) hoặc `product` (kiểm dữ liệu sản phẩm)."""
+    title: str
+    trigger: str
+    outputs: list[FindingType]
+    max_type_unverified: FindingType
+    params: dict[str, Any] = {}
+    source_chunk_ids: list[str] = []
+    verified: bool = False
+    verified_by: str | None = None
+    verified_role: str | None = None
+    verified_date: str | None = None
+    review_evidence: str | None = None
+
+    def param(self, name: str) -> Decimal:
+        return Decimal(str(self.params[name]))
+
+
+class RuleSetDef(_Model):
+    metric: str
+    legal_rate_formula: str
+    day_count: str
+    grey_zone_relative: Rate
+    rules: list[RuleDef]
+
+    def rule(self, rule_id: str) -> RuleDef:
+        for rule in self.rules:
+            if rule.id == rule_id:
+                return rule
+        raise KeyError(rule_id)
+
+
+class Rules(_Model):
+    version: str
+    review_status: str
+    rule_sets: dict[str, RuleSetDef]
+    credit_institution: dict[str, Any] = {}
+
+
+# ── traps.json ──
+
+
+class Trap(_Model):
+    code: str = Field(pattern=r"^T\d{2}$")
+    name: str
+    description: str
+    detection_hint: str
+    applies_to: list[LenderKind] = Field(min_length=1)
+    max_type: FindingType
+    rate_related: bool
+    chu_de: list[str] = []
+    legal_chunk_ids: list[str] = []
+    severity: Severity
+    action: Action
+    rule_id: str | None = None
+
+
+# ── legal_chunks.jsonl ──
+
+
+class LegalChunk(_Model):
+    chunk_id: str
+    van_ban: str
+    so_hieu: str
+    dieu: str | None = None
+    khoan: str | None = None
+    tieu_de: str
+    text: str
+    text_kind: str
+    """`summary_unverified` (tóm tắt, chưa xác minh) hoặc `verbatim` (nguyên văn)."""
+    pham_vi: list[str]
+    chu_de: list[str]
+    url_nguon: str
+    verified: bool = False
+
+    @property
+    def label(self) -> str:
+        """ "BLDS 2015, Điều 468, khoản 1" — dùng cho Citation.label (code dựng)."""
+        parts = [self.van_ban]
+        if self.dieu:
+            parts.append(f"Điều {self.dieu}")
+        if self.khoan:
+            parts.append(f"khoản {self.khoan}")
+        return ", ".join(parts)
+
+
+# ── templates/ ──
+
+
+class FindingTemplate(_Model):
+    title: str
+    impact: str
+    explanation: str
+    calc: str | None = None
+    questions: list[str] = []
+    glossary: list[str] = []
+
+
+class AssumptionTemplate(_Model):
+    text: str
+    question: str | None = None
+
+
+class VerdictTemplates(_Model):
+    headlines: dict[str, str]
+    fallback_headlines: dict[str, str]
+    disclaimer: str
+    advisor_hint: str
+
+
+class ReportLabels(_Model):
+    cashflow_labels: dict[str, str]
+    cost_reasons: dict[str, str]
+    cost_labels: dict[str, str]
+    field_labels: dict[str, str]
+
+
+class GuardConfig(_Model):
+    forbidden_phrases: list[str]
+    negation_words: list[str]
+
+
+class GlossaryTerm(_Model):
+    term: str
+    meaning: str
+    example: str | None = None
+
+
+class Templates(_Model):
+    findings: dict[str, FindingTemplate]
+    verdicts: VerdictTemplates
+    assumptions: dict[str, AssumptionTemplate]
+    report: ReportLabels
+
+
+# ── Tổng ──
+
+
+class KnowledgeBase(_Model):
+    """Toàn bộ tri thức. `intake` là phần Hưng dùng (contracts/intake.py)."""
+
+    intake: IntakeKnowledge
+    rules: Rules
+    traps: dict[str, Trap]
+    chunks: dict[str, LegalChunk]
+    templates: Templates
+    guard: GuardConfig
+    glossary: dict[str, GlossaryTerm]
+    """Gộp glossary/confirm.vi.yaml + glossary/legal.vi.yaml (khóa không trùng)."""
+
+    def rule_set(self, name: str) -> RuleSetDef:
+        return self.rules.rule_sets[name]
+
+    def finding_template(self, *keys: str | None) -> FindingTemplate:
+        """Khóa đầu tiên có template thắng. Không có thì lỗi rõ ràng (không im lặng)."""
+        for key in keys:
+            if key and key in self.templates.findings:
+                return self.templates.findings[key]
+        raise KeyError(f"Thiếu template finding cho {keys}")

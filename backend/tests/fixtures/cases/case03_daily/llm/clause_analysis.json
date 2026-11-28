@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "clause_id": "c2",
+      "trap_code": "T05",
+      "type": "unfavorable",
+      "quote": "Trả 110.000đ mỗi ngày trong 100 ngày",
+      "legal_chunk_ids": [
+        "blds2015-d468-k1"
+      ],
+      "short_reason": "mock",
+      "confidence": 0.8
+    }
+  ]
+}

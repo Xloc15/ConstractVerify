@@ -1,0 +1,92 @@
+import shutil
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from app.contracts.errors import AppError
+from app.platform.knowledge.loader import KnowledgeError, load_knowledge
+from app.platform.llm.replay import RecordingLLM, ReplayLLM
+from app.platform.observability.logging import mask
+from app.platform.storage.sessions import SessionStore
+
+KNOWLEDGE = Path(__file__).resolve().parents[3] / "knowledge"
+
+
+@pytest.fixture
+def knowledge_copy(tmp_path):
+    target = tmp_path / "knowledge"
+    shutil.copytree(KNOWLEDGE, target)
+    return target
+
+
+def test_duplicate_glossary_term_blocks_startup(knowledge_copy):
+    path = knowledge_copy / "glossary/legal.vi.yaml"
+    path.write_text(path.read_text("utf-8") + "\nderived:\n  term: x\n  meaning: y\n", "utf-8")
+    with pytest.raises(KnowledgeError, match="trùng"):
+        load_knowledge(knowledge_copy)
+
+
+def test_missing_chunk_reference_blocks_startup(knowledge_copy):
+    path = knowledge_copy / "traps.json"
+    path.write_text(path.read_text("utf-8").replace('"blds2015-d463"', '"khong-co"'), "utf-8")
+    with pytest.raises(KnowledgeError, match="khong-co"):
+        load_knowledge(knowledge_copy)
+
+
+def test_missing_trap_template_blocks_startup(knowledge_copy):
+    path = knowledge_copy / "templates/findings.vi.yaml"
+    path.write_text(path.read_text("utf-8").replace("\nT13:", "\nT13_OLD:"), "utf-8")
+    with pytest.raises(KnowledgeError, match="T13"):
+        load_knowledge(knowledge_copy)
+
+
+def test_verified_without_reviewer_blocks_startup(knowledge_copy):
+    path = knowledge_copy / "rules.yaml"
+    text = path.read_text("utf-8").replace("        verified: false", "        verified: true", 1)
+    path.write_text(text, "utf-8")
+    with pytest.raises(KnowledgeError, match="ADR 0002"):
+        load_knowledge(knowledge_copy)
+
+
+def test_all_rules_unverified_in_repo(kb):
+    rules = kb.rule_set("civil_loan").rules
+    assert all(not r.verified for r in rules)
+    assert all(c.text_kind == "summary_unverified" for c in kb.chunks.values())
+
+
+def test_session_ttl_and_delete(tmp_path):
+    now = [datetime(2026, 1, 1, tzinfo=UTC)]
+    store = SessionStore(tmp_path / "s", ttl_min=30, clock=lambda: now[0])
+    a = store.create()
+    (a.directory / "upload.jpg").write_bytes(b"x")
+    now[0] += timedelta(minutes=31)
+    with pytest.raises(AppError, match="SESSION_EXPIRED"):
+        store.get(a.id)
+    assert not a.directory.exists()
+    b = store.create()
+    store.delete(b.id)
+    with pytest.raises(AppError, match="SESSION_NOT_FOUND"):
+        store.get(b.id)
+
+
+def test_store_cleans_orphan_dirs(tmp_path):
+    (tmp_path / "s/old").mkdir(parents=True)
+    SessionStore(tmp_path / "s", 30)
+    assert not (tmp_path / "s/old").exists()
+
+
+def test_replay_roundtrip(tmp_path):
+    from app.modules.explain.service import HeadlineOutput
+    from app.platform.llm.fake import FakeLLM
+
+    inner = FakeLLM({"HeadlineOutput": {"headline": "ok"}})
+    RecordingLLM(inner, tmp_path).complete(prompt="p", response_model=HeadlineOutput)
+    replay = ReplayLLM(tmp_path)
+    assert replay.complete(prompt="p", response_model=HeadlineOutput).headline == "ok"
+    with pytest.raises(AppError, match="LLM_REPLAY_MISS"):
+        replay.complete(prompt="khác", response_model=HeadlineOutput)
+
+
+def test_log_masks_pii():
+    assert mask("CCCD 012345678901, SĐT 0912345678") == "CCCD [CCCD], SĐT [SĐT]"

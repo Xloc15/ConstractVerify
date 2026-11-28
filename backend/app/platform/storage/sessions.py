@@ -1,0 +1,107 @@
+"""Phiên trong RAM + thư mục tạm, TTL tính từ lúc tạo phiên, "Xóa ngay" (Kien_truc §3).
+
+Chạy 1 worker (dữ liệu nằm trong RAM của process). Mỗi phiên có khóa riêng để pipeline
+cập nhật nguyên tử (compare-and-swap version ở bước confirm).
+"""
+
+import secrets
+import shutil
+import threading
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from app.contracts.classification import Classification
+from app.contracts.errors import AppError
+from app.contracts.extraction import ExtractionResult
+from app.contracts.ingest import PageSet
+from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
+from app.contracts.report import Report
+
+
+@dataclass
+class Session:
+    id: str
+    directory: Path
+    created_at: datetime
+    expires_at: datetime
+    lock: threading.RLock = field(default_factory=threading.RLock)
+    status: str = "created"
+    generation: int = 0
+    """Tăng mỗi lần upload: kết quả trích xuất của lượt cũ bị bỏ."""
+    upload_hashes: list[str] = field(default_factory=list)
+    fixture_case: str | None = None
+    """EXTRACTION_MODE=fixture: case khớp với ảnh đã upload."""
+    page_set: PageSet | None = None
+    extraction: ExtractionResult | None = None
+    classification: Classification | None = None
+    confirmed: ConfirmedLoanInfo | None = None
+    edits: ConfirmEdits | None = None
+    clause_task: Any = None
+    """concurrent.futures.Future của clause_analysis (pipeline quản lý)."""
+    clause_key: tuple | None = None
+    report: Report | None = None
+    report_key: tuple | None = None
+    error: dict | None = None
+
+
+class SessionStore:
+    def __init__(self, root: Path, ttl_min: int, clock=lambda: datetime.now(UTC)):
+        self.root = Path(root)
+        self.ttl = timedelta(minutes=ttl_min)
+        self.clock = clock
+        self._sessions: dict[str, Session] = {}
+        self._expired: set[str] = set()
+        self._lock = threading.Lock()
+        # Phiên chỉ sống trong RAM: thư mục còn sót từ lần chạy trước là rác, xóa hết.
+        shutil.rmtree(self.root, ignore_errors=True)
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def create(self) -> Session:
+        self.purge_expired()
+        sid = secrets.token_urlsafe(24)
+        now = self.clock()
+        directory = self.root / sid
+        directory.mkdir(parents=True)
+        session = Session(id=sid, directory=directory, created_at=now, expires_at=now + self.ttl)
+        with self._lock:
+            self._sessions[sid] = session
+        return session
+
+    def get(self, sid: str) -> Session:
+        self.purge_expired()
+        with self._lock:
+            session = self._sessions.get(sid)
+            expired = sid in self._expired
+        if session is None:
+            if expired:
+                raise AppError("SESSION_EXPIRED", "Phiên đã hết hạn. Hãy bắt đầu lại.")
+            raise AppError("SESSION_NOT_FOUND", "Không tìm thấy phiên. Hãy bắt đầu lại.")
+        return session
+
+    def delete(self, sid: str) -> None:
+        with self._lock:
+            session = self._sessions.pop(sid, None)
+        if session is None:
+            raise AppError("SESSION_NOT_FOUND", "Không tìm thấy phiên. Hãy bắt đầu lại.")
+        self._dispose(session)
+
+    def purge_expired(self) -> None:
+        now = self.clock()
+        with self._lock:
+            dead = [s for s in self._sessions.values() if s.expires_at <= now]
+            for session in dead:
+                del self._sessions[session.id]
+                self._expired.add(session.id)
+        for session in dead:
+            self._dispose(session)
+
+    def _dispose(self, session: Session) -> None:
+        task = session.clause_task
+        if task is not None:
+            task.cancel()
+        shutil.rmtree(session.directory, ignore_errors=True)
+
+    def __len__(self) -> int:
+        return len(self._sessions)

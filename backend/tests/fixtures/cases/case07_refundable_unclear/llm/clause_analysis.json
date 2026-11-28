@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "clause_id": "c3",
+      "trap_code": "T10",
+      "type": "unfavorable",
+      "quote": "Việc hoàn trả do Bên A quyết định.",
+      "legal_chunk_ids": [
+        "nq01-2021-hdtp"
+      ],
+      "short_reason": "mock",
+      "confidence": 0.8
+    }
+  ]
+}

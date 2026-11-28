@@ -1,0 +1,145 @@
+# Quy tắc cứng cho rule_engine (Lộc). Đặc tả: docs/ConstractVerify_Rule.md §6.1, ADR 0002.
+#
+# QUAN TRỌNG
+# - Mọi quy tắc pháp lý đang `verified: false`: CHƯA có người có chuyên môn luật duyệt.
+#   rule_engine chỉ phát `legal_risk` (⚖️) từ quy tắc `verified: true` VÀ scope=in_scope.
+#   Quy tắc chưa duyệt bị giới hạn ở `max_type_unverified`.
+# - AI chỉ được đặt `review_status: approve_pending_human`. `verified: true` phải có
+#   `verified_by` là người, `verified_role`, `verified_date`, `review_evidence` (ADR 0002).
+# - `kind: product` là quy tắc sản phẩm (kiểm dữ liệu), không phải căn cứ pháp lý.
+# - Tỷ lệ viết dạng CHUỖI decimal ("0.20" = 20%) để không đi qua float.
+version: "1.0"
+review_status: approve_pending_human
+
+rule_sets:
+  civil_loan:                       # Vay dân sự (BLDS 2015). Trùng RuleSet.civil_loan
+    metric: legal_rate              # đại lượng DUY NHẤT để so ngưỡng
+    legal_rate_formula: simple_on_avg_outstanding_v1   # Data_Contracts §8.4
+    day_count: actual/365
+    grey_zone_relative: "0.10"      # vùng xám ±10% của mỗi ngưỡng (§9.2)
+    rules:
+      - id: R-RATE-CAP
+        kind: legal
+        title: Trần lãi suất thỏa thuận trong hợp đồng vay dân sự
+        trigger: legal_rate > max_annual_rate
+        outputs: [unfavorable, legal_risk]
+        max_type_unverified: unfavorable
+        params:
+          max_annual_rate: "0.20"
+          effective_from: "2017-01-01"   # ngày BLDS 2015 có hiệu lực; cần tra lại
+        source_chunk_ids: [blds2015-d468-k1]
+        verified: false
+        verified_by: null
+        verified_role: null
+        verified_date: null
+        review_evidence: null
+
+      - id: R-CRIMINAL-MULT
+        kind: legal
+        title: Ngưỡng lãi gấp nhiều lần mức tối đa (dấu hiệu cho vay lãi nặng)
+        # Chỉ là DẤU HIỆU kinh tế (🚨), không kết luận tội phạm: cấu thành tội còn cần
+        # điều kiện về số tiền thu lợi bất chính (ADR 0002, R06).
+        trigger: legal_rate >= max_annual_rate * criminal_threshold_multiplier (sau vùng xám)
+        outputs: [fraud_signal]
+        max_type_unverified: fraud_signal
+        params:
+          criminal_threshold_multiplier: "5"
+        source_chunk_ids: [blhs2015-d201, nq01-2021-hdtp]
+        verified: false
+        verified_by: null
+        verified_role: null
+        verified_date: null
+        review_evidence: null
+
+      - id: R-LATE-INTEREST
+        kind: legal
+        title: Lãi chậm trả trên nợ gốc quá hạn
+        trigger: annual(late_interest) > overdue_principal_max_multiple * annual(lãi trong hạn)
+        outputs: [unfavorable]
+        max_type_unverified: unfavorable       # Q6: chỉ phát ⚠️
+        params:
+          overdue_principal_max_multiple: "1.5"
+        source_chunk_ids: [blds2015-d466-k5, nq01-2019-hdtp]
+        verified: false
+        verified_by: null
+        verified_role: null
+        verified_date: null
+        review_evidence: null
+
+      - id: R-BREACH-PENALTY
+        kind: legal
+        title: Phạt vi phạm chồng lên lãi chậm trả hoặc tính theo ngày
+        trigger: penalty_and_late_interest_on_same_amount OR penalty_charged_per_day
+        outputs: [unfavorable]
+        max_type_unverified: unfavorable       # BLDS không đặt trần mức phạt → chỉ ⚠️
+        params: {}
+        source_chunk_ids: [blds2015-d418, nq01-2019-hdtp]
+        verified: false
+        verified_by: null
+        verified_role: null
+        verified_date: null
+        review_evidence: null
+
+      - id: R-PREPAYMENT
+        kind: legal
+        title: Hạn chế hoặc thu phí khi trả nợ trước hạn
+        trigger: prepayment.allowed = no OR prepayment.fee_kind != none
+        outputs: [unfavorable]
+        max_type_unverified: unfavorable
+        params: {}
+        source_chunk_ids: [blds2015-d470-k2]
+        verified: false
+        verified_by: null
+        verified_role: null
+        verified_date: null
+        review_evidence: null
+
+      - id: R-DEFAULT-RATE
+        kind: legal
+        title: Lãi suất khi có thỏa thuận trả lãi nhưng không rõ mức
+        # CHỈ áp dụng khi có tranh chấp. KHÔNG dùng làm lãi mặc định để tính.
+        # rule_engine hiện không phát finding từ quy tắc này (giữ để trích dẫn).
+        trigger: none
+        outputs: []
+        max_type_unverified: unfavorable
+        params:
+          default_rate_if_unspecified: "0.10"
+        source_chunk_ids: [blds2015-d468-k2]
+        verified: false
+        verified_by: null
+        verified_role: null
+        verified_date: null
+        review_evidence: null
+
+      - id: R-PRINCIPAL-GAP
+        kind: product
+        title: Tiền thực nhận thấp hơn gốc ghi trên giấy
+        trigger: amount_received < principal_stated
+        outputs: [unfavorable]
+        max_type_unverified: unfavorable
+        params: {}
+        source_chunk_ids: [nq01-2021-hdtp]
+        verified: false
+        verified_by: null
+        verified_role: null
+        verified_date: null
+        review_evidence: null
+
+      - id: R-DATA-MISSING
+        kind: product
+        title: Thiếu số liệu bắt buộc để tính lãi thực
+        trigger: ConfirmedLoanInfo.unresolved có blocks_calculation=true
+        outputs: [insufficient_basis]
+        max_type_unverified: insufficient_basis
+        params: {}
+        source_chunk_ids: []
+        verified: false
+        verified_by: null
+        verified_role: null
+        verified_date: null
+        review_evidence: null
+
+  # Ngoài phạm vi MVP → dừng sớm ở classify, không có quy tắc nào được áp.
+credit_institution:
+  apply_civil_cap: false
+  note: Áp dụng luật chuyên ngành (Luật các TCTD và văn bản hướng dẫn)

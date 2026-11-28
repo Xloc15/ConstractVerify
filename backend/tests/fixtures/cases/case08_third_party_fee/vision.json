@@ -1,0 +1,249 @@
+{
+  "document": {
+    "kind": {
+      "value": "loan_contract",
+      "status": "found",
+      "raw_text": "HỢP ĐỒNG VAY TIỀN",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c0",
+        "quote": "HỢP ĐỒNG VAY TIỀN",
+        "bbox": null
+      }
+    },
+    "title_text": "HỢP ĐỒNG VAY TIỀN",
+    "currency": {
+      "value": "VND",
+      "status": "found",
+      "raw_text": "VND",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c0",
+        "quote": "VND",
+        "bbox": null
+      }
+    }
+  },
+  "parties": {
+    "lender": {
+      "name": {
+        "value": null,
+        "status": "not_stated",
+        "raw_text": null,
+        "confidence": null,
+        "evidence": null
+      },
+      "kind_hint": {
+        "value": null,
+        "status": "not_stated",
+        "raw_text": null,
+        "confidence": null,
+        "evidence": null
+      },
+      "id_number_present": false
+    },
+    "borrower": {
+      "name": {
+        "value": null,
+        "status": "not_stated",
+        "raw_text": null,
+        "confidence": null,
+        "evidence": null
+      },
+      "id_number_present": false
+    }
+  },
+  "fields": {
+    "principal_stated": {
+      "value": 20000000,
+      "status": "found",
+      "raw_text": "Gốc 20.000.000đ",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c1",
+        "quote": "Gốc 20.000.000đ",
+        "bbox": null
+      }
+    },
+    "principal_in_words": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "amount_received": {
+      "value": 19000000,
+      "status": "found",
+      "raw_text": "Thực nhận 19.000.000đ",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c1",
+        "quote": "Thực nhận 19.000.000đ",
+        "bbox": null
+      }
+    },
+    "disbursement_date": {
+      "value": "2026-01-01",
+      "status": "found",
+      "raw_text": "2026-01-01",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c1",
+        "quote": "2026-01-01",
+        "bbox": null
+      }
+    },
+    "term": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "interest": {
+      "value": {
+        "kind": "lump_sum",
+        "rate": null,
+        "amount": null,
+        "per_principal": null,
+        "period": null,
+        "method": "unknown",
+        "base": "unknown",
+        "total_amount": 400000
+      },
+      "status": "found",
+      "raw_text": "400.000đ tiền lãi",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c2",
+        "quote": "400.000đ tiền lãi",
+        "bbox": null
+      }
+    },
+    "repayment": {
+      "value": {
+        "schedule": [
+          {
+            "due": "2026-07-01",
+            "amount": 20400000,
+            "principal_part": 20000000,
+            "interest_part": 400000
+          }
+        ],
+        "rule": null
+      },
+      "status": "found",
+      "raw_text": "Trả 20.400.000đ ngày 2026-07-01",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c2",
+        "quote": "Trả 20.400.000đ ngày 2026-07-01",
+        "bbox": null
+      }
+    },
+    "late_interest": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "breach_penalty": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "prepayment": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "signature_blocks": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    }
+  },
+  "money_items": [
+    {
+      "label_in_contract": "bảo hiểm khoản vay",
+      "raw_text": "bảo hiểm khoản vay 1.000.000đ",
+      "evidence": {
+        "page": 1,
+        "clause_id": "c3",
+        "quote": "bảo hiểm khoản vay 1.000.000đ",
+        "bbox": null
+      },
+      "amount_kind": "fixed",
+      "amount": 1000000,
+      "percent": null,
+      "percent_base": null,
+      "payer": "borrower",
+      "payee": "third_party",
+      "mandatory": "yes",
+      "payee_designated_by_lender": "yes",
+      "timing": "at_disbursement",
+      "frequency": null,
+      "occurrences": null,
+      "deducted_from_disbursement": "yes",
+      "refundable": "no",
+      "nature": "third_party_fee",
+      "nature_reason": "Gợi ý của LLM (mock)",
+      "confidence": 0.85,
+      "id": "m1"
+    }
+  ],
+  "clauses": [
+    {
+      "id": "c0",
+      "kind": "preamble",
+      "pages": [
+        1
+      ],
+      "heading": null,
+      "text": "HỢP ĐỒNG VAY TIỀN (MẪU GIẢ LẬP, KHÔNG CÓ THẬT). Đơn vị VND."
+    },
+    {
+      "id": "c1",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Khoản vay",
+      "text": "Gốc 20.000.000đ. Thực nhận 19.000.000đ ngày 2026-01-01."
+    },
+    {
+      "id": "c2",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Lịch trả",
+      "text": "Trả 20.400.000đ ngày 2026-07-01, gồm 400.000đ tiền lãi."
+    },
+    {
+      "id": "c3",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Bảo hiểm",
+      "text": "Bên B bắt buộc mua bảo hiểm khoản vay 1.000.000đ tại đơn vị do Bên A chỉ định, trừ trực tiếp vào tiền giải ngân."
+    }
+  ],
+  "contract_type_signals": []
+}

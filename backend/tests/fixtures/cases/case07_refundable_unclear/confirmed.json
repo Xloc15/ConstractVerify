@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0",
+  "version": 1,
+  "hash": "sha256:af971cf81e7d4086156b8ae4948844d5fb1a356344b433fb05d992fb3d88db67",
+  "extraction_id": "case07_refundable_unclear",
+  "classification_hash": "sha256:371484b240ed935be06e4dbb1598846f6da0c64cf1be8410cc252a2d387e785d",
+  "lender_kind": {
+    "value": "individual",
+    "source": "user_edited",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "parties_present": {
+    "lender": false,
+    "borrower": false
+  },
+  "id_number_present": {
+    "lender": false,
+    "borrower": false
+  },
+  "principal_stated": {
+    "value": 10000000,
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "amount_received": {
+    "value": 10000000,
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "disbursement_date": {
+    "value": "2026-01-01",
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "term": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "stated_interest": {
+    "value": {
+      "kind": "lump_sum",
+      "rate": null,
+      "amount": null,
+      "per_principal": null,
+      "period": null,
+      "method": "unknown",
+      "base": "unknown",
+      "total_amount": 300000
+    },
+    "source": "extracted",
+    "original_status": "found",
+    "confirmed": true
+  },
+  "repayment_schedule": {
+    "source": "extracted",
+    "items": [
+      {
+        "due": "2026-04-02",
+        "amount": 10300000,
+        "principal_part": 10000000,
+        "interest_part": 300000
+      }
+    ]
+  },
+  "money_items": [
+    {
+      "id": "m1",
+      "label": "tiền giữ chỗ",
+      "amount": 300000,
+      "dates": [
+        "2026-02-01",
+        "2026-03-01",
+        "2026-04-01"
+      ],
+      "payer": "borrower",
+      "payee": "lender",
+      "mandatory": "yes",
+      "payee_designated_by_lender": null,
+      "refundable": "unclear",
+      "deducted_from_disbursement": false,
+      "timing": "periodic",
+      "source": "user_edited"
+    }
+  ],
+  "late_interest": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "breach_penalty": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "prepayment": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "signature_blocks": {
+    "value": null,
+    "source": "extracted",
+    "original_status": "not_stated",
+    "confirmed": true
+  },
+  "unresolved": []
+}

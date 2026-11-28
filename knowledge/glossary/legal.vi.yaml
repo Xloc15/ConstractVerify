@@ -1,0 +1,33 @@
+# Thuật ngữ pháp lý trên màn Kết quả (Lộc). Một thuật ngữ chỉ nằm ở một file glossary.
+legal_rate:
+  term: Lãi thực
+  meaning: Tổng chi phí vay (lãi, phí, khoản bị trừ) quy ra phần trăm mỗi năm trên số tiền bạn thực sự nhận và còn giữ.
+  example: Nhận 8 triệu, sau 3 tháng trả 10,3 triệu thì chi phí vay là 2,3 triệu.
+rate_cap:
+  term: Mức lãi tối đa
+  meaning: Mức lãi suất cao nhất mà các bên được thỏa thuận trong hợp đồng vay dân sự, theo Bộ luật Dân sự là 20% mỗi năm.
+  example: null
+usury:
+  term: Cho vay lãi nặng
+  meaning: Cho vay với lãi suất gấp nhiều lần mức tối đa. Lãi cao chỉ là dấu hiệu; có phạm tội hay không do cơ quan có thẩm quyền xác định.
+  example: null
+late_interest:
+  term: Lãi chậm trả
+  meaning: Tiền lãi bạn phải trả thêm khi trả nợ trễ hạn.
+  example: null
+breach_penalty:
+  term: Phạt vi phạm
+  meaning: Khoản tiền phải nộp khi vi phạm nghĩa vụ trong hợp đồng, do hai bên thỏa thuận.
+  example: null
+prepayment:
+  term: Trả trước hạn
+  meaning: Trả hết nợ trước ngày đến hạn ghi trong hợp đồng.
+  example: null
+unilateral_change:
+  term: Đơn phương thay đổi
+  meaning: Một bên tự thay đổi điều kiện hợp đồng mà không cần bên kia đồng ý.
+  example: null
+blds:
+  term: BLDS
+  meaning: Bộ luật Dân sự, văn bản quy định về hợp đồng vay giữa cá nhân.
+  example: null

@@ -1,0 +1,248 @@
+{
+  "document": {
+    "kind": {
+      "value": "loan_contract",
+      "status": "found",
+      "raw_text": "HỢP ĐỒNG VAY TIỀN",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c0",
+        "quote": "HỢP ĐỒNG VAY TIỀN",
+        "bbox": null
+      }
+    },
+    "title_text": "HỢP ĐỒNG VAY TIỀN",
+    "currency": {
+      "value": "VND",
+      "status": "found",
+      "raw_text": "VND",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c0",
+        "quote": "VND",
+        "bbox": null
+      }
+    }
+  },
+  "parties": {
+    "lender": {
+      "name": {
+        "value": null,
+        "status": "not_stated",
+        "raw_text": null,
+        "confidence": null,
+        "evidence": null
+      },
+      "kind_hint": {
+        "value": null,
+        "status": "not_stated",
+        "raw_text": null,
+        "confidence": null,
+        "evidence": null
+      },
+      "id_number_present": false
+    },
+    "borrower": {
+      "name": {
+        "value": null,
+        "status": "not_stated",
+        "raw_text": null,
+        "confidence": null,
+        "evidence": null
+      },
+      "id_number_present": false
+    }
+  },
+  "fields": {
+    "principal_stated": {
+      "value": 5000000,
+      "status": "found",
+      "raw_text": "Gốc 5.000.000đ",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c1",
+        "quote": "Gốc 5.000.000đ",
+        "bbox": null
+      }
+    },
+    "principal_in_words": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "amount_received": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "disbursement_date": {
+      "value": "2026-01-01",
+      "status": "found",
+      "raw_text": "2026-01-01",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c1",
+        "quote": "2026-01-01",
+        "bbox": null
+      }
+    },
+    "term": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "interest": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "repayment": {
+      "value": {
+        "schedule": null,
+        "rule": {
+          "frequency": "day",
+          "count": 100,
+          "amount_per_installment": 60000,
+          "first_due": "2026-01-02",
+          "principal": "installments"
+        }
+      },
+      "status": "found",
+      "raw_text": "Góp 60.000đ mỗi ngày trong 100 ngày, bắt đầu 2026-01-02.",
+      "confidence": 0.95,
+      "evidence": {
+        "page": 1,
+        "clause_id": "c3",
+        "quote": "Góp 60.000đ mỗi ngày trong 100 ngày, bắt đầu 2026-01-02.",
+        "bbox": null
+      }
+    },
+    "late_interest": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "breach_penalty": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "prepayment": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    },
+    "signature_blocks": {
+      "value": null,
+      "status": "not_stated",
+      "raw_text": null,
+      "confidence": null,
+      "evidence": null
+    }
+  },
+  "money_items": [
+    {
+      "label_in_contract": "phí dịch vụ",
+      "raw_text": "Phí dịch vụ 1.000.000đ",
+      "evidence": {
+        "page": 1,
+        "clause_id": "c2",
+        "quote": "Phí dịch vụ 1.000.000đ",
+        "bbox": null
+      },
+      "amount_kind": "fixed",
+      "amount": 1000000,
+      "percent": null,
+      "percent_base": null,
+      "payer": "borrower",
+      "payee": "lender",
+      "mandatory": "yes",
+      "payee_designated_by_lender": null,
+      "timing": "at_disbursement",
+      "frequency": null,
+      "occurrences": null,
+      "deducted_from_disbursement": "yes",
+      "refundable": "no",
+      "nature": "disguised_interest",
+      "nature_reason": "Gợi ý của LLM (mock)",
+      "confidence": 0.85,
+      "id": "m1"
+    }
+  ],
+  "clauses": [
+    {
+      "id": "c0",
+      "kind": "preamble",
+      "pages": [
+        1
+      ],
+      "heading": null,
+      "text": "HỢP ĐỒNG VAY TIỀN QUA ỨNG DỤNG (MẪU GIẢ LẬP). Đơn vị VND."
+    },
+    {
+      "id": "c1",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Khoản vay",
+      "text": "Gốc 5.000.000đ. Giải ngân ngày 2026-01-01."
+    },
+    {
+      "id": "c2",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Phí",
+      "text": "Phí dịch vụ 1.000.000đ trừ ngay khi giải ngân, không hoàn lại."
+    },
+    {
+      "id": "c3",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Góp ngày",
+      "text": "Góp 60.000đ mỗi ngày trong 100 ngày, bắt đầu 2026-01-02."
+    },
+    {
+      "id": "c4",
+      "kind": "article",
+      "pages": [
+        1
+      ],
+      "heading": "Giấy tờ",
+      "text": "Bên B giao bản gốc căn cước cho Bên A giữ đến khi trả hết nợ."
+    }
+  ],
+  "contract_type_signals": [
+    {
+      "code": "app_platform",
+      "evidence": {
+        "page": 1,
+        "clause_id": "c0",
+        "quote": "ỨNG DỤNG",
+        "bbox": null
+      }
+    }
+  ]
+}
