@@ -1,12 +1,12 @@
 # Chạy từ thư mục gốc repo. Backend dùng uv, frontend dùng npm.
-.PHONY: install dev-backend dev-frontend test lint imports types
+.PHONY: install dev-backend dev-frontend test lint imports types sample-report
 
 install:
 	cd backend && uv sync
 	cd frontend && npm install
 
 dev-backend:
-	cd backend && uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+	cd backend && uv run uvicorn app.main:app --reload --port 8000
 
 dev-frontend:
 	cd frontend && npm run dev
@@ -22,3 +22,7 @@ imports:
 
 types:
 	sh scripts/gen_types.sh
+
+# Báo cáo mẫu cho Trang chủ và /sample (Design.md §9.6). Chạy lại khi contract Report đổi.
+sample-report:
+	cd backend && uv run python ../scripts/export_sample_report.py

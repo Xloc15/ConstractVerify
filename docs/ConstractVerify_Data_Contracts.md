@@ -777,6 +777,9 @@ Giữ như `Kien_truc...md` §2 mục 6 và 7, thêm:
 - `schema_version`; `Report.input_hash` = `ConfirmedLoanInfo.hash`.
 - `findings[].action` dùng enum `Action`; câu hiển thị lấy từ template.
 - `citations` do code dựng từ `chunk_id`.
+- `numbers.show_multiple: bool` (Design.md D15): `true` khi `cap_multiple ≥ 2` (so trên `Decimal`, ngưỡng lấy từ cấu hình/knowledge, không viết cứng). `cap_multiple = null` → `false`. Frontend chỉ đọc cờ để chọn cách hiển thị con số lãi.
+- `findings[].quote.page` bắt buộc có khi finding có trích dẫn (để tô trang trên `DocumentViewer`); `bbox` vẫn `null` trong MVP (§11).
+- 🟡 `meta` (tên tệp, số trang, thời điểm phân tích) cho tiêu đề màn Kết quả (Design.md §15.1 X1).
 
 ---
 

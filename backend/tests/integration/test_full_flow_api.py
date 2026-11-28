@@ -69,6 +69,7 @@ def test_scan_confirm_report_case02(client):
     assert report["input_hash"] == confirmed["hash"]
     assert report["numbers"]["legal_rate"] == "1.140625"
     assert report["numbers"]["amount_received"] == 8_000_000
+    assert report["numbers"]["show_multiple"] is True  # gấp ~5,7 lần (Design.md D15)
     assert report["branch_status"] == {"rule_engine": "ok", "clause_analysis": "ok"}
     t02 = next(f for f in report["findings"] if f["quote"])
     assert t02["quote"]["text"] == "Phí hồ sơ 2.000.000đ trừ ngay khi giải ngân"

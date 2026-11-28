@@ -13,8 +13,8 @@ export default function PageList({ files, onChange }: { files: File[]; onChange:
   }
   return <div>{files.map((file, index) => <div className="file-row" key={`${file.name}-${index}`}>
     <Thumbnail file={file} /><span className="filename">{index + 1}. {file.name}</span>
-    <button type="button" disabled={!index} onClick={() => move(index, -1)} aria-label={vi.scan.up}>↑</button>
-    <button type="button" disabled={index === files.length - 1} onClick={() => move(index, 1)} aria-label={vi.scan.down}>↓</button>
-    <button type="button" onClick={() => onChange(files.filter((_, i) => i !== index))}>{vi.scan.remove}</button>
+    <button type="button" disabled={!index} onClick={() => move(index, -1)} aria-label={vi.upload.up}>↑</button>
+    <button type="button" disabled={index === files.length - 1} onClick={() => move(index, 1)} aria-label={vi.upload.down}>↓</button>
+    <button type="button" onClick={() => onChange(files.filter((_, i) => i !== index))}>{vi.upload.remove}</button>
   </div>)}</div>;
 }

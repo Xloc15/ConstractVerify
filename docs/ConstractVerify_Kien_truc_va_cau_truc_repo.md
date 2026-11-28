@@ -9,7 +9,7 @@
 ## 1. Tổng quan luồng
 
 ```
-[Frontend: ScanScreen]
+[Frontend: UploadScreen]
         │  ảnh/PDF + lender_type (loại bên cho vay người dùng chọn)
         ▼
  0. ingest (code)
@@ -76,7 +76,7 @@ Mỗi module mô tả theo: **Mục đích · Input · Output · Xử lý chính
 ### 0. `ingest`: Tiếp nhận và kiểm tra ảnh
 
 - **Mục đích:** chặn đầu vào xấu trước khi tốn tiền và thời gian gọi LLM. Ảnh mờ vẫn cho ra JSON "trông hợp lý" nhưng sai số.
-- **Input:** file upload (JPG/PNG/HEIC/PDF), thứ tự trang người dùng sắp.
+- **Input:** file upload (JPG/PNG/HEIC/PDF; **không** nhận `.docx` trong MVP, Design D13), thứ tự trang người dùng sắp.
 - **Output:** `PageSet`
   ```json
   { "pages": [ { "page_no": 1, "image_path": "...", "width": 2000, "height": 2800,
@@ -85,11 +85,11 @@ Mỗi module mô tả theo: **Mục đích · Input · Output · Xử lý chính
   ```
 - **Xử lý chính:**
   - PDF → ảnh bằng `pymupdf`; ảnh → xoay theo EXIF, nén về cạnh dài ~2000px.
-  - Độ nét: phương sai Laplacian (Laplacian variance); dưới ngưỡng thì cảnh báo "chụp lại".
+  - Độ nét: phương sai Laplacian (Laplacian variance); dưới ngưỡng thì cảnh báo "nên tải lên ảnh rõ hơn".
   - Lóa: tỷ lệ điểm ảnh gần trắng tuyệt đối; chỉ cảnh báo, không chặn.
   - Giới hạn: ≤ 5 trang, ≤ 10MB.
 - **Không được làm:** đọc hoặc kết luận gì về nội dung.
-- **Lỗi/biên:** ảnh quá mờ → trả lỗi kèm trang cần chụp lại, **không** gọi extraction.
+- **Lỗi/biên:** ảnh quá mờ → trả lỗi kèm trang cần thay ảnh khác, **không** gọi extraction.
 
 ### 1. `extraction`: Đọc và trích xuất (LLM #1)
 
@@ -235,8 +235,10 @@ Bốn ý tưởng chính:
 
 | Màn hình | Gọi module | Nội dung |
 |---|---|---|
-| `ScanScreen` | 0 → 1 → 2 | Chụp/chọn ảnh, sắp trang, chọn loại bên cho vay, cảnh báo ảnh mờ, màn chờ |
-| `ConfirmScreen` | 3 | Trường then chốt kèm vùng ảnh gốc; tô màu trường **thiếu** / **tin cậy thấp** / **suy ra**; danh sách khoản tiền để xác nhận bản chất |
+| `HomeScreen` (`/`) | — | Trang chủ công khai: giới thiệu, cách hoạt động, phạm vi, quyền riêng tư, báo cáo mẫu (Design §9.4) |
+| `DashboardScreen` (`/app`) | — (chỉ `GET /api/sessions/{id}` cho phiên đang dở) | Kiểm tra mới, phiên đang dở, lịch sử tóm tắt lưu trên trình duyệt; trạng thái từng mục suy từ `expires_at` đã lưu, không có API riêng (Design §9.5, D12) |
+| `UploadScreen` (trước đây `ScanScreen`, Design D10) | 0 → 1 → 2 | Tải tệp lên (kéo thả / chọn / dán), sắp thứ tự tệp, chọn loại bên cho vay, cảnh báo ảnh mờ, màn chờ |
+| `ConfirmScreen` | 3 | Chia đôi: ảnh trang gốc (tô vùng `evidence`) bên trái, trường then chốt bên phải; tô màu trường **thiếu** / **tin cậy thấp** / **suy ra**; danh sách khoản tiền để xác nhận bản chất |
 | `ReportScreen` | 5 → 6 → 7 | Kết luận tổng 1 câu, thẻ finding, bảng tính, trích dẫn, glossary, nút "Xóa dữ liệu" |
 
 Frontend không tính toán hay kết luận gì. Type TypeScript sinh tự động từ OpenAPI của backend.
@@ -356,7 +358,7 @@ Vì sao:
 
 ## 6. Phân công và quy ước nhóm
 
-Xem file riêng **`ConstractVerify_Phan_cong.md`**: phân công module cho Lộc và Hưng, điểm bàn giao và chữ ký hàm, fixture, quyền sửa file dùng chung, quy ước (đơn vị tiền, lỗi, git, công cụ), phát triển local và camera điện thoại, lịch 7 ngày, phương án khi trễ.
+Xem file riêng **`ConstractVerify_Phan_cong.md`**: phân công module cho Lộc và Hưng, điểm bàn giao và chữ ký hàm, fixture, quyền sửa file dùng chung, quy ước (đơn vị tiền, lỗi, git, công cụ), phát triển local, lịch 7 ngày, phương án khi trễ.
 
 > Các ngưỡng và cách tính pháp lý cần tra lại trên nguồn chính thức theo phụ lục của `ConstractVerify_Rule.md`. Kiến trúc để mọi ngưỡng nằm trong `knowledge/rules.yaml` có cờ `verified`, nên sửa căn cứ không phải sửa code.
 

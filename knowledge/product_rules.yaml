@@ -2,3 +2,9 @@
 # Hưng sử dụng qua KnowledgeBase.intake; Lộc tích hợp loader.
 required_for_calculation: [principal_stated, amount_received, disbursement_date, repayment]
 review_fields: [interest, term, late_interest, prepayment, signature_blocks]
+
+# Quy tắc hiển thị của màn Kết quả (Design.md D15). Không phải ngưỡng pháp lý.
+# show_multiple_min: từ bội số này trở lên, hiện "Lãi thực gấp X lần mức cho phép"
+# thay cho thanh so sánh. Chuỗi decimal, không dùng float.
+display:
+  show_multiple_min: "2"

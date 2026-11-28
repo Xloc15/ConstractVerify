@@ -112,6 +112,10 @@ class ReportNumbers(ContractModel):
     """null khi không tính được (rate_zone=unknown)."""
     rate_zone: RateZone
     cap_multiple: Rate | None
+    show_multiple: bool = False
+    """Design.md D15: True → màn Kết quả hiện "gấp X lần mức cho phép" (RateMultiple),
+    False → thanh so sánh (RateBar). Backend quyết theo `display.show_multiple_min`;
+    frontend chỉ đọc, không tự so `cap_multiple`."""
 
 
 class ReportCashFlow(ContractModel):
