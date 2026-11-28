@@ -1,0 +1,106 @@
+/* Trang chủ (Design.md §9.4). Chỉ dùng biến từ styles/tokens.css. */
+.page { min-height: 100dvh; display: flex; flex-direction: column; background: var(--color-canvas); }
+.main { flex: 1; }
+.container { width: 100%; max-width: var(--container-max); margin: 0 auto; padding: 0 var(--space-8); }
+
+/* ── SiteHeader ── */
+.header { position: sticky; top: 0; z-index: 10; height: var(--header-h); display: flex; align-items: center;
+  background: transparent; border-bottom: 1px solid transparent;
+  transition: background var(--motion-base) var(--ease-out), border-color var(--motion-base) var(--ease-out); }
+.headerScrolled { background: var(--color-surface); border-bottom-color: var(--color-border); }
+.headerInner { display: flex; align-items: center; gap: var(--space-8); }
+.logo { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-ink); text-decoration: none;
+  font-weight: 600; font-size: var(--text-h3); }
+.logo:hover { color: var(--color-ink); }
+.logoMark { width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--color-primary);
+  color: var(--color-on-primary); display: grid; place-items: center; }
+.nav { display: flex; gap: var(--space-6); margin-left: auto; }
+.nav a { color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 500; text-decoration: none; }
+.nav a:hover { color: var(--color-ink); }
+.headerCta { margin-left: var(--space-2); }
+.headerCtaHidden { visibility: hidden; }
+
+/* ── Nút (tạm cho đến khi có common/Button, §8.1) ── */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  border-radius: var(--radius-md); font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background var(--motion-fast) var(--ease-out); }
+.lg { height: var(--control-lg); padding: 0 var(--space-5); font-size: var(--text-body); }
+.md { height: var(--control-md); padding: 0 var(--space-4); font-size: var(--text-sm); }
+.primary { background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--shadow-xs); }
+.primary:hover { background: var(--color-primary-hover); color: var(--color-on-primary); }
+
+/* ── HomeHero ── */
+.hero { padding: var(--space-16) 0 var(--space-12); }
+.eyebrow { font-size: var(--text-xs); line-height: 16px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--color-primary); }
+.heroTitle { margin-top: var(--space-4); font-family: var(--font-display); font-weight: 600;
+  font-size: var(--text-hero); line-height: 52px; letter-spacing: -0.01em; max-width: 18ch; }
+.heroSub { margin-top: var(--space-4); font-size: 18px; line-height: 28px; color: var(--color-ink-2); max-width: 52ch; }
+.heroActions { margin-top: var(--space-8); display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.trust { margin-top: var(--space-5); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  font-size: 13px; color: var(--color-ink-3); }
+.trust li + li::before { content: "·"; margin-right: var(--space-2); }
+.trustList { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+
+/* ── Khối chung ── */
+.section { padding: var(--space-12) 0; scroll-margin-top: var(--header-h); }
+.h2 { font-size: var(--text-h2); line-height: 30px; font-weight: 600; }
+.sectionSub { margin-top: var(--space-2); color: var(--color-ink-2); }
+.card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs); padding: var(--space-6); }
+
+/* ── FeatureGrid ── */
+.grid3 { margin-top: var(--space-6); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+.iconTile { width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--color-brand-50);
+  color: var(--color-primary); display: grid; place-items: center; }
+.cardTitle { margin-top: var(--space-4); font-size: var(--text-h3); line-height: 26px; font-weight: 600; }
+.cardBody { margin-top: var(--space-2); font-size: 15px; color: var(--color-ink-2); }
+.example { margin-top: var(--space-4); padding: var(--space-3); border-radius: var(--radius-md);
+  background: var(--color-surface-sunken); font-size: var(--text-sm); font-style: italic; color: var(--color-ink-2); }
+
+/* ── HowItWorks ── */
+.steps { margin: var(--space-6) 0 0; padding: 0; list-style: none; display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+.step { position: relative; }
+.step:not(:last-child)::after { content: ""; position: absolute; top: 20px; left: 56px; right: calc(-1 * var(--space-6) + 8px);
+  border-top: 1px dashed var(--color-border-strong); }
+.stepNo { width: 40px; height: 40px; border-radius: var(--radius-full); border: 1.5px solid var(--color-primary);
+  color: var(--color-primary); display: grid; place-items: center; font-weight: 600; background: var(--color-surface); }
+.stepTitle { margin-top: var(--space-3); font-weight: 600; }
+.stepBody { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-ink-2); max-width: 32ch; }
+
+/* ── PrivacyBand ── */
+.privacy { display: grid; grid-template-columns: 7fr 5fr; gap: var(--space-8); align-items: center; }
+.privacyList { margin: var(--space-4) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-3); font-size: 15px; }
+.privacyList li { display: flex; gap: var(--space-2); }
+.privacyList svg { flex: none; margin-top: 3px; color: var(--color-primary); }
+.flow { display: grid; gap: var(--space-2); }
+.flowBox { padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  background: var(--color-surface-sunken); font-size: var(--text-sm); }
+.flowBox strong { display: block; font-weight: 600; color: var(--color-ink); }
+.flowBox span { color: var(--color-ink-2); }
+.flowArrow { justify-self: center; color: var(--color-ink-4); }
+
+/* ── FinalCta ── */
+.final { text-align: center; background: var(--color-brand-50); border: 1px solid var(--color-brand-100);
+  border-radius: var(--radius-xl); padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-4); justify-items: center; }
+.finalTitle { font-family: var(--font-display); font-weight: 600; font-size: var(--text-h1); line-height: 40px; }
+.finalBody { color: var(--color-ink-2); }
+
+/* ── SiteFooter ── */
+.footer { margin-top: var(--space-16); background: var(--color-ink); color: var(--color-on-primary); padding: var(--space-8) 0; }
+.footerInner { display: flex; gap: var(--space-8); justify-content: space-between; flex-wrap: wrap; font-size: var(--text-sm); }
+.footerText { color: var(--color-brand-200); max-width: 60ch; margin-top: var(--space-2); }
+
+@media (max-width: 1023px) {
+  .container { padding: 0 var(--space-6); }
+  .grid3, .steps, .privacy { grid-template-columns: 1fr; }
+  .step::after { display: none; }
+  .nav { display: none; }
+  .headerCta { margin-left: auto; }
+}
+@media (max-width: 767px) {
+  .container { padding: 0 var(--space-4); }
+  .heroTitle { font-size: var(--text-h1); line-height: 40px; }
+  .heroActions > * { flex: 1 1 100%; }
+}

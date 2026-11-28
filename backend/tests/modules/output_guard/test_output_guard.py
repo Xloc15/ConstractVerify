@@ -6,6 +6,7 @@ from app.modules.explain.formatting import money, multiple, percent
 from app.modules.explain.service import run as explain
 from app.modules.output_guard.numbers import tokens, unknown_numbers
 from app.modules.output_guard.service import run as guard
+from app.modules.output_guard.service import show_multiple
 
 
 def analyzed(pipeline, case="case02_deduction"):
@@ -91,3 +92,22 @@ def test_llm_headline_is_checked(pipeline_fixture, kb):
     )
     report = guard(draft, result.aggregated, result.calculation, confirmed, kb)
     assert "300%" not in report.headline
+
+
+def test_show_multiple_threshold(kb):
+    """Design.md D15: ngưỡng lấy từ product_rules.yaml, so trên Decimal, null → False."""
+    assert kb.display.show_multiple_min == Decimal("2")
+    assert show_multiple(Decimal("2"), kb) is True
+    assert show_multiple(Decimal("1.999"), kb) is False
+    assert show_multiple(Decimal("5.703125"), kb) is True
+    assert show_multiple(None, kb) is False
+
+
+def test_report_numbers_carry_show_multiple(pipeline_fixture):
+    """case03_daily (caution): cờ phải khớp với cap_multiple của chính báo cáo."""
+    for case in ("case02_deduction", "case03_daily", "case01_clean"):
+        report = analyzed(pipeline_fixture, case).report
+        if report.numbers is None:
+            continue
+        cap = report.numbers.cap_multiple
+        assert report.numbers.show_multiple is (cap is not None and cap >= Decimal("2")), case

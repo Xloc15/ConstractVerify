@@ -10,7 +10,7 @@
 
 ## 1. Tổng quan
 
-**ConstractVerify** là trợ lý AI cho người chuẩn bị ký hợp đồng vay. Người dùng **chụp ảnh hợp đồng**. Hệ thống làm 4 việc:
+**ConstractVerify** là trợ lý AI cho người chuẩn bị ký hợp đồng vay. Người dùng **tải lên ảnh hoặc tệp PDF của hợp đồng** trên web app (trình duyệt máy tính). Hệ thống làm 4 việc:
 
 1. Đọc hợp đồng và trích xuất dòng tiền thật của khoản vay.
 2. **Tính ra lãi suất thực**, kể cả phần lãi bị ngụy trang dưới dạng phí hoặc khấu trừ.
@@ -53,7 +53,7 @@
 ### 3.1 Trong phạm vi MVP
 
 - **Loại hợp đồng:** hợp đồng vay tiền **dân sự** bằng tiếng Việt: vay giữa cá nhân, vay cầm đồ, giấy vay tay, hợp đồng của các app vay không phải tổ chức tín dụng.
-- **Đầu vào:** ảnh chụp (1 đến nhiều trang) hoặc PDF; có thể chứa chữ viết tay.
+- **Đầu vào:** tệp tải lên: ảnh (JPG, PNG, HEIC; 1 đến nhiều trang) hoặc PDF; có thể chứa chữ viết tay. Người dùng có thể tự chụp bằng điện thoại rồi tải ảnh lên, nhưng app không dùng camera. Tệp Word (`.docx`) chưa hỗ trợ trong MVP: người dùng lưu thành PDF rồi tải lên.
 - **3 nhóm điều khoản rà soát:**
   1. Lãi suất, phí, khấu trừ (tính lãi suất thực).
   2. Trả chậm (lãi phạt, phạt vi phạm).
@@ -99,7 +99,7 @@ Phân loại được làm **bằng code** (bảng quyết định), dựa trên
 Kiến trúc **modular monolith** (nguyên khối chia module): backend là 1 ứng dụng FastAPI gồm 9 module theo luồng; frontend là 1 ứng dụng web riêng. Các module không gọi nhau; thứ tự chạy do `pipeline` điều phối.
 
 ```
-[Frontend: ScanScreen]
+[Frontend: UploadScreen]
         │  ảnh/PDF + lender_type (loại bên cho vay người dùng chọn)
         ▼
  0. ingest (code)
@@ -175,7 +175,7 @@ Ghi chú khác về luồng:
 
 | Thành phần | Lựa chọn |
 |---|---|
-| Frontend | Web mobile-first (ưu tiên giao diện điện thoại), dùng camera trình duyệt |
+| Frontend | Web app desktop-first (ưu tiên trình duyệt máy tính, vẫn dùng được trên màn hẹp); đưa hợp đồng vào bằng **tải tệp lên** (kéo thả, chọn tệp, dán ảnh), không dùng camera. Chi tiết: `Design.md` |
 | Backend | FastAPI (Python), Pydantic (kiểm tra cấu trúc dữ liệu) |
 | CV / OCR | OpenCV, Vision LLM API (dự phòng: PaddleOCR) |
 | Tính toán | Python `Decimal`; giải nghiệm IRR bằng chia đôi khoảng (bisection) trên `Decimal`; `scipy.optimize.brentq` chỉ dùng làm đáp án đối chứng trong test |

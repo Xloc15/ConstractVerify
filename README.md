@@ -27,7 +27,7 @@ Yêu cầu: Python ≥ 3.12 và [uv](https://docs.astral.sh/uv/), Node ≥ 20.
 cp .env.example .env
 make install
 make dev-backend    # http://localhost:8000/api/health
-make dev-frontend   # http://localhost:5173 (điện thoại cùng Wi-Fi: http://<IP-máy>:5173)
+make dev-frontend   # http://localhost:5173
 make test
 ```
 

@@ -1,0 +1,130 @@
+{
+  "case_id": "case02_deduction",
+  "report": {
+    "schema_version": "1.0",
+    "input_hash": "sha256:78a08640896e3540f64ec48cb4b31bcd3601d359a843b38da952b0ae2209e90f",
+    "verdict": "high_risk",
+    "verdict_reason_code": "RATE_CRIMINAL_LEVEL",
+    "headline": "Không nên ký: lãi thực khoảng 114,06%/năm, gấp 5,7 lần mức tối đa pháp luật cho phép.",
+    "disclaimer": "ConstractVerify là công cụ cảnh báo sớm, không thay thế luật sư hay cơ quan có thẩm quyền. Căn cứ pháp luật hiển thị là bản tóm tắt chưa được người có chuyên môn duyệt. Bạn nên hỏi tư vấn viên pháp lý trước khi ký.",
+    "branch_status": {
+      "rule_engine": "ok",
+      "clause_analysis": "ok"
+    },
+    "numbers": {
+      "amount_received": 8000000,
+      "total_paid": 10300000,
+      "term": null,
+      "legal_rate": "1.140625",
+      "rate_zone": "criminal_level",
+      "cap_multiple": "5.703125",
+      "show_multiple": true
+    },
+    "breakdown": {
+      "cashflows": [
+        {
+          "date": "2026-01-01",
+          "label": "Nhận tiền",
+          "amount": -8000000,
+          "kind": "disbursement"
+        },
+        {
+          "date": "2026-04-03",
+          "label": "Trả kỳ 1",
+          "amount": 10300000,
+          "kind": "repayment"
+        }
+      ],
+      "cost_items": [
+        {
+          "label": "Tiền lãi theo lịch trả",
+          "amount_total": 300000,
+          "reason": "Phần phải trả theo lịch vượt số tiền gốc ghi trên giấy."
+        },
+        {
+          "label": "phí hồ sơ",
+          "amount_total": 2000000,
+          "reason": "Bị trừ ngay khi nhận tiền."
+        }
+      ]
+    },
+    "findings": [
+      {
+        "id": "fr1",
+        "type": "fraud_signal",
+        "severity": "high",
+        "action": "do_not_sign",
+        "title": "Dấu hiệu cho vay lãi nặng",
+        "impact": "Lãi thực khoảng 114,06%/năm, gấp 5,7 lần mức tối đa 20%/năm.",
+        "explanation": "Bạn thực nhận 8.000.000đ nhưng tổng phải trả 10.300.000đ, tức chi phí vay 2.300.000đ. Lãi suất gấp từ 5 lần mức tối đa trở lên là dấu hiệu của cho vay lãi nặng. Đây là cảnh báo, không phải kết luận có hành vi phạm tội: việc đó do cơ quan có thẩm quyền xác định.",
+        "quote": null,
+        "calc_text": "Chi phí vay 2.300.000đ trên dư nợ bình quân trong 92 ngày ≈ 114,06%/năm",
+        "citations": [
+          {
+            "chunk_id": "blhs2015-d201",
+            "label": "BLHS 2015 (sửa đổi 2017), Điều 201",
+            "url": "https://vbpl.vn/"
+          },
+          {
+            "chunk_id": "nq01-2021-hdtp",
+            "label": "NQ 01/2021/NQ-HĐTP",
+            "url": "https://vbpl.vn/"
+          }
+        ],
+        "questions_for_lender": [
+          "Có thể ghi đúng số tiền thực nhận vào hợp đồng không?"
+        ]
+      },
+      {
+        "id": "fr2",
+        "type": "unfavorable",
+        "severity": "high",
+        "action": "ask_lender",
+        "title": "Tiền thực nhận thấp hơn số ghi trên giấy",
+        "impact": "Giấy ghi 10.000.000đ nhưng bạn chỉ nhận 8.000.000đ.",
+        "explanation": "Khoản chênh 2.000.000đ bị giữ lại ngay khi nhận tiền, nhưng bạn vẫn phải trả theo số ghi trên giấy. Khoản chênh này được tính vào chi phí vay khi tính lãi thực.",
+        "quote": {
+          "text": "Phí hồ sơ 2.000.000đ trừ ngay khi giải ngân",
+          "page": 1,
+          "clause_id": "c3",
+          "clause_label": null,
+          "highlights": [
+            "Phí hồ sơ 2.000.000đ trừ ngay khi giải ngân"
+          ]
+        },
+        "calc_text": null,
+        "citations": [
+          {
+            "chunk_id": "nq01-2021-hdtp",
+            "label": "NQ 01/2021/NQ-HĐTP",
+            "url": "https://vbpl.vn/"
+          }
+        ],
+        "questions_for_lender": [
+          "Có thể ghi đúng số tiền thực nhận 8.000.000đ vào hợp đồng không?"
+        ]
+      }
+    ],
+    "questions_for_lender": [
+      "Có thể ghi đúng số tiền thực nhận vào hợp đồng không?",
+      "Có thể ghi đúng số tiền thực nhận 8.000.000đ vào hợp đồng không?"
+    ],
+    "glossary": [
+      {
+        "term": "Lãi thực",
+        "meaning": "Tổng chi phí vay (lãi, phí, khoản bị trừ) quy ra phần trăm mỗi năm trên số tiền bạn thực sự nhận và còn giữ.",
+        "example": "Nhận 8 triệu, sau 3 tháng trả 10,3 triệu thì chi phí vay là 2,3 triệu."
+      },
+      {
+        "term": "Mức lãi tối đa",
+        "meaning": "Mức lãi suất cao nhất mà các bên được thỏa thuận trong hợp đồng vay dân sự, theo Bộ luật Dân sự là 20% mỗi năm.",
+        "example": null
+      },
+      {
+        "term": "Cho vay lãi nặng",
+        "meaning": "Cho vay với lãi suất gấp nhiều lần mức tối đa. Lãi cao chỉ là dấu hiệu; có phạm tội hay không do cơ quan có thẩm quyền xác định.",
+        "example": null
+      }
+    ]
+  }
+}

@@ -89,6 +89,11 @@ def _breakdown(calc, confirmed, kb: KnowledgeBase) -> ReportBreakdown | None:
     return ReportBreakdown(cashflows=flows, cost_items=costs)
 
 
+def show_multiple(cap_multiple, kb: KnowledgeBase) -> bool:
+    """Design.md D15: so trên Decimal; không có bội số thì luôn hiện thanh so sánh."""
+    return cap_multiple is not None and cap_multiple >= kb.display.show_multiple_min
+
+
 def run(
     draft: ReportDraft,
     aggregated: AggregatedResult,
@@ -173,6 +178,7 @@ def run(
             legal_rate=calc.legal_rate.value,
             rate_zone=calc.rate_zone,
             cap_multiple=calc.cap_multiple,
+            show_multiple=show_multiple(calc.cap_multiple, kb),
         )
     return Report(
         input_hash=confirmed.hash if confirmed is not None else aggregated.input_hash,

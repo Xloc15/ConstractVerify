@@ -2,7 +2,7 @@
 
 - Ngày: 27/11/2026
 - Nhóm: **Lộc** (Software Engineering) · **Hưng** (Computer Vision)
-- Tài liệu liên quan: `ConstractVerify_Rule.md` (yêu cầu), `ConstractVerify_Kien_truc_va_cau_truc_repo.md` (kiến trúc, repo), `Design.md` (UI, sẽ viết)
+- Tài liệu liên quan: `ConstractVerify_Rule.md` (yêu cầu), `ConstractVerify_Kien_truc_va_cau_truc_repo.md` (kiến trúc, repo), `Design.md` (UI, bản 2.2: web app desktop, tải tệp lên; quyết định đã chốt ở §0, §0.1, §15.2)
 - Cách làm: chạy **local** trên máy; làm xong module nào thì làm UI cho phần đó để test thủ công ngay.
 
 ---
@@ -33,7 +33,7 @@ Mỗi người làm cả backend lẫn UI của phần mình. Hai người chỉ
 | `knowledge/scope.yaml` | Từ khóa cho từng `SignalCode` (Data_Contracts §1) + bảng phạm vi. **Hưng viết, Lộc duyệt nội dung** vì phần này mang tính pháp lý |
 | `knowledge/templates/extraction.vi.yaml` | Câu hiển thị cho các mã do module của Hưng sinh ra: `missing[].impact_code`, `inconsistencies[].detail_code`, `Classification.reason_codes`. Lộc duyệt các câu có nội dung pháp lý |
 | `knowledge/glossary/confirm.vi.yaml` | Thuật ngữ hiện trên ScanScreen/ConfirmScreen ("tiền thực nhận", "khấu trừ", "giải ngân"…). Lộc duyệt |
-| Frontend | `ScanScreen` (chụp/chọn ảnh, sắp trang, chọn loại bên cho vay, cảnh báo ảnh mờ), `ConfirmScreen` (số liệu kèm vùng ảnh gốc, tô màu trường thiếu / tin cậy thấp / suy ra, xác nhận bản chất khoản tiền) |
+| Frontend | **PR đổi tên trước** (Design D10): `ScanScreen` → `UploadScreen`, `/scan` → `/upload` (giữ chuyển hướng), bỏ `capture="environment"`. **Thêm dependency frontend** trong một PR (Design §15.2 X7). `UploadScreen` (tải tệp lên, sắp thứ tự, chọn loại bên cho vay, cảnh báo ảnh mờ; không nhận `.docx`, D13), `ConfirmScreen` (chia đôi: ảnh trang gốc + số liệu, tô màu trường thiếu / tin cậy thấp / suy ra, xác nhận bản chất khoản tiền), `DocumentViewer` dùng chung (Lộc dùng lại ở màn Kết quả). Tất cả là P0 (Design §0.1) |
 | Dữ liệu và đánh giá | Bộ ảnh test: in hợp đồng mẫu rồi chụp lại trong nhiều điều kiện (nghiêng, thiếu sáng, lóa, viết tay); `expected.json` phần trích xuất; đo **độ đúng từng trường** |
 
 ### 2.2 Lộc: xử lý, phân tích, RAG, khung hệ thống
@@ -48,7 +48,7 @@ Mỗi người làm cả backend lẫn UI của phần mình. Hai người chỉ
 | `modules/output_guard/` | Kiểm số, trích dẫn, từ phủ định, cụm từ cấm, disclaimer; thay đoạn lỗi bằng template |
 | `knowledge/` (phần pháp lý và kết luận) | `rules.yaml`, `traps.json` (gồm `max_type`, `rate_related`, `applies_to`), `legal_chunks.jsonl`, `SOURCES.md`; `templates/findings.vi.yaml`, `verdicts.vi.yaml`, `assumptions.vi.yaml` (câu cho `trap_code`, `rule_id`, `verdict_reason_code`, `AssumptionCode`); `glossary/legal.vi.yaml` (thuật ngữ pháp lý trên ReportScreen); `docs/TrapCheck.md`. Duyệt `scope.yaml`, `templates/extraction.vi.yaml`, `glossary/confirm.vi.yaml` |
 | Xác minh pháp lý | Tra nguồn chính thức cho mọi quy tắc trong `rules.yaml` và đoạn luật trong `legal_chunks.jsonl` (gồm NQ 01/2021, NQ 01/2019, Đ.418, Đ.466 BLDS); ghi `verified_by`, `verified_date`, `SOURCES.md` |
-| Frontend | `ReportScreen` (kết luận tổng, thẻ finding, bảng tính, trích dẫn, glossary, nút "Xóa dữ liệu") |
+| Frontend | Khung app (`AppShell`, header, `Stepper`) · `ReportScreen` (kết luận tổng, thẻ finding, bảng tính, trích dẫn, glossary, nút "Xóa dữ liệu") · `HomeScreen` bản gọn: **P0** · `DashboardScreen` (lịch sử cục bộ, D12), Báo cáo mẫu (`make sample-report` từ `case02_deduction`), trang Quyền riêng tư / Phiên hết hạn / 404: **P1** (Design §0.1, §9.4–§9.7) |
 | Đánh giá | `expected.json` phần phân tích; đo recall theo mã bẫy, tỷ lệ báo oan, grounding; `evaluation/run.py` |
 
 ### 2.3 Về khối lượng
@@ -147,7 +147,7 @@ case01_khau_tru_phi_ho_so/
 | `knowledge/scope.yaml`, `knowledge/lexicon/`, `knowledge/templates/extraction.vi.yaml`, `knowledge/glossary/confirm.vi.yaml` | Hưng | Lộc duyệt `scope.yaml`, các câu có nội dung pháp lý trong `extraction.vi.yaml` và `confirm.vi.yaml` |
 | `knowledge/` còn lại | Lộc | Thay đổi các mục trong mục 3.5 phải báo Hưng |
 | `frontend/src/components/common/` | Cả hai | Ai cần trước thì làm trước, theo `Design.md`, người kia duyệt |
-| `frontend/src/i18n/vi.ts` | Cả hai | Chia theo nhóm khóa: `scan.*`, `confirm.*` (Hưng) · `report.*`, `common.*` (Lộc) |
+| `frontend/src/i18n/vi.ts` | Cả hai | Chia theo nhóm khóa: `upload.*` (trước đây `scan.*`), `confirm.*` (Hưng) · `report.*`, `common.*`, `home.*`, `dashboard.*`, `privacy.*` (Lộc) |
 | `Design.md` | Cả hai | Chốt ngày 1 |
 | `pyproject.toml`, file lock, `package.json` | Cả hai | Mỗi lúc chỉ một người thêm thư viện; xung đột file lock thì tạo lại bằng lệnh, không sửa tay |
 
@@ -185,6 +185,7 @@ Parse số tiền theo quy ước Việt Nam: **dấu chấm phân cách hàng n
 ### 5.4 Lỗi và log
 
 - Dùng chung một kiểu lỗi `AppError(code: str, message_vi: str, detail: dict | None)`. `code` dạng `INGEST_BLURRY`, `EXTRACTION_SCHEMA_INVALID`…, để frontend hiển thị theo một cách thống nhất.
+- Mã đang có ở `ingest`: `INGEST_INVALID_FILE`, `INGEST_TOO_LARGE`, `INGEST_TOO_MANY_PAGES`, `INGEST_BLURRY`, `INGEST_ORDER_INVALID`; `INGEST_POSSIBLE_GLARE` là **cảnh báo**, không chặn. Cần thêm `SESSION_EXPIRED` (Lộc, route phiên/báo cáo/intake khi phiên không còn). `NETWORK_ERROR` do frontend tự sinh, backend không dùng. Thêm mã mới thì cập nhật cả bảng Design.md §8.12a.
 - Log dạng JSON, gắn `session_id`, đo thời gian từng module. **Che CCCD và số điện thoại** trước khi ghi log.
 
 ### 5.5 Git
@@ -227,35 +228,24 @@ Trên frontend thêm trang `/dev`: hiện JSON thô bên cạnh UI và **so vớ
 
 - **Token:** màu cho 4 mức kết luận (✅ ⚠️ ❌ ❓) và 3 loại finding (⚖️ ⚠️ 🚨); cỡ chữ; khoảng cách; bo góc.
 - **Component dùng chung:** `Button`, `Card`, `Badge`, `ConfidenceTag`, `LoadingState`, `ErrorState`, `EmptyState`, `Disclaimer`.
-- **Bố cục mobile-first:** chiều rộng chuẩn 360–430px; nút chính đặt dưới, dễ bấm bằng ngón cái.
+- **Bố cục desktop-first:** thiết kế cho 1280–1440px, dùng đầy đủ từ 1024px, không tràn ngang ở màn hẹp (Design.md D8, §5).
 - **Trạng thái của mỗi màn:** đang tải, lỗi, rỗng, thành công.
 - **Câu chữ:** tiếng Việt, đặt hết trong `i18n/vi.ts`; thuật ngữ pháp lý có giải thích.
 
-### 6.3 Dùng camera điện thoại khi vẫn chạy local
+### 6.3 Tải tệp lên khi chạy local
 
-**Cách mặc định:** dùng thẻ input file, không dùng `getUserMedia`:
+Từ Design.md 2.0, app **không dùng camera** (không `capture="environment"`, không `getUserMedia`). Người dùng tải tệp lên trên trình duyệt máy tính:
 
 ```html
-<input type="file" accept="image/*" capture="environment">
+<input type="file" multiple accept="image/jpeg,image/png,image/heic,image/heif,application/pdf,.heic,.heif">
 ```
 
-- Thẻ này mở ứng dụng camera gốc của điện thoại và **chạy được qua HTTP thường trong mạng LAN**. Ngược lại, `getUserMedia` chỉ chạy trong secure context (HTTPS hoặc `localhost`).
-- Ảnh từ camera gốc nét hơn ảnh chụp từ luồng video trình duyệt.
-- Trên máy tính, chính thẻ đó tự chuyển thành hộp chọn file, nên một đoạn code dùng được cho cả hai.
+- Ba cách đưa tệp vào, cùng đi qua một hàm `onAddFiles(files)`: kéo thả vào `Dropzone`, bấm "Chọn tệp từ máy", dán ảnh bằng Ctrl+V (Design.md §9.1).
+- Frontend kiểm tra trước loại tệp, dung lượng, số tệp theo cấu hình (hiện tại 5 tệp / 5 trang / 10 MiB, HUNG_HANDOFF §3); backend vẫn kiểm lại.
+- Frontend gọi backend qua **proxy của Vite** (`/api` → `http://localhost:8000`) để tránh lỗi CORS. Chạy và demo trên `http://localhost:5173`, không cần HTTPS hay mạng LAN.
+- Ảnh test chụp bằng điện thoại thì chép sang máy tính rồi tải lên như tệp bình thường.
 
-**Cách để điện thoại truy cập máy đang chạy local:**
-1. Điện thoại và máy tính dùng cùng một mạng Wi-Fi.
-2. Frontend: `server.host: true` trong `vite.config.ts`. Backend: `uvicorn app.main:app --host 0.0.0.0`.
-3. Frontend gọi backend qua **proxy của Vite** (`/api` → `http://localhost:8000`), để tránh lỗi CORS (chặn gọi API khác nguồn) và để điện thoại chỉ cần một địa chỉ.
-4. Mở cổng trong firewall của máy (Windows: cho phép Python và Node trong Windows Defender Firewall).
-5. Trên điện thoại mở `http://<IP-máy>:5173`.
-
-**Khi nào cần HTTPS:** khi muốn có khung căn hợp đồng ngay trên màn hình camera (phải dùng `getUserMedia`), hoặc khi demo không chung Wi-Fi. Có ba cách:
-- Plugin `@vitejs/plugin-basic-ssl` (chứng chỉ tự ký, điện thoại sẽ báo cảnh báo bảo mật, bấm cho qua).
-- `cloudflared tunnel` hoặc `ngrok` (có URL HTTPS công khai; **chỉ dùng hợp đồng giả**).
-- Chuyển tiếp cổng qua USB với Android (`chrome://inspect` → Port forwarding).
-
-**Lưu ý cho `ingest`:** iPhone có thể gửi ảnh HEIC. Ảnh từ camera gốc thường 3–5MB, nên frontend nén về cạnh dài khoảng 2000px trước khi upload.
+**Lưu ý cho `ingest`:** ảnh từ iPhone có thể là HEIC (trình duyệt thường không xem trước được, Design.md hiện icon thay ảnh thu nhỏ). Ảnh điện thoại thường 3–5MB, nên frontend nén về cạnh dài khoảng 2000px trước khi upload.
 
 ---
 
@@ -264,11 +254,11 @@ Trên frontend thêm trang `/dev`: hiện JSON thô bên cạnh UI và **so vớ
 | Ngày | Hưng | Lộc | Mốc kiểm tra |
 |---|---|---|---|
 | 1 | **Cùng nhau:** chốt `contracts/` + enum + chữ ký hàm; viết 3–5 fixture case; chốt `Design.md`; cài công cụ. **Riêng:** đo thời gian Vision LLM với 1 hợp đồng 3 trang | **Cùng nhau:** như bên trái. **Riêng:** khởi tạo repo, khung backend + frontend; nháp công thức `legal_rate` | Schema đóng băng; fixture có đáp án; repo chạy "hello" trên cả hai máy |
-| 2 | `ingest` + `ScanScreen`; prompt extraction v1 | `pipeline`, `api`, `storage`, `LLMClient` (fake/replay), chế độ `EXTRACTION_MODE=fixture`; `rule_engine/rates.py` + test | **Luồng đầy đủ chạy được với fixture** (upload → báo cáo dạng thô) |
+| 2 | PR đổi tên D10 + PR dependency frontend; `ingest` + `UploadScreen`; prompt extraction v1 | `pipeline`, `api`, `storage`, `LLMClient` (fake/replay), chế độ `EXTRACTION_MODE=fixture`; `rule_engine/rates.py` + test | **Luồng đầy đủ chạy được với fixture** (upload → báo cáo dạng thô) |
 | 3 | Hậu xử lý extraction (`vn_money`, `coverage`, `missing`, che dữ liệu cá nhân); `classify` + `scope.yaml`; `lexicon/`; `templates/extraction.vi.yaml` | `rule_engine/checks`; `knowledge/` (`legal_chunks`, `traps`, `rules`) + `TrapCheck.md`; `clause_analysis/retriever`; bắt đầu xác minh pháp lý | Ảnh thật → `ExtractionResult`; fixture → `CalculationResult` khớp đáp án |
-| 4 | `confirm` (backend) + `ConfirmScreen` + `glossary/confirm.vi.yaml`; in và chụp bộ ảnh test | `clause_analysis` (LLM #2, chạy nền); `aggregate` | **1 ảnh thật chạy trọn luồng** trên điện thoại qua LAN |
-| 5 | Chỉnh prompt trên tập **dev**; đo độ đúng từng trường | `explain` + `output_guard` + `ReportScreen` + `templates/` và `glossary/legal.vi.yaml`; xong xác minh pháp lý | Có số liệu đánh giá lần 1 |
-| 6 | Sửa lỗi theo đánh giá; ghi cache demo (`replay`) | Sửa lỗi theo đánh giá; chạy tập **test** (chỉ 1 lần) | Số liệu cuối cho slide |
+| 4 | `confirm` (backend) + `ConfirmScreen` + `glossary/confirm.vi.yaml`; in và chụp bộ ảnh test | `clause_analysis` (LLM #2, chạy nền); `aggregate` | **1 ảnh thật chạy trọn luồng** trên trình duyệt máy tính (tải tệp lên) |
+| 5 | Chỉnh prompt trên tập **dev**; đo độ đúng từng trường | `explain` + `output_guard` (thêm `numbers.show_multiple`, `SESSION_EXPIRED`) + `ReportScreen` + `HomeScreen` bản gọn + `templates/` và `glossary/legal.vi.yaml`; xong xác minh pháp lý | Có số liệu đánh giá lần 1 |
+| 6 | Sửa lỗi theo đánh giá; ghi cache demo (`replay`) | Sửa lỗi theo đánh giá; chạy tập **test** (chỉ 1 lần); P1 nếu kịp: `DashboardScreen`, báo cáo mẫu, trang phụ | Số liệu cuối cho slide |
 | 7 | **Cùng nhau:** đóng băng code, slide, kịch bản demo, tổng duyệt | | Demo tổng duyệt |
 
 **Họp nhanh mỗi ngày 15 phút:** hôm qua xong gì, hôm nay làm gì, có cần đổi `contracts/` không.

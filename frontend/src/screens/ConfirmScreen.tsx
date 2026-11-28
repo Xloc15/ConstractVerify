@@ -7,7 +7,7 @@ import FieldEditor from "../components/confirm/FieldEditor";
 import MoneyItemEditor, { decisionFor, Select } from "../components/confirm/MoneyItemEditor";
 import TermsEditor from "../components/confirm/TermsEditor";
 import ExtraTerms from "../components/confirm/ExtraTerms";
-import LenderKindSelect from "../components/scan/LenderKindSelect";
+import LenderKindSelect from "../components/upload/LenderKindSelect";
 import { vi } from "../i18n/vi";
 
 function initialEdits(data: Snapshot): Edits {
@@ -46,7 +46,7 @@ export default function ConfirmScreen() {
         setData(result);
         if (result.extraction) setEdits(initialEdits(result));
         if (result.status === "extracting" || result.status === "uploaded") timer = setTimeout(load, 1200);
-      } catch (err) { if (active) setError(err instanceof Error ? err : new Error(vi.scan.failed)); }
+      } catch (err) { if (active) setError(err instanceof Error ? err : new Error(vi.upload.failed)); }
     }
     load();
     return () => { active = false; clearTimeout(timer); };
@@ -65,7 +65,7 @@ export default function ConfirmScreen() {
     if (!next) return;
     setBusy(true); setError(undefined);
     try { const result = await confirm(sessionId, next); setData(result); setEdits(initialEdits(result)); setSaved(true); }
-    catch (err) { setError(err instanceof Error ? err : new Error(vi.scan.failed)); }
+    catch (err) { setError(err instanceof Error ? err : new Error(vi.upload.failed)); }
     finally { setBusy(false); }
   }
   const derived = error instanceof ApiError && error.code === "CONFIRM_DERIVED_REQUIRED" ? error.detail : null;
@@ -76,7 +76,7 @@ export default function ConfirmScreen() {
   return <IntakeLayout step={2}>
     {!data && !error && <p role="status">{vi.confirm.loading}</p>}
     {error && <div className="error" role="alert">{error.message}<div className="actions"><button onClick={() => setReload(n => n + 1)}>{vi.confirm.retry}</button></div></div>}
-    {data?.classification?.scope === "out_of_scope" ? <section className="panel"><h1>{vi.confirm.outside}</h1><Link to="/scan">{vi.confirm.back}</Link></section> : extraction && edits && <>
+    {data?.classification?.scope === "out_of_scope" ? <section className="panel"><h1>{vi.confirm.outside}</h1><Link to="/upload">{vi.confirm.back}</Link></section> : extraction && edits && <>
       <section className="panel"><h1>{vi.confirm.heading}</h1><p className="muted">{vi.confirm.help}</p>
         {data?.classification?.scope === "needs_verification" && <p className="notice">{vi.confirm.warningScope}</p>}
         <fieldset disabled={busy} className="stack"><LenderKindSelect value={edits.lender_kind ?? "unknown"} onChange={(lender: LenderKind) => change({ ...edits, lender_kind: lender })} />
@@ -107,7 +107,7 @@ export default function ConfirmScreen() {
         </div>;
       })}</section>}
       <details className="panel"><summary>{vi.confirm.source}</summary>
-        {data?.page_quality?.some(q => q.warnings.length > 0) && <p className="notice">{vi.scan.glare}</p>}
+        {data?.page_quality?.some(q => q.warnings.length > 0) && <p className="notice">{vi.upload.glare}</p>}
         {data?.page_urls?.filter(url => url.startsWith(`/api/sessions/${encodeURIComponent(sessionId)}/`)).map((url, i) => <img key={url} src={url} alt={`${vi.confirm.page} ${i + 1}`} style={{ width: "100%", maxWidth: 600 }} />)}
         {extraction.clauses.map(clause => <blockquote className="evidence" key={clause.id}>{clause.text}</blockquote>)}</details>
       {derived && <section className="panel"><h2>{vi.confirm.seeDerived}</h2>

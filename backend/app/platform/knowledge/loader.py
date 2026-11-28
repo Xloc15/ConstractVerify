@@ -11,6 +11,7 @@ from app.contracts.intake import IntakeKnowledge
 
 from .models import (
     AssumptionTemplate,
+    DisplayRules,
     FindingTemplate,
     GlossaryTerm,
     GuardConfig,
@@ -121,6 +122,7 @@ def _load(root: Path) -> KnowledgeBase:
             report=ReportLabels(**_yaml(root / "templates/report.vi.yaml")),
         ),
         guard=GuardConfig(**_yaml(root / "templates/guard.yaml")),
+        display=DisplayRules(**(product.get("display") or {})),
         glossary={**confirm_glossary, **legal_glossary},
     )
 

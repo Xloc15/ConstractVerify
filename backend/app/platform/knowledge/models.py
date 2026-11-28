@@ -140,6 +140,13 @@ class ReportLabels(_Model):
     field_labels: dict[str, str]
 
 
+class DisplayRules(_Model):
+    """Quy tắc hiển thị (product_rules.yaml › display), Design.md D15. Không phải ngưỡng pháp lý."""
+
+    show_multiple_min: Rate = Decimal("2")
+    """`cap_multiple` ≥ ngưỡng này → `ReportNumbers.show_multiple = True`."""
+
+
 class GuardConfig(_Model):
     forbidden_phrases: list[str]
     negation_words: list[str]
@@ -170,6 +177,7 @@ class KnowledgeBase(_Model):
     chunks: dict[str, LegalChunk]
     templates: Templates
     guard: GuardConfig
+    display: DisplayRules = DisplayRules()
     glossary: dict[str, GlossaryTerm]
     """Gộp glossary/confirm.vi.yaml + glossary/legal.vi.yaml (khóa không trùng)."""
 

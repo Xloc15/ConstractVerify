@@ -1868,6 +1868,11 @@ export interface components {
             rate_zone: components["schemas"]["RateZone"];
             /** Cap Multiple */
             cap_multiple: string | null;
+            /**
+             * Show Multiple
+             * @default false
+             */
+            show_multiple: boolean;
         };
         /** ReportQuote */
         ReportQuote: {

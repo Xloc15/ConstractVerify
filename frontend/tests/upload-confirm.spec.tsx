@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { vi as text } from "../src/i18n/vi";
-import ScanScreen from "../src/screens/ScanScreen";
+import UploadScreen from "../src/screens/UploadScreen";
+import HomeScreen from "../src/screens/HomeScreen";
+import App from "../src/App";
 import ConfirmScreen from "../src/screens/ConfirmScreen";
 import { ApiError } from "../src/api/client";
 import raw from "../../backend/tests/fixtures/cases/case01_clean/extraction.json";
@@ -20,21 +22,47 @@ function confirmation() {
   render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen />} /></Routes></MemoryRouter>);
 }
 
-describe("Scan", () => {
-  it("requires files and consent before sending", () => {
-    render(<MemoryRouter><ScanScreen /></MemoryRouter>);
-    expect(screen.getByRole("button", { name: text.scan.start })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(text.scan.choose), { target: { files: [new File(["fake"], "test.png", { type: "image/png" })] } });
-    expect(screen.getByRole("button", { name: text.scan.start })).toBeDisabled();
+const png = (name = "test.png") => new File(["fake"], name, { type: "image/png" });
+const chooseLender = () => fireEvent.change(screen.getByLabelText(text.upload.lender), { target: { value: "individual" } });
+
+describe("Upload", () => {
+  it("requires files, lender and consent before sending, with the reason shown", () => {
+    render(<MemoryRouter><UploadScreen /></MemoryRouter>);
+    const start = () => screen.getByRole("button", { name: text.upload.start });
+    expect(start()).toBeDisabled();
+    expect(screen.getByText(text.upload.needFile)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(text.upload.choose), { target: { files: [png()] } });
+    expect(screen.getByText(text.upload.needLender)).toBeInTheDocument();
+    chooseLender();
+    expect(screen.getByText(text.upload.needConsent)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox"));
-    expect(screen.getByRole("button", { name: text.scan.start })).toBeEnabled();
+    expect(start()).toBeEnabled();
+  });
+  it("has no camera capture input", () => {
+    const { container } = render(<MemoryRouter><UploadScreen /></MemoryRouter>);
+    expect(container.querySelector("input[capture]")).toBeNull();
+    expect(container.querySelectorAll("input[type=file]")).toHaveLength(1);
+  });
+  it("rejects Word files with a save-as-PDF hint and keeps valid ones", () => {
+    render(<MemoryRouter><UploadScreen /></MemoryRouter>);
+    const docx = new File(["x"], "hop-dong.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    fireEvent.change(screen.getByLabelText(text.upload.choose), { target: { files: [docx, png("trang1.png")] } });
+    expect(screen.getByRole("alert")).toHaveTextContent(text.upload.wordNotSupported("hop-dong.docx"));
+    expect(screen.getByText(/trang1\.png/)).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+\. hop-dong\.docx$/)).toBeNull();
+  });
+  it("accepts dropped files", () => {
+    const { container } = render(<MemoryRouter><UploadScreen /></MemoryRouter>);
+    fireEvent.drop(container.querySelector("section")!, { dataTransfer: { files: [png("keo-tha.png")] } });
+    expect(screen.getByText(/keo-tha\.png/)).toBeInTheDocument();
   });
   it("shows the missing pipeline error without fake success", async () => {
     api.scan.mockRejectedValue(new ApiError("INTAKE_PIPELINE_UNAVAILABLE", "Chưa có pipeline"));
-    render(<MemoryRouter><ScanScreen /></MemoryRouter>);
-    fireEvent.change(screen.getByLabelText(text.scan.choose), { target: { files: [new File(["fake"], "test.png")] } });
+    render(<MemoryRouter><UploadScreen /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText(text.upload.choose), { target: { files: [png()] } });
+    chooseLender();
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByRole("button", { name: text.scan.start }));
+    fireEvent.click(screen.getByRole("button", { name: text.upload.start }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Chưa có pipeline");
   });
 });
@@ -62,5 +90,19 @@ describe("Confirm", () => {
     fireEvent.click(screen.getByRole("button", { name: text.confirm.acceptDerived }));
     await waitFor(() => expect(api.confirm).toHaveBeenCalledTimes(2));
     expect(api.confirm.mock.calls[1][1].confirmed_derived).toEqual(["fields.amount_received"]);
+  });
+});
+
+describe("Home and routes", () => {
+  it("renders the home page with one visible primary action", () => {
+    render(<MemoryRouter><HomeScreen /></MemoryRouter>);
+    expect(screen.getByRole("heading", { level: 1, name: text.home.title })).toBeInTheDocument();
+    const starts = screen.getAllByRole("link", { name: text.home.start });
+    // Hero + cuối trang; nút trên header ẩn khỏi cây trợ năng khi hero còn trong màn (§1.5).
+    expect(starts.every(a => a.getAttribute("href") === "/upload")).toBe(true);
+  });
+  it("redirects the old /scan route to /upload", () => {
+    render(<MemoryRouter initialEntries={["/scan"]}><App /></MemoryRouter>);
+    expect(screen.getByRole("heading", { name: text.upload.heading })).toBeInTheDocument();
   });
 });
