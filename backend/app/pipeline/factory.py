@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from app.config import Settings
 from app.contracts.errors import AppError
 from app.platform.knowledge.loader import load_knowledge
+from app.platform.llm.providers.gemini import GeminiClient
 from app.platform.llm.providers.openai import OpenAIVisionClient
 from app.platform.llm.replay import RecordingLLM, ReplayLLM
 from app.platform.storage.sessions import SessionStore
@@ -16,9 +17,14 @@ from .orchestrator import Pipeline
 log = logging.getLogger(__name__)
 
 
-def _real(settings: Settings, model: str):
+def _real(settings: Settings, model: str, timeout: float = 25):
     try:
-        client = OpenAIVisionClient(api_key=settings.llm_api_key, model=model)
+        if settings.llm_backend == "gemini":
+            client = GeminiClient(api_key=settings.gemini_api_key, model=model, timeout=timeout)
+        elif settings.llm_backend == "openai":
+            client = OpenAIVisionClient(api_key=settings.llm_api_key, model=model, timeout=timeout)
+        else:
+            raise ValueError(f"LLM_BACKEND không hợp lệ: {settings.llm_backend}")
     except AppError:
         log.warning("LLM thật chưa cấu hình (thiếu API key hoặc model)")
         return None
@@ -32,8 +38,13 @@ def build_pipeline(settings: Settings) -> Pipeline:
     provider = settings.provider
     vision = clause = None
     if provider == "real":
-        vision = _real(settings, settings.vision_model)
-        clause = _real(settings, settings.text_model)
+        is_gemini = settings.llm_backend == "gemini"
+        vision = _real(
+            settings,
+            settings.gemini_vision_model if is_gemini else settings.vision_model,
+            timeout=settings.vision_timeout_s,
+        )
+        clause = _real(settings, settings.gemini_text_model if is_gemini else settings.text_model)
     elif provider == "replay":
         vision = clause = ReplayLLM(settings.replay_dir)
     elif provider != "fake":

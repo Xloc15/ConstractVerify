@@ -363,6 +363,58 @@
         }
       }
     },
+    "/api/sessions/{session_id}/confirm/review": {
+      "post": {
+        "tags": [
+          "confirm"
+        ],
+        "summary": "Review",
+        "operationId": "review_api_sessions__session_id__confirm_review_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEdits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sessions/{session_id}/report": {
       "get": {
         "tags": [
@@ -626,7 +678,7 @@
           "max_pages": {
             "type": "integer",
             "title": "Max Pages",
-            "default": 5
+            "default": 10
           },
           "max_upload_mb": {
             "type": "integer",
@@ -1267,6 +1319,19 @@
             "title": "Unaccounted Decisions",
             "default": []
           },
+          "confirmed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Confirmed Fields",
+            "default": []
+          },
+          "review_required": {
+            "type": "boolean",
+            "title": "Review Required",
+            "default": false
+          },
           "confirmed_derived": {
             "items": {
               "type": "string"
@@ -1291,6 +1356,72 @@
         ],
         "title": "ConfirmEdits",
         "description": "Chỉ gửi những gì người dùng sửa hoặc xác nhận."
+      },
+      "ConfirmView": {
+        "properties": {
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "based_on_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On Version"
+          },
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count"
+          },
+          "pending": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pending"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "derived": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derived"
+          },
+          "confidence_threshold": {
+            "type": "number",
+            "title": "Confidence Threshold",
+            "default": 0.8
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "extraction_id",
+          "based_on_version",
+          "pending_count",
+          "pending",
+          "fields",
+          "derived",
+          "confidence_threshold"
+        ],
+        "title": "ConfirmView"
       },
       "ConfirmedLoanInfo-Input": {
         "properties": {
@@ -6302,6 +6433,11 @@
               }
             ],
             "title": "Cap Multiple"
+          },
+          "show_multiple": {
+            "type": "boolean",
+            "title": "Show Multiple",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -6312,7 +6448,8 @@
           "term",
           "legal_rate",
           "rate_zone",
-          "cap_multiple"
+          "cap_multiple",
+          "show_multiple"
         ],
         "title": "ReportNumbers",
         "description": "Con số chính. null cả khối khi ca OUT_OF_SCOPE_*."
@@ -6362,6 +6499,78 @@
           "highlights"
         ],
         "title": "ReportQuote"
+      },
+      "ReviewItem": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "found"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "extracted"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "value",
+          "status",
+          "source",
+          "page",
+          "quote",
+          "confidence",
+          "confirmed"
+        ],
+        "title": "ReviewItem"
       },
       "RuleSet": {
         "type": "string",

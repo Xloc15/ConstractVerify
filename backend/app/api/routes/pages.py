@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.contracts.intake_api import IntakeSnapshot, UploadPayload
+from app.contracts.upload_limits import MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES
 
 from .intake_gateway import gateway, invoke
 
@@ -26,7 +27,7 @@ async def upload_pages(
             not isinstance(indexes, list)
             or any(type(i) is not int for i in indexes)
             or sorted(indexes) != list(range(len(files)))
-            or not 1 <= len(files) <= 5
+            or not 1 <= len(files) <= MAX_UPLOAD_FILES
         ):
             raise ValueError
     except (ValueError, TypeError):
@@ -39,7 +40,7 @@ async def upload_pages(
             data = bytearray()
             while chunk := await file.read(64 * 1024):
                 total += len(chunk)
-                if total > 10 * 1024 * 1024:
+                if total > MAX_UPLOAD_BYTES:
                     raise HTTPException(
                         413,
                         detail={

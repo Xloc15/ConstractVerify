@@ -17,9 +17,13 @@ Trợ lý AI quét và phân tích hợp đồng vay trước khi ký: tính **l
 
 ## Chạy local
 
-Phần intake của Hưng: xem [HUNG_HANDOFF.md](docs/HUNG_HANDOFF.md) để chạy test và
-nối pipeline. Pipeline/storage và các module phân tích của Lộc hiện chưa được
-cài đặt; route intake trả 503 nếu chưa gắn adapter, không trả báo cáo giả.
+Hướng dẫn Gemini Free Tier và vị trí đặt key: [GEMINI_SETUP.md](docs/GEMINI_SETUP.md).
+Windows có thể chạy `./scripts/run_backend.ps1` để backend nạp `.env` tự động.
+
+Pipeline/storage và backend phân tích đã được tích hợp. Xem
+[HUNG_COMPLETION.md](docs/HUNG_COMPLETION.md) để biết trạng thái intake mới,
+các giới hạn và phần cần nghiệm thu. Mặc định dùng fixture/fake; ảnh tùy ý cần
+cấu hình real cùng API key/model. ReportScreen hiện vẫn cần Lộc hoàn thiện.
 
 Yêu cầu: Python ≥ 3.12 và [uv](https://docs.astral.sh/uv/), Node ≥ 20.
 
@@ -41,3 +45,5 @@ evaluation/ bộ dữ liệu đánh giá và script đo chỉ số
 demo/       cache response LLM cho demo dự phòng
 scripts/    script tiện ích
 ```
+
+Giới hạn upload hiện tại (30/11/2026): tối đa 10 tệp, tổng 10 trang, tổng 10 MiB mỗi lượt. Backend dùng chung contracts/upload_limits.py, UI đọc GET /api/config.

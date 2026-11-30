@@ -5,7 +5,7 @@ import { apiGet } from "./client";
 export type AppConfig = components["schemas"]["AppConfig"];
 
 // Giá trị dự phòng khi chưa gọi được API; phải khớp mặc định của backend (session_api.AppConfig).
-export const DEFAULT_LIMITS = { max_pages: 5, max_upload_mb: 10, session_ttl_min: 30 } as const;
+export const DEFAULT_LIMITS = { max_pages: 10, max_upload_mb: 10, session_ttl_min: 30 } as const;
 
 export type Limits = { max_pages: number; max_upload_mb: number; session_ttl_min: number };
 

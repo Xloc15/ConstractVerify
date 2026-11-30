@@ -21,6 +21,18 @@ class Settings:
     app_env: str = field(default_factory=lambda: _env("APP_ENV", "dev"))
     llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "fake"))
     """fake | real | replay. DEMO_MODE=true ép thành replay."""
+    llm_backend: str = field(default_factory=lambda: _env("LLM_BACKEND", "openai"))
+    """Vendor for real mode only: openai | gemini."""
+    gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
+    gemini_vision_model: str = field(
+        default_factory=lambda: _env("GEMINI_VISION_MODEL", "gemini-3.5-flash-lite")
+    )
+    gemini_text_model: str = field(
+        default_factory=lambda: (
+            _env("GEMINI_TEXT_MODEL") or _env("GEMINI_VISION_MODEL", "gemini-3.5-flash-lite")
+        )
+    )
+    vision_timeout_s: float = field(default_factory=lambda: float(_env("VISION_TIMEOUT_S", "60")))
     extraction_mode: str = field(default_factory=lambda: _env("EXTRACTION_MODE", "fixture"))
     """fixture (trả extraction.json theo ảnh fixture) | real (gọi Vision LLM)."""
     demo_mode: bool = field(default_factory=lambda: _bool("DEMO_MODE"))

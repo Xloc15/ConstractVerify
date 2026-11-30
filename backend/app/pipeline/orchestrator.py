@@ -113,8 +113,13 @@ class Pipeline:
     def extract(self, session_id: str, lender_kind: LenderKind):
         session = self.store.get(session_id)
         with session.lock:
+            if session.status == "extracting":
+                raise AppError(
+                    "EXTRACTION_IN_PROGRESS", "Hợp đồng vẫn đang được đọc. Hãy chờ rồi thử lại."
+                )
             if session.page_set is None:
                 raise AppError("SESSION_NO_PAGES", "Hãy tải ảnh hợp đồng trước.")
+            session.generation += 1
             generation, pages, digests = session.generation, session.page_set, session.upload_hashes
             self._reset(session, keep_pages=True)
             session.status = "extracting"
@@ -139,6 +144,15 @@ class Pipeline:
                 if generation == session.generation:
                     session.status, session.error = "failed", {"code": exc.code}
             raise
+        except Exception:
+            # A bad provider payload must not leave the session stuck in extracting.
+            with session.lock:
+                if generation == session.generation:
+                    session.status, session.error = "failed", {"code": "EXTRACTION_INTERNAL_ERROR"}
+            raise AppError(
+                "EXTRACTION_INTERNAL_ERROR",
+                "Không xử lý được kết quả đọc ảnh. Dữ liệu chưa được xác nhận; hãy thử lại.",
+            ) from None
         with session.lock:
             if generation != session.generation:
                 raise AppError("SESSION_STALE", "Ảnh đã thay đổi trong lúc đọc. Hãy thử lại.")
@@ -154,6 +168,22 @@ class Pipeline:
         session = self.store.get(session_id)
         with session.lock:
             return self._snapshot(session)
+
+    def review(self, session_id: str, edits: ConfirmEdits):
+        """Hưng review port: read-only, uses the same session lock/version as confirm."""
+        session = self.store.get(session_id)
+        with session.lock:
+            if session.extraction is None or session.classification is None:
+                raise AppError("CONFIRM_NOT_READY", "Chưa có dữ liệu trích xuất.")
+            classification = session.classification
+            if (
+                edits.lender_kind is not None
+                and edits.lender_kind != classification.lender_kind_user
+            ):
+                classification = classify.run(session.extraction, edits.lender_kind, self.kb)
+            return confirm.run(
+                session.extraction, classification, edits, session.confirmed, preview=True
+            )
 
     def confirm(self, session_id: str, edits: ConfirmEdits):
         session = self.store.get(session_id)

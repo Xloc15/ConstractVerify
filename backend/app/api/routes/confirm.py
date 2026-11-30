@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request
 
+from app.contracts.confirmation import ConfirmView
 from app.contracts.intake_api import IntakeSnapshot
 from app.contracts.loan import ConfirmEdits
 
@@ -10,4 +11,11 @@ router = APIRouter(prefix="/api/sessions", tags=["confirm"])
 
 @router.post("/{session_id}/confirm", response_model=IntakeSnapshot)
 def confirm(request: Request, session_id: str, body: ConfirmEdits):
-    return invoke(gateway(request).confirm, session_id, body)
+    return invoke(
+        gateway(request).confirm, session_id, body.model_copy(update={"review_required": True})
+    )
+
+
+@router.post("/{session_id}/confirm/review", response_model=ConfirmView)
+def review(request: Request, session_id: str, body: ConfirmEdits):
+    return invoke(gateway(request).review, session_id, body)

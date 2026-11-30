@@ -15,6 +15,7 @@ from app.contracts.loan import (
     UnresolvedField,
 )
 
+from .review import build as review_view
 from .schedule import advance, expand
 from .validation import checked_overrides
 
@@ -31,7 +32,9 @@ def run(
     classification: Classification,
     edits: ConfirmEdits,
     previous: ConfirmedLoanInfo | None,
-) -> ConfirmedLoanInfo:
+    *,
+    preview: bool = False,
+):
     if edits.extraction_id != extraction.extraction_id or (
         previous and previous.extraction_id != extraction.extraction_id
     ):
@@ -43,6 +46,28 @@ def run(
     if edits.lender_kind is not None and edits.lender_kind != classification.lender_kind_user:
         raise AppError("CONFIRM_RECLASSIFY_REQUIRED", "Pipeline cần phân loại lại bên cho vay.")
     overrides = checked_overrides(edits.field_overrides)
+    view = review_view(extraction, edits, previous, overrides)
+    if preview:
+        if not view.pending_count:
+            try:
+                run(
+                    extraction,
+                    classification,
+                    edits.model_copy(update={"review_required": False}),
+                    previous,
+                )
+            except AppError as exc:
+                if exc.code == "CONFIRM_DERIVED_REQUIRED":
+                    view.derived = exc.detail
+                    view.pending = list(exc.detail["fields"])
+                    view.pending_count = len(view.pending)
+                elif exc.code != "CONFIRM_ACK_REQUIRED":
+                    raise
+        return view
+    if edits.review_required and view.pending_count:
+        raise AppError(
+            "CONFIRM_REVIEW_REQUIRED", "Còn mục cần bạn xác nhận.", view.model_dump(mode="json")
+        )
     mapping = {"interest": "stated_interest"}
     values, sources = {}, {}
     for name in type(extraction.fields).model_fields:

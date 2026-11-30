@@ -90,6 +90,9 @@ class ConfirmEdits(ContractModel):
     Module `confirm` validate giá trị theo kiểu của trường."""
     money_item_decisions: list[MoneyItemDecision] = []
     unaccounted_decisions: list[UnaccountedDecision] = []
+    confirmed_fields: list[Path] = []
+    review_required: bool = False
+    """HTTP always enforces explicit review; false preserves offline fixture compatibility."""
     confirmed_derived: list[Path] = []
     acknowledged_warnings: list[str] = []
     """Mã cảnh báo người dùng đã xem và chấp nhận, vd `RECEIVED_GAP_UNEXPLAINED`."""

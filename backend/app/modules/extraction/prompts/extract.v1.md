@@ -15,3 +15,17 @@ Không tự tính lãi suất thực, không phân tích luật, không sáng t�
 phải có bằng chứng và nói về bên cho vay, không phải chỉ nhắc tên ngân hàng nhận chuyển khoản.
 Số tiền rate theo "2.000đ/triệu/ngày": kind=amount_per_unit, amount=2000,
 per_principal=1000000, period=day. Không nhắc lãi khác với ghi rõ không lãi.
+
+Quy tắc schema bổ sung: status=not_stated thì value, raw_text, evidence đều null.
+status=unreadable thì value=null và evidence chỉ tới vị trí không đọc được.
+status=ambiguous phải có raw_text và evidence. Không thêm trường ngoài schema.
+interest.kind=lump_sum thì total_amount là tiền lãi; không dùng tổng gốc+lãi.
+repayment phải có schedule hoặc rule. Không tự điền số 0 cho dữ liệu thiếu.
+payee_designated_by_lender chỉ được khác null nếu payee=third_party.
+
+Ví dụ bắt buộc cho MỌI FieldValue không được ghi trong ảnh (kể cả kind_hint,
+prepayment, signature_blocks):
+{"value": null, "status": "not_stated", "raw_text": null, "confidence": null, "evidence": null}
+Không dùng "unknown", "unclear", object có các khóa null, hay object rỗng thay cho value=null.
+Chỉ dùng unknown/unclear bên trong giá trị thật sự có ghi nhưng chưa rõ.
+document.title_text là chuỗi văn bản hoặc null, KHÔNG phải object FieldValue.

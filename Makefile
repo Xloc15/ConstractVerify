@@ -6,7 +6,7 @@ install:
 	cd frontend && npm install
 
 dev-backend:
-	cd backend && uv run uvicorn app.main:app --reload --port 8000
+	cd backend && uv run uvicorn app.main:app --reload --port 8000 --env-file ../.env
 
 dev-frontend:
 	cd frontend && npm run dev
