@@ -1,8 +1,9 @@
+import DraftEditor from "../common/DraftEditor";
 import { Select } from "./MoneyItemEditor";
 import { vi } from "../../i18n/vi";
 
 type Terms = Record<string, unknown> | null;
-export default function ExtraTerms({ term, prepayment, change }: { term: Terms; prepayment: Terms; change: (name: string, value: Terms) => void }) {
+function ExtraTermsForm({ term, prepayment, change }: { term: Terms; prepayment: Terms; change: (name: string, value: Terms) => void }) {
   const pre = (key: string, value: unknown) => change("prepayment", { allowed: "unclear", fee_kind: "none", ...prepayment, [key]: value });
   return <>
     <details><summary>{vi.confirm.term}</summary><div className="grid">
@@ -21,4 +22,8 @@ export default function ExtraTerms({ term, prepayment, change }: { term: Terms; 
       <button type="button" onClick={() => change("prepayment", null)}>{vi.confirm.missing}</button>
     </div></details>
   </>;
+}
+
+export default function ExtraTerms({ term, prepayment, change, onEditing, onSaveAll }: { term: Terms; prepayment: Terms; change: (name: string, value: Terms) => void; onEditing?: (active: boolean) => void; onSaveAll?: (value: {term: Terms; prepayment: Terms}) => void }) {
+  return <DraftEditor label={`${vi.confirm.term} / ${vi.confirm.prepayment}`} value={{term, prepayment}} onEditing={onEditing} onSave={v => { if (onSaveAll) onSaveAll(v); else { change("term", v.term); change("prepayment", v.prepayment); } }}>{(draft, setDraft) => <ExtraTermsForm {...draft} change={(name, value) => setDraft({...draft, [name]:value})} />}</DraftEditor>;
 }

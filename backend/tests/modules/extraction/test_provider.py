@@ -75,7 +75,7 @@ def test_sdk_errors_become_app_errors_with_503(exc, code):
     assert status_for(code) == 503
 
 
-def test_bad_request_keeps_api_message_but_auth_error_does_not():
+def test_bad_request_and_auth_do_not_expose_upstream_message():
     def client_raising(exc):
         def parse(**kwargs):
             raise exc
@@ -90,7 +90,8 @@ def test_bad_request_keeps_api_message_but_auth_error_does_not():
     )
     with pytest.raises(AppError) as info:
         client_raising(bad).complete(prompt="p", images=[], response_model=VisionExtraction)
-    assert "default" in info.value.detail["api_message"]
+    assert "api_message" not in info.value.detail
+    assert info.value.detail["reason"] == "provider_rejected_request"
 
     auth = openai.AuthenticationError(
         "Incorrect API key provided: sk-abc***xyz",

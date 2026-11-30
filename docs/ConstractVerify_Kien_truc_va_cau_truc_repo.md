@@ -87,7 +87,7 @@ Mỗi module mô tả theo: **Mục đích · Input · Output · Xử lý chính
   - PDF → ảnh bằng `pymupdf`; ảnh → xoay theo EXIF, nén về cạnh dài ~2000px.
   - Độ nét: phương sai Laplacian (Laplacian variance); dưới ngưỡng thì cảnh báo "nên tải lên ảnh rõ hơn".
   - Lóa: tỷ lệ điểm ảnh gần trắng tuyệt đối; chỉ cảnh báo, không chặn.
-  - Giới hạn: ≤ 5 trang, ≤ 10MB.
+  - Giới hạn: ≤ 10 trang, ≤ 10MB (cập nhật theo yêu cầu ngày 30/11/2026).
 - **Không được làm:** đọc hoặc kết luận gì về nội dung.
 - **Lỗi/biên:** ảnh quá mờ → trả lỗi kèm trang cần thay ảnh khác, **không** gọi extraction.
 
@@ -368,3 +368,16 @@ Xem `HUNG_HANDOFF.md`. Kiến trúc và 4 chữ ký module giữ nguyên. Route 
 port pipeline; chưa cài pipeline/storage của Lộc. Xem trước giá trị suy ra qua
 phản hồi có cấu trúc trước khi tạo confirmed. Missing dùng product_rules.yaml;
 áp dụng quyết định mới tại ADR 0001/0002.
+
+
+## Intake review — 30/11/2026
+
+Pipeline.review gọi confirm.service.run(..., preview=True) trong khóa phiên, không ghi state; API không import module. HTTP confirm bắt buộc explicit review. DocumentViewer/SplitPane là component dùng chung không phụ thuộc DTO nghiệp vụ. Đây là hook tích hợp của Hưng, Lộc cần review.
+
+
+## Ghi nhận tích hợp 30/11/2026
+
+Factory giữ chuỗi provider theo vai trò; extraction compact v2 được chuyển về DTO
+hiện hành trước classify/confirm. ReportScreen đọc Report sau output_guard và kiểm
+input_hash; không tính số hay kết luận luật ở frontend. Xem INTEGRATION_MAIN_HUNG.md
+để biết thay đổi dùng chung, kết quả kiểm chứng và phần Lộc/Hưng cần review.

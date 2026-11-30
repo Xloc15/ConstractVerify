@@ -834,3 +834,8 @@ Mã `R-x.y` là mục trong `ConstractVerify_Review_Data_Contracts.md`.
 - Schema khởi tạo 1.0 cùng fixture nằm trong code; chưa có dữ liệu production.
   Nếu tích hợp consumer đã dùng schema cũ phải đánh giá nâng version.
 - API DTO và port: `contracts/intake_api.py`. Cách ghép: `HUNG_HANDOFF.md`.
+
+
+## Bổ sung intake review — 30/11/2026
+
+ConfirmEdits thêm confirmed_fields, review_required, mặc định []/false cho fixture offline. HTTP confirm luôn ép review_required=true. POST confirm/review trả ConfirmView (fields gồm status/source/confidence/page/quote, pending và pending_count; derived khi cần). Thừa nhận trường thiếu giữ unresolved. Sửa dữ liệu trên UI hủy các xác nhận cũ. Xem HUNG_COMPLETION.md; cần Lộc review trước merge.

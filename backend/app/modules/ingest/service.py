@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from app.contracts.errors import AppError
 from app.contracts.ingest import Page, PageSet, UploadedFile
+from app.contracts.upload_limits import MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MAX_UPLOAD_PAGES
 
 from .images import read_image
 from .pdf import render
@@ -15,10 +16,12 @@ from .quality import measure
 
 
 def run(files: list[UploadedFile], order: list[int]) -> PageSet:
-    if not files or len(files) > 5 or sorted(order) != list(range(len(files))):
-        raise AppError("INGEST_ORDER_INVALID", "Chọn 1–5 file và sắp thứ tự không trùng.")
+    if not files or len(files) > MAX_UPLOAD_FILES or sorted(order) != list(range(len(files))):
+        raise AppError(
+            "INGEST_ORDER_INVALID", f"Chọn 1–{MAX_UPLOAD_FILES} file và sắp thứ tự không trùng."
+        )
     paths = [Path(file.path).resolve(strict=True) for file in files]
-    if sum(path.stat().st_size for path in paths) > 10 * 1024 * 1024:
+    if sum(path.stat().st_size for path in paths) > MAX_UPLOAD_BYTES:
         raise AppError("INGEST_TOO_LARGE", "Tổng dung lượng tối đa là 10 MB.")
     pages, created = [], []
     try:
@@ -26,10 +29,10 @@ def run(files: list[UploadedFile], order: list[int]) -> PageSet:
             path = paths[index]
             with path.open("rb") as stream:
                 is_pdf = stream.read(5) == b"%PDF-"
-            images = render(path, 5 - len(pages)) if is_pdf else [read_image(path)]
+            images = render(path, MAX_UPLOAD_PAGES - len(pages)) if is_pdf else [read_image(path)]
             for img in images:
-                if len(pages) >= 5:
-                    raise AppError("INGEST_TOO_MANY_PAGES", "Tối đa 5 trang.")
+                if len(pages) >= MAX_UPLOAD_PAGES:
+                    raise AppError("INGEST_TOO_MANY_PAGES", f"Tối đa {MAX_UPLOAD_PAGES} trang.")
                 quality = measure(img)
                 number = len(pages) + 1
                 if quality.is_blurry:

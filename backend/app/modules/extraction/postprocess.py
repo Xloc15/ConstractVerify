@@ -5,6 +5,7 @@ from app.contracts.extraction import ExtractionResult, Inconsistency, MissingIte
 from app.contracts.intake import IntakeKnowledge
 
 from .coverage import find_unaccounted
+from .diagnostics import ExtractionIssue
 from .pii import redact
 from .raw_schema import VisionExtraction
 from .vn_money import parse_money
@@ -18,29 +19,35 @@ def check_evidence(result: ExtractionResult) -> None:
     """
     clauses = {c.id: c for c in result.clauses}
 
-    def walk(value):
+    def walk(value, path="$"):
         if isinstance(value, dict):
             if "clause_id" in value and "quote" in value and "page" in value:
                 clause = clauses.get(value["clause_id"])
                 if clause is None or value["page"] not in clause.pages:
-                    raise ValueError("Evidence references missing clause/page")
+                    raise ExtractionIssue("clause_reference", path)
                 if value["quote"] is not None and value["quote"] not in clause.text:
-                    raise ValueError("Evidence quote is not in clause")
-            for item in value.values():
-                walk(item)
+                    raise ExtractionIssue("quote_not_substring", path)
+            for key, item in value.items():
+                walk(item, f"{path}.{key}")
         elif isinstance(value, list):
-            for item in value:
-                walk(item)
+            for index, item in enumerate(value):
+                walk(item, f"{path}.{index}")
 
     walk(result.model_dump(mode="json", exclude={"clauses"}))
 
 
-def process(raw: VisionExtraction, knowledge: IntakeKnowledge, model: str) -> ExtractionResult:
+def process(
+    raw: VisionExtraction,
+    knowledge: IntakeKnowledge,
+    model: str,
+    *,
+    prompt_version: str = "extract.v1",
+) -> ExtractionResult:
     data = redact(raw.model_dump(mode="json"), knowledge.pii_patterns)
     result = ExtractionResult(
         **data,
         extraction_id=f"ex_{uuid4().hex}",
-        meta={"model": model, "prompt_version": "extract.v1", "created_at": datetime.now(UTC)},
+        meta={"model": model, "prompt_version": prompt_version, "created_at": datetime.now(UTC)},
     )
     check_evidence(result)
     for name in knowledge.required_for_calculation + knowledge.review_fields:

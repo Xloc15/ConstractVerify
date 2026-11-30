@@ -21,6 +21,22 @@ class Settings:
     app_env: str = field(default_factory=lambda: _env("APP_ENV", "dev"))
     llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "fake"))
     """fake | real | replay. DEMO_MODE=true ép thành replay."""
+    llm_backend: str = field(default_factory=lambda: _env("LLM_BACKEND", "openai"))
+    """Vendor for real mode only: openai | gemini."""
+    gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
+    gemini_vision_model: str = field(
+        default_factory=lambda: _env("GEMINI_VISION_MODEL", "gemini-3.5-flash-lite")
+    )
+    gemini_text_model: str = field(
+        default_factory=lambda: (
+            _env("GEMINI_TEXT_MODEL") or _env("GEMINI_VISION_MODEL", "gemini-3.5-flash-lite")
+        )
+    )
+    vision_timeout_s: float = field(default_factory=lambda: float(_env("VISION_TIMEOUT_S", "60")))
+    extraction_transport: str = field(
+        default_factory=lambda: _env("EXTRACTION_TRANSPORT", "compact")
+    )
+    """compact | legacy. Only real extraction; old replay caches retain their own format."""
     extraction_mode: str = field(default_factory=lambda: _env("EXTRACTION_MODE", "fixture"))
     """fixture (trả extraction.json theo ảnh fixture) | real (gọi Vision LLM)."""
     demo_mode: bool = field(default_factory=lambda: _bool("DEMO_MODE"))
@@ -41,7 +57,7 @@ class Settings:
     """Key/base URL/chế độ JSON của từng nhà cung cấp: GROQ_API_KEY, VISION_GEMINI_API_KEY…"""
     llm_timeout_s: float = field(default_factory=lambda: float(_env("LLM_TIMEOUT_S", "60")))
     """Thời gian chờ tối đa cho một lần gọi API (chưa tính retry)."""
-    llm_max_retries: int = field(default_factory=lambda: int(_env("LLM_MAX_RETRIES", "2")))
+    llm_max_retries: int = field(default_factory=lambda: int(_env("LLM_MAX_RETRIES", "1")))
     """Số lần SDK tự thử lại khi lỗi mạng, timeout, 429, 5xx."""
     explain_use_llm: bool = field(default_factory=lambda: _bool("EXPLAIN_USE_LLM"))
     clause_timeout_s: float = field(default_factory=lambda: float(_env("CLAUSE_TIMEOUT_S", "25")))

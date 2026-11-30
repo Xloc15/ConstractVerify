@@ -1,0 +1,62 @@
+.intake { max-width: 1440px; margin: auto; padding: var(--space-6); color: var(--color-ink); font-family: var(--font-body); }
+.intake h1,.intake h2 { font-family: var(--font-display); }
+.intake h1 { font-size: var(--text-h1); margin: var(--space-4) 0; }
+.intake h2 { font-size: var(--text-h2); }
+.intake .steps,.intake .actions,.intake .file-row,.intake .page-tabs { display:flex; gap:var(--space-3); align-items:center; flex-wrap:wrap; }
+.intake .steps { padding:var(--space-6) 0; justify-content:space-between; }
+.intake [aria-current] { color:var(--color-primary); font-weight:600; }
+.intake .panel,.intake .money-card,.intake .review-field { padding:var(--space-5); margin-bottom:var(--space-4); background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-lg); }
+.intake .stack { display:grid; gap:var(--space-5); }
+.intake fieldset { border:0; padding:0; min-width:0; }
+.intake label { display:grid; gap:var(--space-2); color:var(--color-ink-2); }
+.intake input:not([type=checkbox]):not([type=radio]),.intake select { width:100%; padding:var(--space-3); border:1px solid var(--color-border-strong); border-radius:var(--radius-md); font:inherit; box-sizing:border-box; }
+.intake button { font:inherit; border:1px solid var(--color-border-strong); border-radius:var(--radius-md); padding:var(--space-2) var(--space-4); background:var(--color-surface); color:var(--color-primary); cursor:pointer; }
+.intake button:disabled { opacity:.5; cursor:default; }
+.intake button:focus-visible,.intake input:focus-visible,.intake select:focus-visible { outline:3px solid var(--color-brand-400); outline-offset:2px; }
+.intake .primary { background:var(--color-primary); color:var(--color-on-primary); }
+.intake .grid,.intake .schedule-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:var(--space-4); }
+.intake .muted { color:var(--color-ink-3); }
+.intake .notice,.intake .error { padding:var(--space-4); background:var(--verdict-caution-bg); color:var(--verdict-caution-ink); border-radius:var(--radius-md); }
+.intake .error { background:var(--verdict-high-bg); color:var(--verdict-high-ink); }
+.intake blockquote { margin:var(--space-3) 0; padding:var(--space-3); background:var(--color-surface-sunken); border-left:3px solid var(--color-border-strong); overflow-wrap:anywhere; }
+.intake .split-pane { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:var(--space-6); align-items:start; }
+.intake .source-pane { position:sticky; top:var(--space-4); min-width:0; }
+.intake .document-viewer { padding:var(--space-4); background:var(--color-surface-sunken); border-radius:var(--radius-lg); }
+.intake .document-scroll { max-height:65vh; overflow:auto; margin:var(--space-4) 0; }
+.intake .highlighted-page { outline:3px solid var(--highlight-line); outline-offset:-3px; }
+.intake .page-highlights { display:flex; gap:var(--space-2); flex-wrap:wrap; }
+.intake .review-field span { display:block; color:var(--color-ink-3); }
+.intake .review-field.missing { background:var(--field-missing-bg); border-color:var(--field-missing-line); }
+.intake .review-field.low { background:var(--field-lowconf-bg); border:1px dashed var(--field-lowconf-line); }
+.intake .review-field.inferred { background:var(--field-inferred-bg); border-color:var(--field-inferred-line); }
+.intake .sticky { position:sticky; bottom:0; background:var(--color-surface); padding:var(--space-4); border-top:1px solid var(--color-border); }
+.intake .file-row { padding:var(--space-3) 0; border-bottom:1px solid var(--color-border); }
+.intake .file-row img { width:48px; height:64px; object-fit:cover; }
+.intake .filename { flex:1; overflow-wrap:anywhere; }
+.intake .dropzone { border:2px dashed var(--color-border-strong); padding:var(--space-8); border-radius:var(--radius-xl); }
+.intake .dropzone.active { background:var(--color-brand-50); border-color:var(--color-primary); }
+.intake progress { width:100%; accent-color:var(--color-primary); }
+.intake footer { padding:var(--space-6) 0; color:var(--color-ink-3); }
+.intake .source-toggle { display:none; }
+@media(max-width:1023px) { .intake .split-pane { grid-template-columns:1fr; } .intake .source-toggle { display:block; margin-bottom:var(--space-4); } .intake .source-pane { display:none; position:static; } .intake .source-pane.open { display:block; } }
+@media(max-width:600px) { .intake { padding:var(--space-3); } .intake .grid { grid-template-columns:1fr; } }
+
+/* Intake workflow components — Design 2.2 P0. */
+.intake .app-header { display:flex; align-items:center; min-height:64px; border-bottom:1px solid var(--color-border); }
+.intake .brand { font-family:var(--font-display); font-size:var(--text-h2); font-weight:600; text-decoration:none; }
+.intake .steps { list-style:none; padding-left:0; }
+.intake .steps li { display:flex; gap:var(--space-2); align-items:center; color:var(--color-ink-3); }
+.intake .steps li[aria-current] { color:var(--color-primary); }
+.intake .step-number { display:inline-grid; place-items:center; width:32px; height:32px; border:1px solid var(--color-border-strong); border-radius:var(--radius-full); }
+.intake [aria-current] .step-number { background:var(--color-primary); color:var(--color-on-primary); }
+.intake .radio-card { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-4); border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-surface); cursor:pointer; }
+.intake .radio-card.selected { background:var(--color-brand-50); border-color:var(--color-primary); }
+.intake .lender-cards { display:grid; gap:var(--space-3); grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+.intake .lender-cards legend { margin-bottom:var(--space-3); font-weight:600; }
+.intake .draft-editor { margin:var(--space-3) 0; }
+.intake .value-summary { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; line-height:1.7; color:var(--color-ink-2); }
+.intake .review-field { scroll-margin-top:var(--space-6); }
+.intake .review-field:target,.intake .review-field:focus-within { border-color:var(--color-primary); }
+.intake button.primary:disabled { opacity:1; background:var(--color-surface-sunken); color:var(--color-ink-3); border-color:var(--color-border); }
+.intake .actions { margin-top:var(--space-3); }
+@media(max-width:600px) { .intake .steps { align-items:flex-start; gap:var(--space-2); } .intake .steps li { flex:1; font-size:var(--text-xs); flex-direction:column; text-align:center; } }

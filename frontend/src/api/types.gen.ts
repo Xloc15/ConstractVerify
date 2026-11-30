@@ -128,6 +128,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/confirm/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review */
+        post: operations["review_api_sessions__session_id__confirm_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/report": {
         parameters: {
             query?: never;
@@ -273,7 +290,7 @@ export interface components {
             session_ttl_min: number;
             /**
              * Max Pages
-             * @default 5
+             * @default 10
              */
             max_pages: number;
             /**
@@ -527,6 +544,16 @@ export interface components {
              */
             unaccounted_decisions: components["schemas"]["UnaccountedDecision"][];
             /**
+             * Confirmed Fields
+             * @default []
+             */
+            confirmed_fields: string[];
+            /**
+             * Review Required
+             * @default false
+             */
+            review_required: boolean;
+            /**
              * Confirmed Derived
              * @default []
              */
@@ -536,6 +563,28 @@ export interface components {
              * @default []
              */
             acknowledged_warnings: string[];
+        };
+        /** ConfirmView */
+        ConfirmView: {
+            /** Extraction Id */
+            extraction_id: string;
+            /** Based On Version */
+            based_on_version: number | null;
+            /** Pending Count */
+            pending_count: number;
+            /** Pending */
+            pending: string[];
+            /** Fields */
+            fields: components["schemas"]["ReviewItem"][];
+            /** Derived */
+            derived: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Confidence Threshold
+             * @default 0.8
+             */
+            confidence_threshold: number;
         };
         /**
          * ConfirmedLoanInfo
@@ -1890,6 +1939,34 @@ export interface components {
              */
             highlights: string[];
         };
+        /** ReviewItem */
+        ReviewItem: {
+            /** Path */
+            path: string;
+            /** Value */
+            value: unknown;
+            /**
+             * Status
+             * @default found
+             */
+            status: string;
+            /**
+             * Source
+             * @default extracted
+             */
+            source: string;
+            /** Page */
+            page: number | null;
+            /** Quote */
+            quote: string | null;
+            /** Confidence */
+            confidence: number | null;
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
+        };
         /**
          * RuleSet
          * @description Trùng giá trị `pham_vi` trong `legal_chunks.jsonl`.
@@ -2387,6 +2464,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntakeSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_api_sessions__session_id__confirm_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEdits"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmView"];
                 };
             };
             /** @description Validation Error */

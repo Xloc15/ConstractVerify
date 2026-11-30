@@ -15,6 +15,34 @@ Dự án cho MoMo Challenge — chủ đề **Chống lừa đảo** (chính), *
 
 ---
 
+
+## Bản tích hợp main + Hưng (30/11/2026)
+
+Luồng đã nối: upload tối đa **10 trang / 10 MiB** → trích xuất compact v2 →
+phân loại → xác nhận từng trường → tính toán/đối chiếu → báo cáo từ `Report`.
+Giữ nguyên module và các object bàn giao; knowledge pháp lý chưa được xác minh bởi người.
+Không có cam kết mọi ảnh đều đọc được hay mọi hợp đồng đều đủ căn cứ kết luận.
+
+Cấu hình khởi đầu một provider, không tự gửi hồ sơ sang hãng khác:
+
+```dotenv
+LLM_PROVIDER=real
+EXTRACTION_MODE=real
+VISION_LLM=gemini_native:gemini-3.5-flash-lite
+TEXT_LLM=gemini_native:gemini-3.5-flash-lite
+EXTRACTION_TRANSPORT=compact
+GEMINI_API_KEY=
+```
+
+`gemini_native` dùng REST native đã kiểm thử; `gemini` vẫn là endpoint tương thích OpenAI
+của main. Model/khả năng dùng miễn phí phụ thuộc quyền và quota của project; thêm key
+không tự bảo đảm dịch vụ miễn phí hoặc model hỗ trợ ảnh. Chỉ thêm provider dự phòng
+khi chủ động chấp nhận gửi hồ sơ đến các provider đó. Giới hạn 3 mục mỗi chuỗi.
+
+Windows: `./scripts/run_backend.ps1` dùng `backend/.venv`; terminal khác chạy
+`cd frontend` rồi `npm.cmd run dev`. Sau khi đổi branch hoặc `.env`, khởi động lại backend.
+Tài liệu kiểm chứng và giới hạn: [INTEGRATION_MAIN_HUNG.md](docs/INTEGRATION_MAIN_HUNG.md).
+
 ## Bắt đầu nhanh
 
 Cần cài sẵn: **Python 3.12+** và **Node.js 20+**. Chạy các lệnh dưới đây ở thư mục gốc repo.
@@ -34,7 +62,7 @@ cd frontend && npm install && cd ..
 copy .env.example .env            # macOS/Linux: cp .env.example .env
 ```
 
-Mở `.env`, dán key vào `GEMINI_API_KEY=` (bắt buộc, lấy miễn phí tại [aistudio.google.com](https://aistudio.google.com/apikey)) và `GROQ_API_KEY=` (nên có, tại [console.groq.com](https://console.groq.com/keys)). Không cần sửa gì khác.
+Mở `.env`, dán key vào `GEMINI_API_KEY=` (bắt buộc, lấy miễn phí tại [aistudio.google.com](https://aistudio.google.com/apikey)) và `GROQ_API_KEY=` (nên có, tại [console.groq.com](https://console.groq.com/keys)). Kiểm tra VISION_LLM/TEXT_LLM và quyền truy cập model trước khi chạy.
 
 **Bước 3 — Chạy** (mỗi lần dùng, mở 2 terminal)
 

@@ -13,6 +13,7 @@ from app.contracts.enums import LenderKind
 from app.contracts.extraction import ExtractionResult
 from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
 from app.contracts.report import AggregatedResult, Report
+from app.contracts.upload_limits import MAX_UPLOAD_MB, MAX_UPLOAD_PAGES
 
 
 class SessionCreated(ContractModel):
@@ -34,8 +35,8 @@ class SessionInfo(ContractModel):
 
 class AppConfig(ContractModel):
     session_ttl_min: int
-    max_pages: int = 5
-    max_upload_mb: int = 10
+    max_pages: int = MAX_UPLOAD_PAGES
+    max_upload_mb: int = MAX_UPLOAD_MB
     extraction_mode: str
     llm_provider: str
     dev_endpoints: bool

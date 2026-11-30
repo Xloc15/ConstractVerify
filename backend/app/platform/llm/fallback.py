@@ -8,6 +8,7 @@ Nếu mọi bên đều đang cooldown, vẫn thử lại tất cả theo thứ 
 import logging
 import threading
 import time
+from contextvars import ContextVar
 
 from pydantic import ValidationError
 
@@ -16,6 +17,11 @@ from app.contracts.errors import AppError
 log = logging.getLogger(__name__)
 
 COOLDOWN_S = {
+    "VISION_RATE_LIMIT": 120,
+    "VISION_AUTH_ERROR": 3600,
+    "VISION_MODEL_UNAVAILABLE": 3600,
+    "VISION_API_ERROR": 30,
+    "VISION_TIMEOUT": 30,
     "LLM_RATE_LIMITED": 120,
     "LLM_AUTH_ERROR": 3600,
     "LLM_BAD_REQUEST": 3600,
@@ -34,7 +40,11 @@ class FallbackLLM:
         self._clock = clock
         self._until: dict[int, float] = {}
         self._lock = threading.Lock()
-        self.last_used: str | None = None
+        self._last_used = ContextVar(f"llm_used_{id(self)}", default=None)
+
+    @property
+    def last_used(self):
+        return self._last_used.get()
 
     @property
     def model(self) -> str:
@@ -46,7 +56,7 @@ class FallbackLLM:
         with self._lock:
             ready = [i for i in range(len(self.clients)) if self._until.get(i, 0) <= now]
             cooling = [i for i in range(len(self.clients)) if i not in ready]
-        return ready + cooling
+        return ready or cooling
 
     def _cool(self, index: int, code: str) -> None:
         seconds = COOLDOWN_S.get(code)
@@ -73,7 +83,7 @@ class FallbackLLM:
                 continue
             if self.last_used != client.label:
                 log.info("LLM đang dùng: %s", client.label)
-            self.last_used = client.label
+            self._last_used.set(client.label)
             return result
         if isinstance(last_error, AppError) and len(self.clients) > 1:
             raise AppError(

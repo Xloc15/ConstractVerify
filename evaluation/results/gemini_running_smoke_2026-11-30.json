@@ -1,0 +1,26 @@
+{
+  "target": "http://127.0.0.1:8000",
+  "synthetic": true,
+  "real_provider": true,
+  "config_http": 200,
+  "session_id": "xQx61eHII81Z6nVupQbQBn_6ioGRQXAb",
+  "upload_http": 200,
+  "extract_http": 200,
+  "model": "gemini-3.5-flash-lite",
+  "principal": 10000000,
+  "received": 10000000,
+  "repayment": {
+    "schedule": [
+      {
+        "due": "2026-04-03",
+        "amount": 10300000,
+        "principal_part": 10000000,
+        "interest_part": 300000
+      }
+    ],
+    "rule": null
+  },
+  "review_http": 200,
+  "pending": 5,
+  "confirm_url": "http://localhost:5173/sessions/xQx61eHII81Z6nVupQbQBn_6ioGRQXAb/confirm"
+}

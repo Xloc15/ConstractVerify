@@ -189,7 +189,8 @@ def test_gemini_style_errors_read_message_from_list_body():
     )
     error = _error_for(gemini_400("models/x is not found"))
     assert error.code == "LLM_BAD_REQUEST"
-    assert error.detail["api_message"] == "models/x is not found"
+    assert "api_message" not in error.detail
+    assert error.detail["reason"] == "provider_rejected_request"
 
 
 def test_invalid_json_mode_is_rejected():

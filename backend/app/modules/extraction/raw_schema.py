@@ -1,7 +1,7 @@
 import logging
 from typing import Any
 
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationInfo, model_validator
 
 from app.contracts.base import ContractModel
 from app.contracts.extraction import Clause, Document, Fields, MoneyItem, Parties, Signal
@@ -64,12 +64,12 @@ class VisionExtraction(ContractModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _repair_status(cls, data: Any) -> Any:
+    def _repair_status(cls, data: Any, info: ValidationInfo) -> Any:
         """LLM hay ghi status lệch với giá trị (vd. not_stated mà vẫn điền value).
 
         Sửa trước khi validate thay vì bắt LLM làm lại; chỉ sửa theo hướng an toàn.
         """
-        if isinstance(data, dict):
+        if isinstance(data, dict) and (info.context or {}).get("repair_status", True):
             fixed = _walk(data)
             if fixed:
                 log.info("extraction: tự sửa %d trường lệch status", fixed)
