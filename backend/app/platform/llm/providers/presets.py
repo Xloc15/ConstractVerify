@@ -33,6 +33,8 @@ PRESETS: dict[str, Preset] = {
     "mistral": Preset("chat", "https://api.mistral.ai/v1", "json"),
     "anthropic": Preset("chat", "https://api.anthropic.com/v1/", "prompt"),
     "deepseek": Preset("chat", "https://api.deepseek.com", "json"),
+    # Cổng trung gian bán lại model GPT; model: gpt-6.2-sol, gpt-6.2-astra, gpt-6-luna.
+    "fosta": Preset("chat", "https://codex.fosta.app/v1", "json"),
 }
 
 JSON_MODES = ("schema", "json", "prompt")
