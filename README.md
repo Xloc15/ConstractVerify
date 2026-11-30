@@ -15,8 +15,52 @@ Dự án cho MoMo Challenge — chủ đề **Chống lừa đảo** (chính), *
 
 ---
 
+## Bắt đầu nhanh
+
+Cần cài sẵn: **Python 3.12+** và **Node.js 20+**. Chạy các lệnh dưới đây ở thư mục gốc repo.
+
+**Bước 1 — Cài thư viện** (chỉ làm lần đầu)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cd frontend && npm install && cd ..
+```
+
+**Bước 2 — Tạo file cấu hình và dán API key** (chỉ làm lần đầu)
+
+```bash
+copy .env.example .env            # macOS/Linux: cp .env.example .env
+```
+
+Mở `.env`, dán key vào `GEMINI_API_KEY=` (bắt buộc, lấy miễn phí tại [aistudio.google.com](https://aistudio.google.com/apikey)) và `GROQ_API_KEY=` (nên có, tại [console.groq.com](https://console.groq.com/keys)). Không cần sửa gì khác.
+
+**Bước 3 — Chạy** (mỗi lần dùng, mở 2 terminal)
+
+```bash
+# Terminal 1 — backend
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+cd backend
+python -m uvicorn app.main:app --reload --port 8000 --env-file ../.env
+```
+
+```bash
+# Terminal 2 — frontend
+cd frontend
+npm run dev
+```
+
+**Bước 4 — Mở trình duyệt** tại **http://localhost:5173**, tải ảnh hợp đồng lên và xem báo cáo.
+Chưa có hợp đồng? Dùng ảnh mẫu trong `backend/tests/fixtures/cases/*/images/`.
+
+Gặp lỗi? Xem [Xử lý sự cố](#xử-lý-sự-cố). Hướng dẫn chi tiết (uv, make, kiểm tra key…) ở [Chạy web app](#chạy-web-app).
+
+---
+
 ## Mục lục
 
+- [Bắt đầu nhanh](#bắt-đầu-nhanh)
 - [Cách hệ thống hoạt động](#cách-hệ-thống-hoạt-động)
 - [Công nghệ](#công-nghệ)
 - [Chạy web app](#chạy-web-app)
@@ -109,20 +153,18 @@ npm install
 cd ..
 ```
 
-<details>
-<summary>Không muốn cài uv? Dùng venv + pip</summary>
+**Cách C — không dùng uv, chỉ dùng pip** (giống [Bắt đầu nhanh](#bắt-đầu-nhanh)):
 
-```powershell
-cd backend
+```bash
 python -m venv .venv
-.venv\Scripts\activate
-pip install "fastapi>=0.115" "uvicorn[standard]>=0.32" "pydantic>=2.9" "python-multipart>=0.0.12" "pyyaml>=6.0" "pillow>=11.0" "pillow-heif>=0.21" "opencv-python-headless>=4.10" "pymupdf>=1.25" "openai>=1.68" "pytest>=8.3" "httpx>=0.27" "ruff>=0.7" "import-linter>=2.1"
-cd ..\frontend
-npm install
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cd frontend && npm install
 ```
 
-Khi đó thay `uv run <lệnh>` ở các bước sau bằng `<lệnh>` (sau khi đã `activate` venv).
-</details>
+Khi đó thay `uv run <lệnh>` ở các bước sau bằng `python -m <lệnh>` (nhớ `activate` venv trước).
+
+> `requirements.txt` ở gốc repo liệt kê cùng thư viện với `backend/pyproject.toml`. Khi thêm thư viện mới, cập nhật cả hai file.
 
 ### 2. Cấu hình API key
 
@@ -263,7 +305,8 @@ Sau khi đổi API backend, sinh lại type cho frontend (cần backend đang ch
 | Hiện tượng | Nguyên nhân / cách xử lý |
 |---|---|
 | `make: command not found` | Windows không có `make` — dùng các lệnh thay thế ghi cạnh mỗi bước |
-| `ModuleNotFoundError: No module named 'pillow_heif'` | Chưa cài thư viện backend — chạy `uv sync` trong `backend/` (hoặc `pip install pillow-heif`) |
+| `ModuleNotFoundError: No module named ...` | Chưa cài thư viện hoặc quên `activate` venv — chạy `.venv\Scripts\activate` rồi `pip install -r requirements.txt` (hoặc `uv sync` trong `backend/`) |
+| `'.venv\Scripts\activate' is not recognized` / bị chặn chạy script | PowerShell chặn script: chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` một lần, hoặc dùng Command Prompt (`cmd`) |
 | Frontend báo lỗi kết nối / 502 | Backend chưa chạy hoặc không ở cổng 8000 |
 | `VISION_NOT_CONFIGURED` | Thiếu key cho mọi model trong `VISION_LLM` — điền `GEMINI_API_KEY` |
 | `LLM_AUTH_ERROR` | Key sai hoặc đã bị thu hồi |
@@ -304,6 +347,7 @@ evaluation/         bộ dữ liệu và script đo độ chính xác
 scripts/            check_llm.py, list_models.py, script sinh dữ liệu/type
 docs/               tài liệu thiết kế (xem bên dưới)
 .env.example        mẫu cấu hình — copy thành .env
+requirements.txt    thư viện Python (pip install -r requirements.txt)
 Makefile            lệnh tắt: install, dev-backend, dev-frontend, test, llm-check…
 ```
 
