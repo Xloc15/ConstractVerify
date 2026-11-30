@@ -25,11 +25,24 @@ class Settings:
     """fixture (trả extraction.json theo ảnh fixture) | real (gọi Vision LLM)."""
     demo_mode: bool = field(default_factory=lambda: _bool("DEMO_MODE"))
     session_ttl_min: int = field(default_factory=lambda: int(_env("SESSION_TTL_MIN", "30")))
-    llm_api_key: str = field(default_factory=lambda: _env("LLM_API_KEY") or _env("OPENAI_API_KEY"))
-    vision_model: str = field(default_factory=lambda: _env("OPENAI_VISION_MODEL"))
-    text_model: str = field(
-        default_factory=lambda: _env("OPENAI_TEXT_MODEL") or _env("OPENAI_VISION_MODEL")
+    # Chuỗi LLM theo thứ tự ưu tiên, dạng "nhà_cung_cấp:model, nhà_cung_cấp:model, ..."
+    # Bên đầu hết lượt/lỗi → tự chuyển bên sau (platform/llm/fallback.py).
+    vision_llm: str = field(default_factory=lambda: _env("VISION_LLM"))
+    """Module extraction (LLM #1, đọc ảnh)."""
+    text_llm: str = field(default_factory=lambda: _env("TEXT_LLM"))
+    """Module clause_analysis (LLM #2) và explain (LLM #3)."""
+    llm_env: dict = field(
+        default_factory=lambda: {
+            k: v
+            for k, v in os.environ.items()
+            if k.endswith(("_API_KEY", "_BASE_URL", "_JSON_MODE"))
+        }
     )
+    """Key/base URL/chế độ JSON của từng nhà cung cấp: GROQ_API_KEY, VISION_GEMINI_API_KEY…"""
+    llm_timeout_s: float = field(default_factory=lambda: float(_env("LLM_TIMEOUT_S", "60")))
+    """Thời gian chờ tối đa cho một lần gọi API (chưa tính retry)."""
+    llm_max_retries: int = field(default_factory=lambda: int(_env("LLM_MAX_RETRIES", "2")))
+    """Số lần SDK tự thử lại khi lỗi mạng, timeout, 429, 5xx."""
     explain_use_llm: bool = field(default_factory=lambda: _bool("EXPLAIN_USE_LLM"))
     clause_timeout_s: float = field(default_factory=lambda: float(_env("CLAUSE_TIMEOUT_S", "25")))
     knowledge_dir: Path = field(

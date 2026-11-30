@@ -1,10 +1,9 @@
 """Standalone Hưng evaluation harness; not an application pipeline.
 Run with backend/.venv/Scripts/python evaluation/run_extraction.py --mode replay.
-Real mode needs OPENAI_API_KEY (or LLM_API_KEY) and OPENAI_VISION_MODEL.
+Real mode needs VISION_LLM and the matching <PROVIDER>_API_KEY (see .env.example).
 """
 import argparse
 import json
-import os
 import sys
 import tempfile
 import time
@@ -19,7 +18,8 @@ from app.contracts.ingest import UploadedFile  # noqa: E402
 from app.contracts.intake import IntakeKnowledge  # noqa: E402
 from app.modules.extraction.service import run as extract  # noqa: E402
 from app.modules.ingest.service import run as ingest  # noqa: E402
-from app.platform.llm.providers.openai import OpenAIVisionClient  # noqa: E402
+from app.config import Settings  # noqa: E402
+from app.pipeline.factory import llm_chain  # noqa: E402
 from extraction_metrics import compare  # noqa: E402
 
 
@@ -38,8 +38,9 @@ def main():
         templates=read("templates/extraction.vi.yaml")))
     client = None
     if args.mode == "real":
-        client = OpenAIVisionClient(api_key=os.environ.get("OPENAI_API_KEY") or os.environ.get("LLM_API_KEY", ""),
-            model=os.environ.get("OPENAI_VISION_MODEL", ""))
+        client = llm_chain(Settings(), "vision")
+        if client is None:
+            sys.exit("Chưa cấu hình VISION_LLM / API key (xem .env.example)")
     report = {"mode": args.mode, "is_real_accuracy_measurement": args.mode == "real", "cases": []}
     for folder in sorted(args.dataset.iterdir()):
         if not (folder / "extraction.json").exists():

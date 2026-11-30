@@ -63,8 +63,11 @@ class ClauseFindingRaw(ContractModel):
     type: FindingType
     """Không được vượt max_type của mã bẫy (kiểm ở clause_analysis và aggregate)."""
     quote: str
-    legal_chunk_ids: list[str] = []
-    """Chỉ được chọn trong danh sách đoạn luật đã đưa vào prompt."""
+    legal_chunk_ids: list[str] = Field(default_factory=list)
+    """Chỉ được chọn trong danh sách đoạn luật đã đưa vào prompt.
+
+    Dùng default_factory để JSON schema không có `default` (strict structured output không nhận).
+    """
     short_reason: str
     """Chỉ để debug, không hiển thị."""
     confidence: Confidence

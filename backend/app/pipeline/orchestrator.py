@@ -130,7 +130,7 @@ class Pipeline:
                     if self.vision_llm is None:
                         raise AppError(
                             "VISION_NOT_CONFIGURED",
-                            "Chưa cấu hình dịch vụ đọc ảnh (LLM_PROVIDER, API key, model).",
+                            "Chưa cấu hình dịch vụ đọc ảnh (VISION_LLM và API key trong .env).",
                         )
                     extraction = extraction_module.run(pages, self.vision_llm, self.kb)
             classification = classify.run(extraction, lender_kind, self.kb)

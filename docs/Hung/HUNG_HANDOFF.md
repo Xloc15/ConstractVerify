@@ -51,7 +51,7 @@ npx openapi-typescript openapi.hung.json -o src/api/types.gen.ts
 `types.gen.ts` là file sinh từ OpenAPI, không sửa tay. File OpenAPI này phản ánh các
 route hiện có, chưa phải API đầy đủ của phần Lộc.
 
-Chạy Vision thật: đặt `OPENAI_API_KEY` (hoặc `LLM_API_KEY`) và `OPENAI_VISION_MODEL`
+Chạy Vision thật: đặt `VISION_LLM` (vd. `gemini:<model>, groq:<model>`) và key tương ứng như `GEMINI_API_KEY` — xem `.env.example`
 trong môi trường rồi chạy `evaluation/run_extraction.py --mode real`. Không đưa key
 vào frontend, git hoặc log. Model phải hỗ trợ ảnh và structured output. Provider dùng
 [Responses API structured output](https://developers.openai.com/api/docs/guides/structured-outputs)
