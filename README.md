@@ -267,7 +267,7 @@ Mỗi biến là danh sách `bên:model` theo **thứ tự ưu tiên**. Bên đ�
 
 | Trường hợp | Cần làm |
 |---|---|
-| Bên có sẵn: `gemini`, `groq`, `openrouter`, `mistral`, `anthropic`, `deepseek`, `openai` | Thêm `<BÊN>_API_KEY=...` và mục `<bên>:<model>` vào chuỗi |
+| Bên có sẵn: `gemini`, `groq`, `openrouter`, `mistral`, `anthropic`, `deepseek`, `openai`, `fosta` | Thêm `<BÊN>_API_KEY=...` và mục `<bên>:<model>` vào chuỗi |
 | Bên khác có API tương thích OpenAI | Thêm `<BÊN>_API_KEY=...` + `<BÊN>_BASE_URL=...` (lấy trong tài liệu của bên đó) và mục vào chuỗi |
 | Bên báo lỗi định dạng JSON | Thêm `<BÊN>_JSON_MODE=prompt` |
 | Muốn module đọc ảnh và module xử lý chữ dùng key khác nhau của cùng một bên | Thêm tiền tố: `VISION_GEMINI_API_KEY=...`, `TEXT_GEMINI_API_KEY=...` |
