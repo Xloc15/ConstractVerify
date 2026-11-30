@@ -1,5 +1,5 @@
 # Chạy từ thư mục gốc repo. Backend dùng uv, frontend dùng npm.
-.PHONY: install dev-backend dev-frontend test lint imports types sample-report llm-check
+.PHONY: install dev-backend dev-frontend test lint imports types sample-report llm-check llm-models
 
 install:
 	cd backend && uv sync
@@ -8,7 +8,11 @@ install:
 dev-backend:
 	cd backend && uv run uvicorn app.main:app --reload --port 8000 --env-file ../.env
 
-# Gọi thử LLM thật một lần để kiểm tra API key/model trong .env (tốn một request nhỏ).
+# Liệt kê model mà từng API key trong .env được dùng (không tốn lượt gọi model).
+llm-models:
+	cd backend && uv run --env-file ../.env python ../scripts/list_models.py
+
+# Gọi thử từng LLM trong VISION_LLM / TEXT_LLM (tốn 2–3 request mỗi mục).
 llm-check:
 	cd backend && uv run --env-file ../.env python ../scripts/check_llm.py
 

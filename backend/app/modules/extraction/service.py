@@ -13,6 +13,7 @@ from app.contracts.extraction import ExtractionResult
 from app.contracts.ingest import PageSet
 from app.platform.knowledge.models import KnowledgeBase
 from app.platform.llm.client import LLMClient
+from app.platform.llm.feedback import validation_feedback
 
 from .postprocess import process
 from .raw_schema import VisionExtraction
@@ -41,11 +42,13 @@ def run(pages: PageSet, llm: LLMClient, kb: KnowledgeBase) -> ExtractionResult:
             if represented != allowed_pages:
                 raise ValueError("Invalid clause page")
             return process(raw, kb.intake, llm.model)
-        except (ValidationError, ValueError):
+        except (ValidationError, ValueError) as exc:
             if attempt:
                 raise AppError(
                     "EXTRACTION_SCHEMA_INVALID",
                     "Không trích xuất được dữ liệu hợp lệ. Hãy kiểm tra ảnh.",
                 ) from None
-            feedback = "Output không hợp lệ. Kiểm tra schema, tham chiếu trang và quote nguyên văn."
+            feedback = validation_feedback(
+                exc, "Kiểm tra schema, tham chiếu trang và quote nguyên văn."
+            )
     raise AssertionError("unreachable")

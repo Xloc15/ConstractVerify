@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 
 import httpx
@@ -72,6 +73,45 @@ def test_sdk_errors_become_app_errors_with_503(exc, code):
     assert info.value.code == code
     assert info.value.detail["error_type"] == type(exc).__name__
     assert status_for(code) == 503
+
+
+def test_bad_request_keeps_api_message_but_auth_error_does_not():
+    def client_raising(exc):
+        def parse(**kwargs):
+            raise exc
+
+        sdk = SimpleNamespace(responses=SimpleNamespace(parse=parse))
+        return OpenAIVisionClient(api_key="offline-test-only", model="m", client=sdk)
+
+    bad = openai.BadRequestError(
+        "Invalid schema: 'default' is not permitted",
+        response=httpx.Response(400, request=_REQUEST),
+        body=None,
+    )
+    with pytest.raises(AppError) as info:
+        client_raising(bad).complete(prompt="p", images=[], response_model=VisionExtraction)
+    assert "default" in info.value.detail["api_message"]
+
+    auth = openai.AuthenticationError(
+        "Incorrect API key provided: sk-abc***xyz",
+        response=httpx.Response(401, request=_REQUEST),
+        body=None,
+    )
+    with pytest.raises(AppError) as info:
+        client_raising(auth).complete(prompt="p", images=[], response_model=VisionExtraction)
+    assert "api_message" not in info.value.detail
+
+
+def test_clause_schema_has_no_default_keyword():
+    """Strict structured output không nhận `default`; schema gửi OpenAI phải sạch."""
+    from openai.lib._parsing._responses import type_to_text_format_param
+
+    from app.modules.clause_analysis.service import ClauseAnalysisOutput
+    from app.modules.explain.service import HeadlineOutput
+
+    for model in (VisionExtraction, ClauseAnalysisOutput, HeadlineOutput):
+        schema = type_to_text_format_param(model)["schema"]
+        assert '"default"' not in json.dumps(schema), model.__name__
 
 
 def test_empty_output_is_an_error():

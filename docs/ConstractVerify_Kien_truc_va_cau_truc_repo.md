@@ -267,7 +267,7 @@ Mục này chỉ chốt **khung thư mục** và các file dùng chung. **Các f
 constractverify/
 ├── README.md                 # chạy 1 lệnh, sơ đồ luồng, disclaimer
 ├── Makefile                  # make dev | test | eval | demo | lint
-├── .env.example              # LLM_PROVIDER, LLM_API_KEY, DEMO_MODE, SESSION_TTL_MIN...
+├── .env.example              # LLM_PROVIDER, VISION_LLM, TEXT_LLM, <BÊN>_API_KEY, DEMO_MODE...
 ├── .gitignore
 │
 ├── docs/

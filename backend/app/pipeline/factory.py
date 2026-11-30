@@ -6,7 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 from app.config import Settings
 from app.contracts.errors import AppError
 from app.platform.knowledge.loader import load_knowledge
-from app.platform.llm.providers.openai import OpenAIVisionClient
+from app.platform.llm.fallback import FallbackLLM
+from app.platform.llm.providers.build import build_client, parse_chain
 from app.platform.llm.replay import RecordingLLM, ReplayLLM
 from app.platform.storage.sessions import SessionStore
 
@@ -15,25 +16,32 @@ from .orchestrator import Pipeline
 
 log = logging.getLogger(__name__)
 
+ROLE_ENV = {"vision": "VISION_LLM", "text": "TEXT_LLM"}
 
-def _real(settings: Settings, model: str):
-    try:
-        client = OpenAIVisionClient(
-            api_key=settings.llm_api_key,
-            model=model,
-            timeout=settings.llm_timeout_s,
-            max_retries=settings.llm_max_retries,
-        )
-    except AppError:
-        log.warning(
-            "LLM thật chưa cấu hình: thiếu %s",
-            "API key" if not settings.llm_api_key else "model (OPENAI_VISION_MODEL)",
-        )
+
+def llm_chain(settings: Settings, role: str) -> FallbackLLM | None:
+    """Chuỗi LLM của một nhóm ("vision" | "text"); mục thiếu cấu hình bị bỏ qua kèm cảnh báo."""
+    entries = parse_chain(role, getattr(settings, f"{role}_llm"), settings.llm_env)
+    # Nhiều bên: không retry trong từng bên, chuyển ngay sang bên sau cho nhanh.
+    retries = settings.llm_max_retries if len(entries) <= 1 else 0
+    clients = []
+    for entry in entries:
+        try:
+            clients.append(build_client(entry, timeout=settings.llm_timeout_s, max_retries=retries))
+        except AppError as exc:
+            log.warning("Bỏ qua LLM %s: %s", role, exc.message_vi)
+    if not clients:
+        log.warning("Chưa có LLM %s nào dùng được (kiểm tra %s trong .env)", role, ROLE_ENV[role])
         return None
-    log.info("LLM thật: model=%s", model)
-    if settings.record_replay:
-        return RecordingLLM(client, settings.replay_dir)
-    return client
+    log.info("LLM %s theo thứ tự: %s", role, ", ".join(c.label for c in clients))
+    return FallbackLLM(clients)
+
+
+def _real(settings: Settings, role: str):
+    chain = llm_chain(settings, role)
+    if chain is not None and settings.record_replay:
+        return RecordingLLM(chain, settings.replay_dir)
+    return chain
 
 
 def build_pipeline(settings: Settings) -> Pipeline:
@@ -41,8 +49,8 @@ def build_pipeline(settings: Settings) -> Pipeline:
     provider = settings.provider
     vision = clause = None
     if provider == "real":
-        vision = _real(settings, settings.vision_model)
-        clause = _real(settings, settings.text_model)
+        vision = _real(settings, "vision")
+        clause = _real(settings, "text")
     elif provider == "replay":
         vision = clause = ReplayLLM(settings.replay_dir)
     elif provider != "fake":

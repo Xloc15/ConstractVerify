@@ -19,6 +19,7 @@ from app.contracts.extraction import Clause
 from app.contracts.finding import ClauseFindingRaw, Finding
 from app.platform.knowledge.models import KnowledgeBase
 from app.platform.llm.client import LLMClient
+from app.platform.llm.feedback import validation_feedback
 
 from .retriever import chunks_for, traps_for
 
@@ -131,13 +132,13 @@ def run(
                 output.model_dump() if isinstance(output, BaseModel) else output
             )
             break
-        except ValidationError:
+        except ValidationError as exc:
             if attempt:
                 raise AppError(
                     "CLAUSE_ANALYSIS_SCHEMA_INVALID",
                     "Chưa phân tích được điều khoản. Vui lòng thử lại.",
                 ) from None
-            feedback = "Output không đúng schema. Chỉ dùng trap_code, clause_id, chunk_id đã cấp."
+            feedback = validation_feedback(exc, "Chỉ dùng trap_code, clause_id, chunk_id đã cấp.")
     findings = _convert(output.findings, clauses, traps, {c.chunk_id for c in chunks})
     with _cache_lock:
         _cache[key] = [f.model_copy(deep=True) for f in findings]

@@ -20,13 +20,31 @@ DEFAULT_MAX_RETRIES = 2
 """SDK tự retry (có backoff) khi lỗi mạng, timeout, 429, 5xx; không retry 400/401/403/404."""
 
 
+def _api_message(exc: Exception) -> str:
+    """Thông điệp lỗi của nhà cung cấp. Một số bên (vd. Gemini) để nó trong body dạng list."""
+    body = getattr(exc, "body", None)
+    if isinstance(body, list) and body:
+        body = body[0]
+    if isinstance(body, dict):
+        inner = body.get("error", body)
+        if isinstance(inner, dict) and inner.get("message"):
+            return str(inner["message"])
+        if isinstance(inner, str):
+            return inner
+    return str(getattr(exc, "message", "") or exc)
+
+
 def _error_for(exc: Exception) -> AppError:
     """Ánh xạ exception của SDK sang AppError. Mã bắt đầu `LLM_` → HTTP 503 (api/errors.py)."""
     status = getattr(exc, "status_code", None)
     detail = {"error_type": type(exc).__name__}
     if status is not None:
         detail["status_code"] = status
-    if isinstance(exc, openai.AuthenticationError | openai.PermissionDeniedError):
+    # Gemini trả 400 (không phải 401) khi key sai.
+    key_rejected = (
+        isinstance(exc, openai.BadRequestError) and "api key" in _api_message(exc).lower()
+    )
+    if key_rejected or isinstance(exc, openai.AuthenticationError | openai.PermissionDeniedError):
         return AppError(
             "LLM_AUTH_ERROR",
             "Dịch vụ AI từ chối kết nối (API key không hợp lệ hoặc không có quyền).",
@@ -47,6 +65,9 @@ def _error_for(exc: Exception) -> AppError:
             detail,
         )
     if isinstance(exc, openai.NotFoundError | openai.BadRequestError):
+        # Lỗi cấu hình/schema: giữ thông điệp của API (vd. trường schema bị từ chối) để sửa.
+        # Không làm vậy với 401 vì thông điệp có thể chứa một phần API key.
+        detail["api_message"] = _api_message(exc)[:500]
         return AppError(
             "LLM_BAD_REQUEST",
             "Cấu hình dịch vụ AI chưa đúng (model không tồn tại hoặc không hỗ trợ yêu cầu này).",
@@ -71,12 +92,16 @@ class OpenAIVisionClient:
         model: str,
         timeout: float = DEFAULT_TIMEOUT_S,
         max_retries: int = DEFAULT_MAX_RETRIES,
+        base_url: str | None = None,
         client=None,
     ):
         if not api_key or not model:
             raise AppError("VISION_NOT_CONFIGURED", "Chưa cấu hình API key/model Vision.")
         self.model = model
-        self.client = client or OpenAI(api_key=api_key, timeout=timeout, max_retries=max_retries)
+        self.provider = "openai"
+        self.client = client or OpenAI(
+            api_key=api_key, base_url=base_url, timeout=timeout, max_retries=max_retries
+        )
 
     def complete(self, *, prompt, images=(), response_model, feedback=None):
         content = [{"type": "input_text", "text": prompt + ("\n" + feedback if feedback else "")}]
@@ -99,13 +124,14 @@ class OpenAIVisionClient:
         except openai.OpenAIError as exc:
             error = _error_for(exc)
             log.warning(
-                "LLM lỗi: %s (%s, status=%s, request_id=%s, model=%s, schema=%s)",
+                "LLM lỗi: %s (%s, status=%s, request_id=%s, model=%s, schema=%s)%s",
                 error.code,
                 type(exc).__name__,
                 getattr(exc, "status_code", None),
                 getattr(exc, "request_id", None),
                 self.model,
                 response_model.__name__,
+                f" — {error.detail['api_message']}" if "api_message" in error.detail else "",
                 extra={"code": error.code},
             )
             raise error from None

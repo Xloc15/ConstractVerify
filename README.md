@@ -1,44 +1,325 @@
 # ConstractVerify
 
-Trợ lý AI quét và phân tích hợp đồng vay trước khi ký: tính **lãi suất thực** (kể cả phần lãi ngụy trang dưới dạng phí, khấu trừ), đối chiếu quy định pháp luật và giải thích bằng ngôn ngữ dễ hiểu. Dự án cho MoMo Challenge.
+Trợ lý AI đọc và phân tích **hợp đồng vay** trước khi ký. Người dùng tải ảnh hoặc PDF hợp đồng lên web app, hệ thống:
+
+1. **Đọc hợp đồng** và trích ra dòng tiền thật của khoản vay (tiền gốc, tiền thực nhận, lịch trả, các khoản phí).
+2. **Tính lãi suất thực**, kể cả phần lãi bị ngụy trang thành "phí hồ sơ", "tiền cọc", khấu trừ trước khi giải ngân.
+3. **Đối chiếu quy định pháp luật** và chỉ ra điều khoản bất lợi hoặc dấu hiệu lừa đảo.
+4. **Giải thích bằng ngôn ngữ dễ hiểu**, có trích dẫn căn cứ, để người dùng quyết định trước khi đặt bút ký.
+
+> Kẻ cho vay có thể đổi *tên gọi* khoản tiền, nhưng không giấu được *dòng tiền thật*.
+
+Dự án cho MoMo Challenge — chủ đề **Chống lừa đảo** (chính), **Trợ lý AI** (phụ).
 
 > ⚠️ ConstractVerify là **công cụ cảnh báo sớm**, không thay thế luật sư hay cơ quan có thẩm quyền.
+
+---
+
+## Mục lục
+
+- [Cách hệ thống hoạt động](#cách-hệ-thống-hoạt-động)
+- [Công nghệ](#công-nghệ)
+- [Chạy web app](#chạy-web-app)
+  - [1. Cài đặt](#1-cài-đặt)
+  - [2. Cấu hình API key](#2-cấu-hình-api-key)
+  - [3. Chạy backend và frontend](#3-chạy-backend-và-frontend)
+  - [4. Dùng thử](#4-dùng-thử)
+- [Chạy không cần API key (chế độ giả lập)](#chạy-không-cần-api-key-chế-độ-giả-lập)
+- [Quản lý LLM](#quản-lý-llm)
+- [Kiểm thử](#kiểm-thử)
+- [Xử lý sự cố](#xử-lý-sự-cố)
+- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Tài liệu](#tài-liệu)
+
+---
+
+## Cách hệ thống hoạt động
+
+Người dùng đi qua 3 màn hình: **Tải lên → Xác nhận số liệu → Báo cáo**. Phía sau là một pipeline gồm 9 module:
+
+```
+Tải ảnh/PDF ──► 0. ingest          kiểm tra, chuẩn hoá ảnh, cảnh báo ảnh mờ           (code)
+                1. extraction      đọc hợp đồng, trích số liệu + điều khoản           (LLM #1 – đọc ảnh)
+                2. classify        xác định loại hợp đồng, có thuộc phạm vi không     (code)
+                      │
+                      ├──────────► 4b. clause_analysis  tìm điều khoản bất lợi         (LLM #2 + kho luật)
+                      ▼                                  chạy nền song song
+Màn Xác nhận ─► 3. confirm         người dùng kiểm tra / sửa số liệu                  (code)
+                4a. rule_engine    tính lãi suất thực, so ngưỡng luật                 (code thuần)
+                5. aggregate       gộp kết quả, kiểm chứng từng phát hiện             (code)
+                6. explain         viết lời giải thích                                (template + LLM #3 tuỳ chọn)
+                7. output_guard    kiểm tra lần cuối mọi con số trước khi hiển thị    (code)
+                      ▼
+                 Màn Báo cáo
+```
+
+**Nguyên tắc:** cái gì đo đếm được thì code làm. LLM chỉ đọc, phân loại và diễn đạt. Mọi con số và trích dẫn pháp luật hiển thị cho người dùng đều truy ngược được về code hoặc kho luật trong `knowledge/`. Chi tiết: [`docs/ConstractVerify_Kien_truc_va_cau_truc_repo.md`](docs/ConstractVerify_Kien_truc_va_cau_truc_repo.md).
+
+---
+
+## Công nghệ
+
+| Phần | Công nghệ |
+|---|---|
+| Backend | Python ≥ 3.12, FastAPI, Pydantic, OpenCV, PyMuPDF, OpenAI SDK |
+| Frontend | React 18, TypeScript, Vite, React Router |
+| LLM | Nhiều nhà cung cấp (Gemini, Groq, OpenRouter, Mistral, …), tự chuyển bên khi hết lượt |
+| Tri thức | Kho luật, danh mục bẫy, template câu chữ trong `knowledge/` (YAML/JSON) |
+
+---
+
+## Chạy web app
+
+### Yêu cầu
+
+- **Python ≥ 3.12** — [python.org](https://www.python.org/downloads/)
+- **Node.js ≥ 20** — [nodejs.org](https://nodejs.org/)
+- **uv** (khuyến nghị, quản lý thư viện Python) — [docs.astral.sh/uv](https://docs.astral.sh/uv/)
+- **make** (tuỳ chọn; Windows thường không có, xem lệnh thay thế bên dưới)
+- Ít nhất **một API key Gemini** (miễn phí tại [aistudio.google.com](https://aistudio.google.com/apikey)) để đọc ảnh hợp đồng. Thêm key **Groq** ([console.groq.com](https://console.groq.com/keys)) để phân tích điều khoản nhanh hơn.
+
+### 1. Cài đặt
+
+```bash
+git clone <địa chỉ repo>
+cd ConstractVerify
+```
+
+**Cách A — có `uv` và `make`** (macOS/Linux, hoặc Windows đã cài):
+
+```bash
+make install          # cài thư viện backend (uv sync) và frontend (npm install)
+```
+
+**Cách B — Windows không có `make`:**
+
+Cài `uv` (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Rồi cài thư viện:
+
+```powershell
+cd backend
+uv sync
+cd ..\frontend
+npm install
+cd ..
+```
+
+<details>
+<summary>Không muốn cài uv? Dùng venv + pip</summary>
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install "fastapi>=0.115" "uvicorn[standard]>=0.32" "pydantic>=2.9" "python-multipart>=0.0.12" "pyyaml>=6.0" "pillow>=11.0" "pillow-heif>=0.21" "opencv-python-headless>=4.10" "pymupdf>=1.25" "openai>=1.68" "pytest>=8.3" "httpx>=0.27" "ruff>=0.7" "import-linter>=2.1"
+cd ..\frontend
+npm install
+```
+
+Khi đó thay `uv run <lệnh>` ở các bước sau bằng `<lệnh>` (sau khi đã `activate` venv).
+</details>
+
+### 2. Cấu hình API key
+
+```bash
+cp .env.example .env          # Windows PowerShell: copy .env.example .env
+```
+
+Mở `.env`, **chỉ cần dán key vào BƯỚC 1**, phần còn lại đã cấu hình sẵn:
+
+```ini
+# BƯỚC 1 — ĐIỀN API KEY (có key bên nào điền bên đó, để trống bên không dùng)
+GEMINI_API_KEY=AIza...
+GROQ_API_KEY=gsk_...
+OPENROUTER_API_KEY=
+MISTRAL_API_KEY=
+```
+
+Model cho từng module đã được chọn sẵn qua chạy thử (`VISION_LLM`, `TEXT_LLM`). Bên nào không có key sẽ tự bị bỏ qua.
+
+> `.env` đã nằm trong `.gitignore` — **không bao giờ commit key**, và không dán key vào `.env.example`.
+
+Kiểm tra key trước khi chạy (tốn vài request của hạn mức miễn phí):
+
+```bash
+python scripts/check_llm.py   # hoặc: make llm-check
+```
+
+Mỗi nhóm module (`VISION_LLM`, `TEXT_LLM`) cần ít nhất một dòng `[OK]`.
+
+### 3. Chạy backend và frontend
+
+Mở **2 cửa sổ terminal** ở thư mục gốc repo.
+
+**Terminal 1 — backend** (API tại http://localhost:8000):
+
+```bash
+make dev-backend
+```
+```powershell
+# Windows không có make:
+cd backend
+uv run uvicorn app.main:app --reload --port 8000 --env-file ../.env
+```
+
+Chờ dòng `Application startup complete`, kiểm tra http://localhost:8000/api/health trả `{"status":"ok"}`.
+Log khởi động cho biết model nào đang dùng, ví dụ `LLM vision theo thứ tự: gemini:...`.
+
+**Terminal 2 — frontend** (giao diện tại http://localhost:5173):
+
+```bash
+make dev-frontend
+```
+```powershell
+# Windows không có make:
+cd frontend
+npm run dev
+```
+
+Frontend tự chuyển mọi request `/api/*` sang backend cổng 8000, nên **phải chạy backend trước**.
+
+### 4. Dùng thử
+
+1. Mở **http://localhost:5173** trên trình duyệt máy tính.
+2. Bấm vào nút bắt đầu ở trang chủ để sang màn **Tải lên** (`/upload`).
+3. Chọn **1–5 tệp** ảnh (JPG, PNG, HEIC) hoặc PDF (tối đa 5 trang), sắp đúng thứ tự trang, chọn **loại bên cho vay**.
+   Chưa có hợp đồng? Dùng ảnh mẫu trong `backend/tests/fixtures/cases/*/images/`.
+4. Chờ hệ thống đọc (vài giây đến khoảng 1 phút tuỳ nhà cung cấp LLM).
+5. Ở màn **Xác nhận**: đối chiếu số liệu với ảnh gốc bên trái, sửa các trường được tô màu (thiếu / tin cậy thấp / suy ra).
+6. Xem **Báo cáo**: kết luận tổng, lãi suất thực, các phát hiện kèm trích dẫn luật. Bấm "Xóa dữ liệu" khi xong.
+
+Dữ liệu phiên chỉ lưu tạm trên máy chạy backend và tự xoá sau 30 phút.
+
+---
+
+## Chạy không cần API key (chế độ giả lập)
+
+Dùng khi phát triển giao diện hoặc demo không có mạng. Trong `.env`:
+
+```ini
+LLM_PROVIDER=fake
+EXTRACTION_MODE=fixture
+```
+
+Ở chế độ này hệ thống **không gọi LLM**, mà trả kết quả soạn sẵn. Chỉ nhận đúng các ảnh mẫu trong `backend/tests/fixtures/cases/*/images/`; tải ảnh khác sẽ báo lỗi `EXTRACTION_FIXTURE_NOT_FOUND`.
+
+---
+
+## Quản lý LLM
+
+Hệ thống có 3 chỗ dùng LLM, chia làm 2 nhóm cấu hình trong `.env`:
+
+| Biến | Module | Yêu cầu model |
+|---|---|---|
+| `VISION_LLM` | `extraction` (LLM #1 – đọc ảnh hợp đồng) | Đọc được ảnh |
+| `TEXT_LLM` | `clause_analysis` (LLM #2) + `explain` (LLM #3, tắt mặc định) | Xử lý chữ |
+
+Mỗi biến là danh sách `bên:model` theo **thứ tự ưu tiên**. Bên đầu hết lượt (429), sai key hay mất kết nối thì hệ thống **tự chuyển sang bên tiếp theo** và tạm bỏ qua bên lỗi (2 phút với hết lượt, 1 giờ với key/model sai).
+
+**Thêm nhà cung cấp mới:**
+
+| Trường hợp | Cần làm |
+|---|---|
+| Bên có sẵn: `gemini`, `groq`, `openrouter`, `mistral`, `anthropic`, `deepseek`, `openai` | Thêm `<BÊN>_API_KEY=...` và mục `<bên>:<model>` vào chuỗi |
+| Bên khác có API tương thích OpenAI | Thêm `<BÊN>_API_KEY=...` + `<BÊN>_BASE_URL=...` (lấy trong tài liệu của bên đó) và mục vào chuỗi |
+| Bên báo lỗi định dạng JSON | Thêm `<BÊN>_JSON_MODE=prompt` |
+| Muốn module đọc ảnh và module xử lý chữ dùng key khác nhau của cùng một bên | Thêm tiền tố: `VISION_GEMINI_API_KEY=...`, `TEXT_GEMINI_API_KEY=...` |
+
+**Công cụ:**
+
+```bash
+python scripts/list_models.py   # liệt kê model mà key của bạn dùng được (không tốn lượt)
+python scripts/check_llm.py     # gọi thử từng model trong chuỗi: kết nối, đọc ảnh, định dạng JSON
+```
+
+**Lưu ý về key miễn phí:**
+- Hạn mức Gemini free mỗi ngày nhỏ — nếu cả nhóm cùng test, mỗi người nên dùng key riêng.
+- Groq free giới hạn 7.000 token/phút, **không đủ cho bước đọc ảnh** (~8.500 token/lần), chỉ dùng cho `TEXT_LLM`.
+
+---
+
+## Kiểm thử
+
+```bash
+make test             # hoặc: cd backend && uv run pytest
+make lint             # ruff check + format
+make imports          # kiểm tra quy tắc phụ thuộc giữa các module (import-linter)
+cd frontend && npm run build   # kiểm tra kiểu TypeScript + build frontend
+```
+
+Test backend không gọi LLM thật (dùng client giả lập), chạy offline được.
+
+Sau khi đổi API backend, sinh lại type cho frontend (cần backend đang chạy): `make types`.
+
+---
+
+## Xử lý sự cố
+
+| Hiện tượng | Nguyên nhân / cách xử lý |
+|---|---|
+| `make: command not found` | Windows không có `make` — dùng các lệnh thay thế ghi cạnh mỗi bước |
+| `ModuleNotFoundError: No module named 'pillow_heif'` | Chưa cài thư viện backend — chạy `uv sync` trong `backend/` (hoặc `pip install pillow-heif`) |
+| Frontend báo lỗi kết nối / 502 | Backend chưa chạy hoặc không ở cổng 8000 |
+| `VISION_NOT_CONFIGURED` | Thiếu key cho mọi model trong `VISION_LLM` — điền `GEMINI_API_KEY` |
+| `LLM_AUTH_ERROR` | Key sai hoặc đã bị thu hồi |
+| `LLM_RATE_LIMITED` / `LLM_ALL_PROVIDERS_FAILED` | Hết hạn mức miễn phí ở mọi bên — chờ vài phút, hoặc thêm key bên khác |
+| `LLM_BAD_REQUEST` | Tên model sai hoặc đã bị gỡ — chạy `python scripts/list_models.py` để chọn model khác |
+| `EXTRACTION_FIXTURE_NOT_FOUND` | Đang ở chế độ giả lập nhưng tải ảnh không phải ảnh mẫu — đặt `EXTRACTION_MODE=real` |
+| `EXTRACTION_SCHEMA_INVALID` | Model trả dữ liệu không hợp lệ 2 lần liền — thử lại, hoặc đưa model khác lên đầu `VISION_LLM` |
+| Báo cáo ra "Chưa đủ thông tin" | Bước phân tích điều khoản lỗi hoặc quá thời gian — xem log backend, tăng `CLAUSE_TIMEOUT_S` |
+| Sửa `.env` nhưng không có tác dụng | Khởi động lại backend (biến môi trường chỉ đọc lúc khởi động) |
+
+Log backend in dạng JSON ở terminal 1, ghi rõ mã lỗi và nhà cung cấp LLM đang dùng (không ghi key hay nội dung hợp đồng).
+
+---
+
+## Cấu trúc thư mục
+
+```
+backend/
+  app/
+    api/            route HTTP, chuyển lỗi sang thông điệp tiếng Việt
+    contracts/      Pydantic model dữ liệu chuyển giữa các module
+    modules/        9 module của pipeline (ingest, extraction, classify, confirm,
+                    rule_engine, clause_analysis, aggregate, explain, output_guard)
+    pipeline/       điều phối thứ tự module, phiên làm việc, dựng LLM client
+    platform/       hạ tầng dùng chung: llm/ (client, chuyển bên), knowledge/,
+                    storage/ (phiên tạm), observability/ (log)
+    config.py       đọc cấu hình từ biến môi trường
+    main.py         điểm vào FastAPI
+  tests/            test + 12 case hợp đồng mẫu có đáp án (tests/fixtures/cases)
+frontend/
+  src/
+    screens/        HomeScreen, UploadScreen, ConfirmScreen, ReportScreen
+    components/     thành phần giao diện dùng chung
+    api/            client gọi backend + type sinh từ OpenAPI
+    i18n/, content/ chữ hiển thị tiếng Việt
+knowledge/          kho luật, danh mục bẫy, quy tắc, template câu chữ, glossary
+evaluation/         bộ dữ liệu và script đo độ chính xác
+scripts/            check_llm.py, list_models.py, script sinh dữ liệu/type
+docs/               tài liệu thiết kế (xem bên dưới)
+.env.example        mẫu cấu hình — copy thành .env
+Makefile            lệnh tắt: install, dev-backend, dev-frontend, test, llm-check…
+```
+
+---
 
 ## Tài liệu
 
 | File | Nội dung |
 |---|---|
-| `docs/ConstractVerify_Rule.md` | Yêu cầu bài toán |
-| `docs/ConstractVerify_Kien_truc_va_cau_truc_repo.md` | Kiến trúc module, cấu trúc repo, quy tắc phụ thuộc |
-| `docs/ConstractVerify_Data_Contracts.md` | Schema dữ liệu giữa các module và enum (nguồn sự thật duy nhất) |
-| `docs/ConstractVerify_Phan_cong.md` | Phân công, quy ước nhóm, lịch 7 ngày |
-| `docs/ConstractVerify_Review_Data_Contracts.md` | Bản review data contracts |
-| `docs/decisions/` | ADR (bản ghi quyết định kiến trúc) |
-
-## Chạy local
-
-Phần intake của Hưng: xem [HUNG_HANDOFF.md](docs/HUNG_HANDOFF.md) để chạy test và
-nối pipeline. Pipeline/storage và các module phân tích của Lộc hiện chưa được
-cài đặt; route intake trả 503 nếu chưa gắn adapter, không trả báo cáo giả.
-
-Yêu cầu: Python ≥ 3.12 và [uv](https://docs.astral.sh/uv/), Node ≥ 20.
-
-```bash
-cp .env.example .env
-make install
-make llm-check      # (tuỳ chọn) gọi thử LLM thật với key/model trong .env
-make dev-backend    # http://localhost:8000/api/health — đọc biến từ .env
-make dev-frontend   # http://localhost:5173
-make test
-```
-
-## Cấu trúc
-
-```
-backend/    FastAPI: app/{contracts, modules/<9 module>, platform, pipeline, api}, tests/
-frontend/   Vite + React: src/{api, screens, components, i18n}
-knowledge/  dữ liệu tri thức (luật, bẫy, template, glossary); người giữ: docs/ConstractVerify_Phan_cong.md §3.5
-evaluation/ bộ dữ liệu đánh giá và script đo chỉ số
-demo/       cache response LLM cho demo dự phòng
-scripts/    script tiện ích
-```
+| [`docs/ConstractVerify_Rule.md`](docs/ConstractVerify_Rule.md) | Mô tả bài toán và yêu cầu |
+| [`docs/ConstractVerify_Kien_truc_va_cau_truc_repo.md`](docs/ConstractVerify_Kien_truc_va_cau_truc_repo.md) | Kiến trúc module, cấu trúc repo, quy tắc phụ thuộc |
+| [`docs/ConstractVerify_Data_Contracts.md`](docs/ConstractVerify_Data_Contracts.md) | Schema dữ liệu giữa các module và enum (nguồn sự thật duy nhất) |
+| [`docs/Design.md`](docs/Design.md) | Thiết kế giao diện và trải nghiệm |
+| [`docs/ConstractVerify_Phan_cong.md`](docs/ConstractVerify_Phan_cong.md) | Phân công, quy ước nhóm |
+| [`docs/ConstractVerify_Review_Data_Contracts.md`](docs/ConstractVerify_Review_Data_Contracts.md) | Bản review data contracts |
+| [`docs/Hung/`](docs/Hung/) | Phần intake (ingest, extraction): bàn giao, thay đổi thiết kế, kiểm chứng |
+| [`docs/Loc/`](docs/Loc/) | Phần phân tích: review |
+| [`docs/decisions/`](docs/decisions/) | ADR (bản ghi quyết định kiến trúc) |
+| [`knowledge/README.md`](knowledge/README.md) | Cấu trúc kho tri thức và nguồn luật |
