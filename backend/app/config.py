@@ -35,7 +35,7 @@ class Settings:
         default_factory=lambda: {
             k: v
             for k, v in os.environ.items()
-            if k.endswith(("_API_KEY", "_BASE_URL", "_JSON_MODE"))
+            if k.endswith(("_API_KEY", "_BASE_URL", "_JSON_MODE", "_TIMEOUT_S", "_MAX_TOKENS"))
         }
     )
     """Key/base URL/chế độ JSON của từng nhà cung cấp: GROQ_API_KEY, VISION_GEMINI_API_KEY…"""

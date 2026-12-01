@@ -67,6 +67,7 @@ class ChatCompletionsClient:
         provider: str = "custom",
         timeout: float = DEFAULT_TIMEOUT_S,
         max_retries: int = DEFAULT_MAX_RETRIES,
+        max_tokens: int | None = None,
         not_configured_code: str = "LLM_NOT_CONFIGURED",
         client=None,
     ):
@@ -79,6 +80,7 @@ class ChatCompletionsClient:
         self.model = model
         self.provider = provider
         self.json_mode = json_mode
+        self.max_tokens = max_tokens
         self.client = client or OpenAI(
             api_key=api_key, base_url=base_url, timeout=timeout, max_retries=max_retries
         )
@@ -96,17 +98,18 @@ class ChatCompletionsClient:
         return [{"role": "user", "content": content}]
 
     def _call(self, prompt, images, response_model):
+        kwargs = {"max_tokens": self.max_tokens} if self.max_tokens else {}
         if self.json_mode == "schema":
             completion = self.client.chat.completions.parse(
                 model=self.model,
                 messages=self._messages(prompt, images),
                 response_format=response_model,
+                **kwargs,
             )
             message = completion.choices[0].message
             if message.parsed is None:
                 return None
             return message.parsed
-        kwargs = {}
         if self.json_mode == "json":
             kwargs["response_format"] = {"type": "json_object"}
         completion = self.client.chat.completions.create(

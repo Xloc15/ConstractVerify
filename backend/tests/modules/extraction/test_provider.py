@@ -127,3 +127,13 @@ def test_real_sdk_client_gets_timeout_and_retries():
     client = OpenAIVisionClient(api_key="offline-test-only", model="m", timeout=7, max_retries=3)
     assert client.client.max_retries == 3
     assert client.client.timeout == 7
+
+
+def test_vision_extraction_repairs_payee_designation_for_non_third_party():
+    from app.modules.extraction.raw_schema import _walk
+
+    item = {"payee": "lender", "payee_designated_by_lender": "yes"}
+    keep = {"payee": "third_party", "payee_designated_by_lender": "yes"}
+    assert _walk({"money_items": [item, keep]}) == 1
+    assert item["payee_designated_by_lender"] is None
+    assert keep["payee_designated_by_lender"] == "yes"
