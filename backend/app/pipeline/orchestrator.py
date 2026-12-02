@@ -13,9 +13,11 @@ import logging
 import re
 from concurrent.futures import CancelledError, Executor, Future
 from concurrent.futures import TimeoutError as FutureTimeout
+from datetime import UTC, datetime
 from pathlib import Path
 
 from app.contracts.calc import CalculationResult
+from app.contracts.chat import ChatAnswer, ChatHistory, ChatTurn
 from app.contracts.classification import Classification
 from app.contracts.enums import BranchStatus, LenderKind, Scope
 from app.contracts.errors import AppError
@@ -28,6 +30,7 @@ from app.contracts.report import AggregatedResult, Report
 from app.contracts.review import ClauseReviewResult
 from app.contracts.session_api import DevAnalyzeRequest, DevAnalyzeResponse, SessionTimings
 from app.modules.aggregate import service as aggregate
+from app.modules.chat import service as chat
 from app.modules.classify import service as classify
 from app.modules.clause_analysis import service as clause_analysis
 from app.modules.confirm import service as confirm
@@ -71,7 +74,9 @@ class Pipeline:
         vision_llm=None,
         clause_llm=None,
         explain_llm=None,
+        chat_llm=None,
         clause_timeout_s: float = 25,
+        chat_max_questions: int = 20,
     ):
         self.kb = kb
         self.store = store
@@ -83,6 +88,8 @@ class Pipeline:
         self.clause_llm = clause_llm
         self.explain_llm = explain_llm
         self.clause_timeout_s = clause_timeout_s
+        self.chat_llm = chat_llm
+        self.chat_max_questions = chat_max_questions
 
     # ── Port cho route của Hưng (IntakePipeline) ──
 
@@ -296,6 +303,74 @@ class Pipeline:
             report = output_guard.run(draft, aggregated, calc, confirmed, self.kb)
         return calc, aggregated, report
 
+    # ── Chatbot theo hợp đồng (ADR 0004) ──
+
+    def _questions_left(self, session: Session) -> int:
+        asked = sum(t.role == "user" for t in session.chat_turns)
+        return max(self.chat_max_questions - asked, 0)
+
+    def chat_history(self, session_id: str) -> ChatHistory:
+        session = self.store.get(session_id)
+        with session.lock:
+            return ChatHistory(
+                session_id=session.id,
+                turns=list(session.chat_turns),
+                questions_left=self._questions_left(session),
+            )
+
+    def chat(self, session_id: str, message: str) -> ChatAnswer:
+        """Trả lời một câu hỏi dựa trên báo cáo hiện tại của phiên (tính báo cáo nếu chưa có)."""
+        session = self.store.get(session_id)
+        with session.lock:
+            if self._questions_left(session) <= 0:
+                raise AppError(
+                    "CHAT_LIMIT_REACHED",
+                    "Bạn đã dùng hết số câu hỏi cho hợp đồng này.",
+                    {"limit": self.chat_max_questions},
+                )
+            extraction = session.extraction
+        if self.chat_llm is None:
+            raise AppError("LLM_NOT_CONFIGURED", "Chưa cấu hình dịch vụ AI cho trợ lý hỏi đáp.")
+        report = self.report(session_id)  # REPORT_NOT_READY nếu chưa xác nhận số liệu
+        with session.lock:
+            if session.chat_report_hash != report.input_hash:
+                # Báo cáo đã đổi (sửa số liệu, đổi loại bên cho vay): hội thoại cũ không còn đúng.
+                session.chat_turns, session.chat_report_hash = [], report.input_hash
+            history, confirmed = list(session.chat_turns), session.confirmed
+        with timed(log, "chat", session.id, session.record_timing):
+            answer, citations, outcome = chat.run(
+                message,
+                history,
+                report,
+                confirmed,
+                extraction.clauses if extraction else [],
+                self.kb,
+                self.chat_llm,
+            )
+        now = datetime.now(UTC)
+        with session.lock:
+            if session.deleted or session.chat_report_hash != report.input_hash:
+                raise AppError(
+                    "SESSION_STALE", "Hợp đồng đã thay đổi trong lúc trả lời. Hãy hỏi lại."
+                )
+            session.chat_turns += [
+                ChatTurn(role="user", content=message, created_at=now),
+                ChatTurn(
+                    role="assistant",
+                    content=answer,
+                    citations=citations,
+                    outcome=outcome,
+                    created_at=now,
+                ),
+            ]
+            return ChatAnswer(
+                answer=answer,
+                citations=citations,
+                outcome=outcome,
+                questions_left=self._questions_left(session),
+                report_input_hash=report.input_hash,
+            )
+
     def timings(self, session_id: str) -> SessionTimings:
         session = self.store.get(session_id)
         with session.lock:
@@ -388,6 +463,7 @@ class Pipeline:
         session.extraction = session.classification = session.confirmed = None
         session.edits = session.report = session.report_key = session.error = None
         session.fixture_case = None
+        session.chat_turns, session.chat_report_hash = [], None
         self._cancel_clause(session)
 
     def _cancel_clause(self, session: Session) -> None:

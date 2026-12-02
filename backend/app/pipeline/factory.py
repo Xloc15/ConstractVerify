@@ -5,6 +5,7 @@ import logging
 from app.config import Settings
 from app.contracts.errors import AppError
 from app.platform.knowledge.loader import load_knowledge
+from app.platform.llm.fake import FakeLLM
 from app.platform.llm.fallback import FallbackLLM
 from app.platform.llm.providers.build import build_client, parse_chain
 from app.platform.llm.replay import RecordingLLM, ReplayLLM
@@ -95,5 +96,20 @@ def build_pipeline(settings: Settings) -> Pipeline:
         vision_llm=vision,
         clause_llm=clause,
         explain_llm=clause if settings.explain_use_llm and provider != "fake" else None,
+        chat_llm=clause if provider != "fake" else fake_chat_llm(),
         clause_timeout_s=settings.clause_timeout_s,
+        chat_max_questions=settings.chat_max_questions,
+    )
+
+
+def fake_chat_llm() -> FakeLLM:
+    """LLM_PROVIDER=fake: trả lời mẫu không trích nguồn, để chạy thử luồng không cần API key."""
+    return FakeLLM(
+        {
+            "ChatRawAnswer": {
+                "answer": "Đây là chế độ chạy thử nên trợ lý chưa đọc hợp đồng. "
+                "Hãy cấu hình dịch vụ AI để hỏi về hợp đồng này."
+            }
+        },
+        model="fake-chat",
     )

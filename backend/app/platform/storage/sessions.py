@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from app.contracts.chat import ChatTurn
 from app.contracts.classification import Classification
 from app.contracts.errors import AppError
 from app.contracts.extraction import ExtractionResult
@@ -56,6 +57,10 @@ class Session:
     timings: list[StepTiming] = field(default_factory=list)
     """Thời gian từng bước (A2). Giới hạn TIMINGS_LIMIT bản ghi, xóa cùng phiên."""
     timings_truncated: bool = False
+    chat_turns: list[ChatTurn] = field(default_factory=list)
+    """Hội thoại của chatbot theo hợp đồng (ADR 0004). Chỉ trong RAM, xóa cùng phiên."""
+    chat_report_hash: str | None = None
+    """Report.input_hash mà hội thoại đang dựa vào; đổi báo cáo thì xóa hội thoại cũ."""
 
     def record_timing(
         self, step: str, started_at: datetime, duration_ms: float, error: str | None
@@ -167,6 +172,7 @@ class SessionStore:
                 task.cancel()
             session.clause_task = None
             session.extraction = session.confirmed = session.report = None
+            session.chat_turns = []
         directory = session.directory.resolve()
         if directory.parent == self.root.resolve() and not session.directory.is_symlink():
             shutil.rmtree(directory, ignore_errors=True)

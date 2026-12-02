@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 
+from app.api.routes.chat import router as chat_router
 from app.api.routes.dev import router as dev_router
 from app.api.routes.hung import router as hung_router
 from app.api.routes.report import router as report_router
@@ -43,6 +44,7 @@ def create_app(config: Settings = settings) -> FastAPI:
     app.include_router(sessions_router)
     app.include_router(hung_router)
     app.include_router(report_router)
+    app.include_router(chat_router)
     if config.app_env == "dev":
         app.include_router(dev_router)
 

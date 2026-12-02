@@ -13,6 +13,7 @@ from app.contracts.review import ObservationKind
 
 from .models import (
     AssumptionTemplate,
+    ChatTemplates,
     DisplayRules,
     FindingTemplate,
     GlossaryTerm,
@@ -125,6 +126,7 @@ def _load(root: Path) -> KnowledgeBase:
             verdicts=VerdictTemplates(**_yaml(root / "templates/verdicts.vi.yaml")),
             assumptions=assumptions,
             report=ReportLabels(**_yaml(root / "templates/report.vi.yaml")),
+            chat=ChatTemplates(**_yaml(root / "templates/chat.vi.yaml")),
         ),
         guard=GuardConfig(**_yaml(root / "templates/guard.yaml")),
         display=DisplayRules(**(product.get("display") or {})),

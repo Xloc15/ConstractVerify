@@ -208,6 +208,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_api_sessions__session_id__chat_get"];
+        put?: never;
+        /**
+         * Ask
+         * @description Trả lời một lần (không stream): câu trả lời phải qua kiểm tra nguồn và số trước khi hiện.
+         *
+         *     409 REPORT_NOT_READY nếu chưa xác nhận số liệu; 429 CHAT_LIMIT_REACHED khi hết lượt hỏi.
+         */
+        post: operations["ask_api_sessions__session_id__chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dev/cases": {
         parameters: {
             query?: never;
@@ -474,6 +497,85 @@ export interface components {
          * @enum {string}
          */
         CashFlowKind: "disbursement" | "repayment" | "fee";
+        /** ChatAnswer */
+        ChatAnswer: {
+            /** Answer */
+            answer: string;
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["ChatCitation"][];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "answered" | "out_of_scope" | "guarded";
+            /** Questions Left */
+            questions_left: number;
+            /** Report Input Hash */
+            report_input_hash: string;
+        };
+        /**
+         * ChatCitation
+         * @description Nguồn của câu trả lời; giao diện mở được câu gốc/căn cứ từ đây.
+         */
+        ChatCitation: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "clause" | "legal" | "glossary";
+            /** Ref */
+            ref: string;
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+            /** Page */
+            page: number | null;
+            /** Url */
+            url: string | null;
+        };
+        /** ChatHistory */
+        ChatHistory: {
+            /** Session Id */
+            session_id: string;
+            /**
+             * Turns
+             * @default []
+             */
+            turns: components["schemas"]["ChatTurn"][];
+            /** Questions Left */
+            questions_left: number;
+        };
+        /** ChatRequest */
+        ChatRequest: {
+            /** Message */
+            message: string;
+        };
+        /** ChatTurn */
+        ChatTurn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Content */
+            content: string;
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["ChatCitation"][];
+            /** Outcome */
+            outcome: ("answered" | "out_of_scope" | "guarded") | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * Citation
          * @description Do CODE dựng từ chunk_id, LLM không tự viết.
@@ -3181,6 +3283,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_api_sessions__session_id__chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_sessions__session_id__chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatAnswer"];
                 };
             };
             /** @description Validation Error */

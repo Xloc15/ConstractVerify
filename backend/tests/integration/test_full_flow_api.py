@@ -391,3 +391,72 @@ def test_report_exposes_evaluation_trace_and_provenance(client):
     rule = next(f for f in report["findings"] if f["rule_id"])
     assert rule["trace"][0]["code"] == "RULE_TRIGGERED"
     assert "excluded_items" in report["breakdown"]
+
+
+def test_chat_requires_confirmed_report(client):
+    sid, _ = scan(client, "case02_deduction", "individual")
+    r = client.post(f"/api/sessions/{sid}/chat", json={"message": "Phí hồ sơ bao nhiêu?"})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "REPORT_NOT_READY"
+
+
+def test_chat_answers_and_keeps_history_per_session(client):
+    sid, _ = scan(client, "case02_deduction", "individual")
+    assert client.post(
+        f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")
+    ).is_success
+    before = client.get(f"/api/sessions/{sid}/chat").json()
+    r = client.post(f"/api/sessions/{sid}/chat", json={"message": "Phí hồ sơ bao nhiêu?"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["outcome"] == "answered"
+    assert body["questions_left"] == before["questions_left"] - 1
+    report = client.get(f"/api/sessions/{sid}/report").json()
+    assert body["report_input_hash"] == report["input_hash"]
+    turns = client.get(f"/api/sessions/{sid}/chat").json()["turns"]
+    assert [t["role"] for t in turns] == ["user", "assistant"]
+    assert "chat" in {s["step"] for s in client.get(f"/api/sessions/{sid}/timings").json()["steps"]}
+
+    # Sửa số liệu → báo cáo mới → hội thoại cũ không còn đúng, bị xóa ở câu hỏi sau.
+    edits = {**edits_for("case02_deduction"), "based_on_version": 1}
+    edits["field_overrides"] = {
+        **edits.get("field_overrides", {}),
+        "fields.principal_stated": 9_000_000,
+    }
+    r = client.post(f"/api/sessions/{sid}/confirm", json=edits)
+    if r.status_code == 422 and r.json()["detail"]["code"] == "CONFIRM_ACK_REQUIRED":
+        edits["acknowledged_warnings"] = [r.json()["detail"]["detail"]["warning"]]
+        r = client.post(f"/api/sessions/{sid}/confirm", json=edits)
+    assert r.is_success, r.text
+    new_report = client.get(f"/api/sessions/{sid}/report").json()
+    assert new_report["input_hash"] != report["input_hash"]
+    client.post(f"/api/sessions/{sid}/chat", json={"message": "Còn gì cần hỏi?"})
+    turns = client.get(f"/api/sessions/{sid}/chat").json()["turns"]
+    assert [t["content"] for t in turns if t["role"] == "user"] == ["Còn gì cần hỏi?"]
+
+    assert client.delete(f"/api/sessions/{sid}").status_code == 204
+    assert client.get(f"/api/sessions/{sid}/chat").status_code == 404
+
+
+def test_chat_question_limit(tmp_path):
+    config = replace(
+        settings,
+        app_env="prod",
+        llm_provider="fake",
+        extraction_mode="fixture",
+        demo_mode=False,
+        session_dir=tmp_path / "s",
+        clause_timeout_s=10,
+        chat_max_questions=1,
+    )
+    with TestClient(create_app(config)) as c:
+        sid, _ = scan(c, "case02_deduction", "individual")
+        assert c.post(f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")).is_success
+        assert c.post(f"/api/sessions/{sid}/chat", json={"message": "Câu một?"}).is_success
+        r = c.post(f"/api/sessions/{sid}/chat", json={"message": "Câu hai?"})
+        assert r.status_code == 429 and r.json()["detail"]["code"] == "CHAT_LIMIT_REACHED"
+
+
+def test_chat_rejects_empty_or_long_message(client):
+    sid, _ = scan(client, "case02_deduction", "individual")
+    assert client.post(f"/api/sessions/{sid}/chat", json={"message": ""}).status_code == 422
+    assert client.post(f"/api/sessions/{sid}/chat", json={"message": "x" * 1001}).status_code == 422

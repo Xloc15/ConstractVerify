@@ -1,0 +1,9 @@
+# Câu cố định của chatbot theo hợp đồng (Lộc, ADR 0004). Không chứa số.
+out_of_scope: >-
+  Mình chỉ trả lời về hợp đồng bạn vừa phân tích và các thuật ngữ trong báo cáo.
+  Với câu hỏi pháp lý ngoài phạm vi này, bạn nên hỏi tư vấn viên pháp lý.
+guarded: >-
+  Mình chưa trả lời chắc chắn được câu này từ dữ liệu của hợp đồng. Bạn xem phần
+  "Xem cách đánh giá" trong báo cáo hoặc hỏi lại cụ thể hơn, ví dụ về một điều khoản hay một khoản phí.
+not_legal_advice: Thông tin chỉ để tham khảo, không thay thế tư vấn pháp lý.
+clause_label: "Điều khoản trang {page}"

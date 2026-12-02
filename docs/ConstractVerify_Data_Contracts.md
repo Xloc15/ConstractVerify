@@ -906,3 +906,19 @@ Mã `TraceStep.code`:
 
 Câu hiển thị lấy từ `knowledge/templates/report.vi.yaml` (`trace_steps`, `validation_errors`,
 `cost_reasons`), không chứa số; frontend tự định dạng số trong `params`.
+
+## Bổ sung chatbot theo hợp đồng — 02/12/2026 (Lộc, ADR 0004)
+
+`contracts/chat.py`. Route: `POST /api/sessions/{id}/chat` (`ChatRequest{message}` → `ChatAnswer`),
+`GET /api/sessions/{id}/chat` (`ChatHistory`).
+
+| Object | Trường | Ý nghĩa |
+|---|---|---|
+| `ChatAnswer` | `answer`, `citations: list[ChatCitation]`, `outcome`, `questions_left`, `report_input_hash` | `outcome` = `answered` \| `out_of_scope` (câu từ chối cố định) \| `guarded` (câu của model không qua kiểm tra, đã thay bằng câu an toàn) |
+| `ChatCitation` | `kind` (`clause` \| `legal` \| `glossary`), `ref`, `label`, `text`, `page`, `url` | Nguồn để giao diện mở câu gốc/căn cứ. Văn bản điều khoản đã che CCCD/SĐT |
+| `ChatTurn` | `role`, `content`, `citations`, `outcome`, `created_at` | Lưu trong RAM của phiên, xóa cùng phiên; đổi báo cáo thì hội thoại cũ bị xóa |
+
+Kiểm tra bằng code trước khi trả lời (tối đa 2 lượt gọi, lượt 2 kèm lý do lỗi):
+`clause_id` ∈ điều khoản của phiên, `chunk_id` ∈ căn cứ báo cáo đã trích, khóa glossary có thật, mọi
+con số trong câu trả lời có trong ngữ cảnh hoặc trong câu hỏi. Lỗi mã: `REPORT_NOT_READY` (409),
+`CHAT_LIMIT_REACHED` (429, `CHAT_MAX_QUESTIONS`, mặc định 20), `LLM_NOT_CONFIGURED` (503).

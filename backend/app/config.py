@@ -61,6 +61,8 @@ class Settings:
     llm_max_retries: int = field(default_factory=lambda: int(_env("LLM_MAX_RETRIES", "1")))
     """Số lần SDK tự thử lại khi lỗi mạng, timeout, 429, 5xx."""
     explain_use_llm: bool = field(default_factory=lambda: _bool("EXPLAIN_USE_LLM"))
+    chat_max_questions: int = field(default_factory=lambda: int(_env("CHAT_MAX_QUESTIONS", "20")))
+    """Số câu hỏi tối đa cho chatbot trong một phiên (giới hạn chi phí)."""
     clause_timeout_s: float = field(default_factory=lambda: float(_env("CLAUSE_TIMEOUT_S", "25")))
     knowledge_dir: Path = field(
         default_factory=lambda: Path(_env("KNOWLEDGE_DIR") or REPO_ROOT / "knowledge")
