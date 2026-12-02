@@ -29,4 +29,7 @@ class ConfirmView(ContractModel):
     additional_explanations: list[FieldExplanation] = []
     classification_hash: str | None = None
     scope_explanations: list[str] = []
+    issues: list[dict[str, Any]] = []
+    warning: str | None = None
+    scope: str | None = None
     confidence_threshold: float = 0.8  # provisional display threshold, not a correctness score

@@ -130,15 +130,15 @@ Dán nguyên file này vào `frontend/src/styles/tokens.css`. Đây là **nguồ
 ```css
 :root {
   /* ── Trung tính (ink) ── */
-  --color-canvas: #f4f1ec;          /* nền app */
+  --color-canvas: #f5f6f8;          /* nền app */
   --color-surface: #ffffff;         /* nền thẻ, header, panel */
-  --color-surface-sunken: #eee9e2;  /* hộp trích dẫn, vùng xem tài liệu, hàng bảng xen kẽ */
+  --color-surface-sunken: #eef0f3;  /* hộp trích dẫn, vùng xem tài liệu, hàng bảng xen kẽ */
   --color-ink: #27231f;             /* chữ chính; nền dải đậm (16,7:1 trên canvas) */
   --color-ink-2: #575048;           /* chữ phụ (7,2:1 trên canvas) */
   --color-ink-3: #70675d;           /* chú thích, placeholder có nghĩa (4,6:1 trên canvas) */
   --color-ink-4: #a1988c;           /* icon trang trí, viền mạnh. KHÔNG dùng cho chữ */
-  --color-border: #e3dcd2;          /* viền thẻ, đường kẻ */
-  --color-border-strong: #cbbfb0;   /* viền ô nhập, viền dropzone */
+  --color-border: #e2e5e9;          /* viền thẻ, đường kẻ */
+  --color-border-strong: #c5cad1;   /* viền ô nhập, viền dropzone */
   --color-mark: #fde9a8;            /* tô đoạn trích, thuật ngữ đang mở (14,9:1 với ink) */
 
   /* ── Thương hiệu: sapphire ── */
@@ -1195,7 +1195,7 @@ Theo Phan_cong §5.7 và §6.1, mỗi module có UI để test thủ công. Tran
 ```
 
 - Khung viewport: iframe hoặc khối có `width` cố định theo nút "Khung" (mặc định **1280×800**), co lại bằng `transform: scale()` cho vừa cột trái; viền border, `--shadow-lg`, nền `--color-canvas`. Panel JSON rộng 420, có nút ẩn/hiện.
-- Nền ngoài khung: `#e3dcd2` (`--color-border`) để phân biệt với nền app.
+- Nền ngoài khung: `#e2e5e9` (`--color-border`) để phân biệt với nền app.
 - `DevToolbar`: `Segmented` và `select`; chữ 14px; được dùng tiếng Anh.
 - Tab "Lệch": liệt kê đường dẫn của trường lệch giữa thực tế và fixture; dòng lệch nền `--color-mark` và vạch trái 3px `--verdict-caution-line`.
 - **Trường bỏ qua khi so lệch** (giữ từ 1.2), có công tắc "Hiện cả trường bỏ qua":
@@ -1527,3 +1527,16 @@ Thiết kế kết hợp các **mẫu hình** sau, không chép giao diện củ
 ## Cập nhật giới hạn ngày 30/11/2026
 
 Theo yêu cầu người dùng: tối đa 10 tệp, tổng 10 trang, tổng 10 MiB mỗi lượt. Các ví dụ tải lên ở trên dùng giới hạn mới; file dùng chung backend là contracts/upload_limits.py. Số ảnh không phụ thuộc việc tổng dung lượng mới 0,8 MB. Chưa nghiệm thu latency/model trên tài liệu 10 trang.
+
+
+### 2026-12-02 — Thu gọn trang chủ và hướng dẫn xác nhận
+- Theo yêu cầu mới: thay ba liên kết điều hướng bằng About this ▾; logo trang chủ và nút About this mở cùng hộp thông tin, đóng bằng nút Đóng, Escape hoặc nền ngoài. Hai khối giới thiệu không hiện ở nội dung chính; giữ Cách hoạt động và nút bắt đầu.
+- Bỏ ba ví dụ trong thẻ tính năng. Luồng trình duyệt → máy chủ → AI trong About this có ảnh brw.jpg, logocvfy.jpg, rb.jpg do người dùng cung cấp (giữ nguyên ảnh).
+- Đổi khẩu hiệu cố định ở màn thao tác thành lời nhắc khi bắt đầu điền/chọn, không chiếm focus, có nút đóng và tự ẩn sau 7 giây. Bỏ dòng chú thích phiên phía dưới nút tải lên theo yêu cầu.
+- Màn xác nhận hiển thị Khoản 1, Khoản 2… theo thứ tự tài liệu ở tiêu đề và nút chuyển mục. Giữ nguyên ID nội bộ, quyết định xác nhận và payload API; không đổi quy tắc nghiệp vụ.
+
+
+### 2026-12-02 — Animation Cách hoạt động
+- Thêm khung ảnh minh họa chuyển mờ/trượt nhẹ theo ba bước mỗi 4,5 giây, đồng bộ bước được đánh dấu. Có thể chọn bước trực tiếp và tạm dừng/tiếp tục; chọn thủ công sẽ dừng tự chuyển để đọc.
+- Tạm ngưng khi rê chuột/đặt focus vào nội dung, ngoài vùng nhìn hoặc tab bị ẩn; không tự chạy hay chuyển động khi bật giảm chuyển động. Khung ảnh cố định để tránh xô lệch bố cục.
+- Gỡ khối CTA cuối trang theo ảnh người dùng đánh dấu; giữ nút bắt đầu ở hero/header. Thu khoảng trống trước footer. Không thay đổi dữ liệu hay luồng phân tích.

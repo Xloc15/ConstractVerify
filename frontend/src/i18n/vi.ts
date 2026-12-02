@@ -72,7 +72,7 @@ export const vi = {
     tri: { yes: "Có", no: "Không", unclear: "Chưa rõ" },
     timing: { at_disbursement: "Khi nhận tiền", periodic: "Định kỳ", at_maturity: "Cuối kỳ", on_event: "Khi có sự kiện" },
     periods: { day: "Ngày", week: "Tuần", month: "Tháng", year: "Năm" },
-    payer: "Ai trả?", payee: "Ai nhận?", refundable: "Có hoàn lại?", mandatory: "Bắt buộc để được vay?", designated: "Bên nhận do bên cho vay chỉ định?", deducted: "Trừ ngay vào giải ngân?", when: "Thời điểm trả", frequency: "Tần suất", occurrences: "Số lần", label: "Tên khoản thu", unresolved: "Dữ liệu còn thiếu", choose: "Chọn…", rate: "Tỷ lệ (0.01 = 1%)", base: "Cơ sở tính", method: "Cách tính", perPrincipal: "Trên mỗi số tiền gốc (đồng)", totalInterest: "Tổng lãi (đồng)",
+    payer: "Ai trả?", payee: "Ai nhận?", refundable: "Có hoàn lại?", mandatory: "Bắt buộc để được vay?", designated: "Bên nhận do bên cho vay chỉ định?", deducted: "Trừ ngay vào giải ngân?", when: "Thời điểm trả", frequency: "Tần suất", occurrences: "Số lần", label: "Tên khoản thu", unresolved: "Dữ liệu còn thiếu", choose: "Chọn…", rate: "Tỷ lệ (%) — ví dụ nhập 12 cho 12%", base: "Cơ sở tính", method: "Cách tính", perPrincipal: "Trên mỗi số tiền gốc (đồng)", totalInterest: "Tổng lãi (đồng)",
     interestKinds: { none: "Không lãi", rate: "Tỷ lệ", amount_per_unit: "Số tiền trên đơn vị gốc", lump_sum: "Tổng tiền lãi" },
     bases: { principal_stated: "Gốc ghi giấy", amount_received: "Tiền thực nhận", outstanding: "Dư nợ", overdue_amount: "Số tiền chậm trả", unknown: "Chưa rõ" },
     methods: { on_initial: "Trên gốc ban đầu", on_outstanding: "Trên dư nợ", compound: "Lãi nhập gốc", unknown: "Chưa rõ" },

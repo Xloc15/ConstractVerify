@@ -48,26 +48,72 @@ def run(
         raise AppError("CONFIRM_OUT_OF_SCOPE", "Hợp đồng ngoài phạm vi MVP.")
     if edits.lender_kind is not None and edits.lender_kind != classification.lender_kind_user:
         raise AppError("CONFIRM_RECLASSIFY_REQUIRED", "Pipeline cần phân loại lại bên cho vay.")
-    overrides = checked_overrides(edits.field_overrides)
+    if preview:
+        overrides, invalid = {}, []
+        for path, value in edits.field_overrides.items():
+            try:
+                overrides.update(checked_overrides({path: value}))
+            except AppError as exc:
+                invalid.append({"field": path, "code": exc.code, "message": exc.message_vi})
+    else:
+        overrides = checked_overrides(edits.field_overrides)
+        invalid = []
     view = review_view(extraction, edits, previous, overrides)
     view.classification_hash = classification.input_hash
     view.scope_explanations = list(classification.reason_explanations)
+    view.scope = classification.scope
+    view.issues.extend(invalid)
     if preview:
-        if not view.pending_count:
+        from app.contracts.vn_money import parse_money
+
+        words = overrides.get("principal_in_words", extraction.fields.principal_in_words.value)
+        principal = overrides.get(
+            "principal_stated",
+            previous.principal_stated.value
+            if previous
+            else extraction.fields.principal_stated.value,
+        )
+        if words and principal is not None:
             try:
-                run(
-                    extraction,
-                    classification,
-                    edits.model_copy(update={"review_required": False}),
-                    previous,
+                if parse_money(words) != principal:
+                    view.issues.append(
+                        {
+                            "field": "fields.principal_in_words",
+                            "message": (
+                                "Số tiền bằng chữ chưa khớp gốc ghi giấy. "
+                                "Đối chiếu và sửa theo bản gốc."
+                            ),
+                        }
+                    )
+            except ValueError:
+                view.issues.append(
+                    {
+                        "field": "fields.principal_in_words",
+                        "message": (
+                            "Chưa đọc được số tiền bằng chữ. "
+                            "Đối chiếu và sửa, hoặc để trống khi chưa xác định."
+                        ),
+                    }
                 )
-            except AppError as exc:
-                if exc.code == "CONFIRM_DERIVED_REQUIRED":
-                    view.derived = exc.detail
-                    view.pending = list(exc.detail["fields"])
-                    view.pending_count = len(view.pending)
-                elif exc.code != "CONFIRM_ACK_REQUIRED":
-                    raise
+        try:
+            run(
+                extraction,
+                classification,
+                edits.model_copy(update={"review_required": False}),
+                previous,
+            )
+        except AppError as exc:
+            if exc.code == "CONFIRM_DERIVED_REQUIRED":
+                view.derived = exc.detail
+                view.pending = list(dict.fromkeys(view.pending + list(exc.detail["fields"])))
+                view.pending_count = len(view.pending)
+            elif exc.code == "CONFIRM_ACK_REQUIRED":
+                view.warning = exc.detail["warning"]
+            elif not (
+                exc.detail.get("field")
+                and any(issue.get("field") == exc.detail["field"] for issue in view.issues)
+            ):
+                view.issues.append({"code": exc.code, "message": exc.message_vi, **exc.detail})
         return view
     if edits.review_required and view.pending_count:
         raise AppError(
@@ -116,7 +162,13 @@ def run(
         )
         break
     items = [item.model_copy(deep=True) for item in extraction.money_items]
+    items.extend(
+        MoneyItem(**item.model_dump(), id=f"manual_{i + 1}")
+        for i, item in enumerate(edits.manual_money_items)
+    )
     known_ids = {item.id for item in items}
+    if len(known_ids) != len(items):
+        raise AppError("CONFIRM_ITEM_INVALID", "Mã khoản tiền bị trùng.")
     supplied_u = {decision.id: decision for decision in edits.unaccounted_decisions}
     if len(supplied_u) != len(edits.unaccounted_decisions) or set(supplied_u) - {
         u.id for u in extraction.unaccounted_amounts
@@ -135,7 +187,9 @@ def run(
         elif decision.action == "ignore":
             if not decision.reason.strip():
                 raise AppError(
-                    "CONFIRM_REASON_REQUIRED", "Ghi lý do khoản này không phải nghĩa vụ trả."
+                    "CONFIRM_REASON_REQUIRED",
+                    "Ghi lý do khoản này không phải nghĩa vụ trả.",
+                    {"field": f"unaccounted_amounts[{amount.id}]"},
                 )
         elif decision.action == "part_of_field":
             if decision.field not in {f"fields.{name}" for name in values} or not valid_link(
@@ -145,6 +199,7 @@ def run(
                     "CONFIRM_FIELD_INVALID",
                     "Khoản tiền không khớp giá trị hoặc bản chất của trường được chọn. "
                     "Hãy chọn lại hoặc ghi lý do không phải khoản thu.",
+                    {"field": f"unaccounted_amounts[{amount.id}]"},
                 )
         elif decision.action == "add_as_money_item":
             if decision.money_item is None:
@@ -187,11 +242,17 @@ def run(
             )
         if item.payee != "third_party":
             item.payee_designated_by_lender = None
-        if decision.amount is not None:
+        if decision.amount_kind != "percent_of_base" and decision.amount is not None:
             item.amount, item.amount_kind = decision.amount, "fixed"
         if item.deducted_from_disbursement == "yes" and item.timing != "at_disbursement":
             raise AppError("CONFIRM_ITEM_INVALID", "Khoản khấu trừ phải phát sinh khi giải ngân.")
         if item.amount_kind == "percent_of_base":
+            if item.percent is None or item.percent_base is None:
+                raise AppError(
+                    "CONFIRM_ITEM_INVALID",
+                    "Khoản phí theo tỷ lệ cần tỷ lệ và cơ sở tính.",
+                    {"field": f"money_items[{item.id}]"},
+                )
             base = values.get(item.percent_base)
             if isinstance(base, int):
                 item.amount = int(

@@ -2,15 +2,15 @@
    Sửa token thì sửa Design.md trước, rồi chép lại vào đây. */
 :root {
   /* ── Trung tính (ink) ── */
-  --color-canvas: #f4f1ec;          /* nền app */
+  --color-canvas: #f5f6f8;          /* nền app */
   --color-surface: #ffffff;         /* nền thẻ, header, panel */
-  --color-surface-sunken: #eee9e2;  /* hộp trích dẫn, vùng xem tài liệu, hàng bảng xen kẽ */
+  --color-surface-sunken: #eef0f3;  /* hộp trích dẫn, vùng xem tài liệu, hàng bảng xen kẽ */
   --color-ink: #27231f;             /* chữ chính; nền dải đậm  */
   --color-ink-2: #575048;           /* chữ phụ  */
   --color-ink-3: #70675d;           /* chú thích, placeholder có nghĩa  */
   --color-ink-4: #a1988c;           /* icon trang trí, viền mạnh. KHÔNG dùng cho chữ */
-  --color-border: #e3dcd2;          /* viền thẻ, đường kẻ */
-  --color-border-strong: #cbbfb0;   /* viền ô nhập, viền dropzone */
+  --color-border: #e2e5e9;          /* viền thẻ, đường kẻ */
+  --color-border-strong: #c5cad1;   /* viền ô nhập, viền dropzone */
   --color-mark: #fde9a8;            /* tô đoạn trích, thuật ngữ đang mở  */
 
   /* ── Thương hiệu: nâu hồ sơ (02/12/2026) ── */

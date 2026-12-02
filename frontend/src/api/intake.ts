@@ -3,11 +3,13 @@ import type { components } from "./types.gen";
 import { ApiError, apiGet, apiPost, apiRequest } from "./client";
 
 export type ConfirmView = components["schemas"]["ConfirmView"];
-export const review = (id: string, edits: Edits) => apiPost<ConfirmView>(`/sessions/${encodeURIComponent(id)}/confirm/review`, edits);
+const completeDecisions = (edits: Edits): Edits => ({...edits, unaccounted_decisions: (edits.unaccounted_decisions ?? []).filter(d=>d.action !== "part_of_field" || !!d.field)});
+export const saveDraft = (id: string, edits: Edits, revision: number) => apiRequest<Snapshot>(`/sessions/${encodeURIComponent(id)}/confirm/draft`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ edits: completeDecisions(edits), revision }) });
+export const review = (id: string, edits: Edits) => apiPost<ConfirmView>(`/sessions/${encodeURIComponent(id)}/confirm/review`, completeDecisions(edits));
 
 export type Snapshot = components["schemas"]["IntakeSnapshot"];
 export type Extraction = NonNullable<Snapshot["extraction"]>;
-export type Edits = components["schemas"]["ConfirmEdits"];
+export type Edits = components["schemas"]["ConfirmEdits-Input"];
 export type LenderKind = components["schemas"]["LenderKind"];
 export type MoneyItem = NonNullable<Extraction["money_items"]>[number];
 export type MoneyDecision = NonNullable<Edits["money_item_decisions"]>[number];

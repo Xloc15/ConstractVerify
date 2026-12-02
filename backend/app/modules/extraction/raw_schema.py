@@ -44,7 +44,11 @@ def _repair_field(d: dict) -> bool:
 def _walk(node: Any) -> int:
     fixed = 0
     if isinstance(node, dict):
-        if node.get("status") in _STATUSES and {"value", "raw_text", "evidence"} & node.keys():
+        if (
+            isinstance(node.get("status"), str)
+            and node.get("status") in _STATUSES
+            and {"value", "raw_text", "evidence"} & node.keys()
+        ):
             fixed += _repair_field(node)
         # MoneyItem: "người nhận do bên cho vay chỉ định" chỉ có nghĩa khi người nhận là bên thứ ba.
         if (

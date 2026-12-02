@@ -151,6 +151,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/confirm/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Draft */
+        put: operations["save_draft_api_sessions__session_id__confirm_draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/confirm": {
         parameters: {
             query?: never;
@@ -899,7 +916,7 @@ export interface components {
          * ConfirmEdits
          * @description Chỉ gửi những gì người dùng sửa hoặc xác nhận.
          */
-        ConfirmEdits: {
+        "ConfirmEdits-Input": {
             /**
              * Schema Version
              * @default 1.0
@@ -912,6 +929,11 @@ export interface components {
             based_on_version?: number | null;
             lender_kind?: components["schemas"]["LenderKind"] | null;
             /**
+             * Manual Money Items
+             * @default []
+             */
+            manual_money_items: components["schemas"]["MoneyItemData-Input"][];
+            /**
              * Field Overrides
              * @default {}
              */
@@ -922,12 +944,71 @@ export interface components {
              * Money Item Decisions
              * @default []
              */
-            money_item_decisions: components["schemas"]["MoneyItemDecision"][];
+            money_item_decisions: components["schemas"]["MoneyItemDecision-Input"][];
             /**
              * Unaccounted Decisions
              * @default []
              */
-            unaccounted_decisions: components["schemas"]["UnaccountedDecision"][];
+            unaccounted_decisions: components["schemas"]["UnaccountedDecision-Input"][];
+            /**
+             * Confirmed Fields
+             * @default []
+             */
+            confirmed_fields: string[];
+            /**
+             * Review Required
+             * @default false
+             */
+            review_required: boolean;
+            /**
+             * Confirmed Derived
+             * @default []
+             */
+            confirmed_derived: string[];
+            /**
+             * Acknowledged Warnings
+             * @default []
+             */
+            acknowledged_warnings: string[];
+        };
+        /**
+         * ConfirmEdits
+         * @description Chỉ gửi những gì người dùng sửa hoặc xác nhận.
+         */
+        "ConfirmEdits-Output": {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Extraction Id */
+            extraction_id: string;
+            /** Based On Version */
+            based_on_version: number | null;
+            lender_kind: components["schemas"]["LenderKind"] | null;
+            /**
+             * Manual Money Items
+             * @default []
+             */
+            manual_money_items: components["schemas"]["MoneyItemData-Output"][];
+            /**
+             * Field Overrides
+             * @default {}
+             */
+            field_overrides: {
+                [key: string]: unknown;
+            };
+            /**
+             * Money Item Decisions
+             * @default []
+             */
+            money_item_decisions: components["schemas"]["MoneyItemDecision-Output"][];
+            /**
+             * Unaccounted Decisions
+             * @default []
+             */
+            unaccounted_decisions: components["schemas"]["UnaccountedDecision-Output"][];
             /**
              * Confirmed Fields
              * @default []
@@ -977,6 +1058,17 @@ export interface components {
              * @default []
              */
             scope_explanations: string[];
+            /**
+             * Issues
+             * @default []
+             */
+            issues: {
+                [key: string]: unknown;
+            }[];
+            /** Warning */
+            warning: string | null;
+            /** Scope */
+            scope: string | null;
             /**
              * Confidence Threshold
              * @default 0.8
@@ -1300,7 +1392,7 @@ export interface components {
             extraction?: components["schemas"]["ExtractionResult-Input"] | null;
             classification?: components["schemas"]["Classification-Input"] | null;
             confirmed?: components["schemas"]["ConfirmedLoanInfo-Input"] | null;
-            edits?: components["schemas"]["ConfirmEdits"] | null;
+            edits?: components["schemas"]["ConfirmEdits-Input"] | null;
             /** Clause Response */
             clause_response?: {
                 [key: string]: unknown;
@@ -1360,6 +1452,12 @@ export interface components {
          * @enum {string}
          */
         DocumentKind: "loan_contract" | "not_a_loan" | "unclear";
+        /** DraftRequest */
+        DraftRequest: {
+            edits: components["schemas"]["ConfirmEdits-Input"];
+            /** Revision */
+            revision: number;
+        };
         /**
          * EconomicRate
          * @description IRR, chỉ để giải thích, không dùng so ngưỡng.
@@ -2220,6 +2318,13 @@ export interface components {
             extraction: components["schemas"]["ExtractionResult-Output"] | null;
             classification: components["schemas"]["Classification-Output"] | null;
             confirmed: components["schemas"]["ConfirmedLoanInfo-Output"] | null;
+            draft: components["schemas"]["ConfirmEdits-Output"] | null;
+            /**
+             * Draft Revision
+             * @default 0
+             */
+            draft_revision: number;
+            saved_edits: components["schemas"]["ConfirmEdits-Output"] | null;
             /** Page Urls */
             page_urls: string[];
             /** Page Quality */
@@ -2391,7 +2496,7 @@ export interface components {
          *     Dùng trực tiếp ở `UnaccountedDecision.money_item` (Data_Contracts §6: "không có id").
          *     Các trường đánh dấu ✔ ở §4.4 quyết định chi phí vay, màn Confirm phải bắt xác nhận.
          */
-        MoneyItemData: {
+        "MoneyItemData-Input": {
             /** Label In Contract */
             label_in_contract: string;
             /** Raw Text */
@@ -2420,12 +2525,51 @@ export interface components {
             confidence: number;
         };
         /**
+         * MoneyItemData
+         * @description Mọi trường của MoneyItem trừ `id`.
+         *
+         *     Dùng trực tiếp ở `UnaccountedDecision.money_item` (Data_Contracts §6: "không có id").
+         *     Các trường đánh dấu ✔ ở §4.4 quyết định chi phí vay, màn Confirm phải bắt xác nhận.
+         */
+        "MoneyItemData-Output": {
+            /** Label In Contract */
+            label_in_contract: string;
+            /** Raw Text */
+            raw_text: string;
+            evidence: components["schemas"]["Evidence-Output"];
+            amount_kind: components["schemas"]["MoneyAmountKind"];
+            /** Amount */
+            amount: number | null;
+            /** Percent */
+            percent: string | null;
+            percent_base: components["schemas"]["AmountBase"] | null;
+            payer: components["schemas"]["Party"];
+            payee: components["schemas"]["Party"];
+            mandatory: components["schemas"]["TriState"];
+            payee_designated_by_lender: components["schemas"]["TriState"] | null;
+            timing: components["schemas"]["MoneyTiming"];
+            frequency: components["schemas"]["PeriodUnit"] | null;
+            /** Occurrences */
+            occurrences: number | null;
+            deducted_from_disbursement: components["schemas"]["TriState"];
+            refundable: components["schemas"]["TriState"];
+            nature: components["schemas"]["MoneyNature"];
+            /** Nature Reason */
+            nature_reason: string;
+            /** Confidence */
+            confidence: number;
+        };
+        /**
          * MoneyItemDecision
          * @description Xác nhận dữ kiện của một khoản tiền. Trường để null = giữ giá trị trích xuất.
          */
-        MoneyItemDecision: {
+        "MoneyItemDecision-Input": {
             /** Id */
             id: string;
+            amount_kind?: components["schemas"]["MoneyAmountKind"] | null;
+            /** Percent */
+            percent?: string | null;
+            percent_base?: components["schemas"]["AmountBase"] | null;
             payer?: components["schemas"]["Party"] | null;
             payee?: components["schemas"]["Party"] | null;
             mandatory?: components["schemas"]["TriState"] | null;
@@ -2438,6 +2582,30 @@ export interface components {
             occurrences?: number | null;
             timing?: components["schemas"]["MoneyTiming"] | null;
             frequency?: components["schemas"]["PeriodUnit"] | null;
+        };
+        /**
+         * MoneyItemDecision
+         * @description Xác nhận dữ kiện của một khoản tiền. Trường để null = giữ giá trị trích xuất.
+         */
+        "MoneyItemDecision-Output": {
+            /** Id */
+            id: string;
+            amount_kind: components["schemas"]["MoneyAmountKind"] | null;
+            /** Percent */
+            percent: string | null;
+            percent_base: components["schemas"]["AmountBase"] | null;
+            payer: components["schemas"]["Party"] | null;
+            payee: components["schemas"]["Party"] | null;
+            mandatory: components["schemas"]["TriState"] | null;
+            payee_designated_by_lender: components["schemas"]["TriState"] | null;
+            refundable: components["schemas"]["TriState"] | null;
+            deducted_from_disbursement: components["schemas"]["TriState"] | null;
+            /** Amount */
+            amount: number | null;
+            /** Occurrences */
+            occurrences: number | null;
+            timing: components["schemas"]["MoneyTiming"] | null;
+            frequency: components["schemas"]["PeriodUnit"] | null;
         };
         /**
          * MoneyNature
@@ -3704,13 +3872,27 @@ export interface components {
             context: string;
         };
         /** UnaccountedDecision */
-        UnaccountedDecision: {
+        "UnaccountedDecision-Input": {
             /** Id */
             id: string;
             action: components["schemas"]["UnaccountedAction"];
-            money_item?: components["schemas"]["MoneyItemData"] | null;
+            money_item?: components["schemas"]["MoneyItemData-Input"] | null;
             /** Field */
             field?: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** UnaccountedDecision */
+        "UnaccountedDecision-Output": {
+            /** Id */
+            id: string;
+            action: components["schemas"]["UnaccountedAction"];
+            money_item: components["schemas"]["MoneyItemData-Output"] | null;
+            /** Field */
+            field: string | null;
             /**
              * Reason
              * @default
@@ -4058,6 +4240,41 @@ export interface operations {
             };
         };
     };
+    save_draft_api_sessions__session_id__confirm_draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     confirm_api_sessions__session_id__confirm_post: {
         parameters: {
             query?: never;
@@ -4069,7 +4286,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmEdits"];
+                "application/json": components["schemas"]["ConfirmEdits-Input"];
             };
         };
         responses: {
@@ -4104,7 +4321,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmEdits"];
+                "application/json": components["schemas"]["ConfirmEdits-Input"];
             };
         };
         responses: {

@@ -4,10 +4,11 @@ import { Link } from "react-router-dom";
 import { vi } from "../../i18n/vi";
 import s from "./home.module.css";
 
-// Design.md §9.4 HomeHero. HeroPreview và nút "Xem báo cáo mẫu" là P1 (§0.1): chưa dựng thì ẩn hẳn.
+// Ảnh minh họa do người dùng cung cấp; không phải báo cáo hoặc kết quả phân tích.
 const HomeHero = forwardRef<HTMLAnchorElement, { ttlMin: number }>(function HomeHero({ ttlMin }, ctaRef) {
   return <section className={s.hero} aria-labelledby="home-title">
-    <div className={s.container}>
+    <div className={`${s.container} ${s.heroGrid}`}>
+      <div className={s.heroCopy}>
       <p className={s.eyebrow}>{vi.home.eyebrow}</p>
       <h1 id="home-title" className={s.heroTitle}>{vi.home.title}</h1>
       <p className={s.heroSub}>{vi.home.subtitle}</p>
@@ -20,6 +21,17 @@ const HomeHero = forwardRef<HTMLAnchorElement, { ttlMin: number }>(function Home
         <Lock size={14} strokeWidth={1.75} aria-hidden />
         <ul className={s.trustList}>{vi.home.trust(ttlMin).map(t => <li key={t}>{t}</li>)}</ul>
       </div>
+      </div>
+      <figure className={s.heroVisual}>
+        <div className={s.heroImageFrame}>
+          <img className={s.heroImage} src="/images/contract-handshake.jpg" width={735} height={546}
+            alt="Hai người bắt tay bên bản hợp đồng trên bàn" decoding="async" />
+        </div>
+        <figcaption className={s.heroCaption}>
+          <span className={s.heroCaptionLine} aria-hidden="true" />
+          Hiểu rõ thỏa thuận trước mỗi quyết định.
+        </figcaption>
+      </figure>
     </div>
   </section>;
 });

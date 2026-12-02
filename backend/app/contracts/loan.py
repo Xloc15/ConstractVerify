@@ -15,10 +15,12 @@ from app.contracts.base import (
     FrozenContractModel,
     SchemaVersion,
 )
-from app.contracts.common import ConfirmedValue, Date, Money, Path, canonical_hash
+from app.contracts.common import ConfirmedValue, Date, Money, Path, Rate, canonical_hash
 from app.contracts.enums import (
+    AmountBase,
     LenderKind,
     MissingReason,
+    MoneyAmountKind,
     MoneyTiming,
     Party,
     PeriodUnit,
@@ -43,6 +45,9 @@ class MoneyItemDecision(ContractModel):
     """Xác nhận dữ kiện của một khoản tiền. Trường để null = giữ giá trị trích xuất."""
 
     id: str
+    amount_kind: MoneyAmountKind | None = None
+    percent: Rate | None = None
+    percent_base: AmountBase | None = None
     payer: Party | None = None
     payee: Party | None = None
     mandatory: TriState | None = None
@@ -86,6 +91,7 @@ class ConfirmEdits(ContractModel):
     based_on_version: Annotated[int, Field(ge=1)] | None = None
     """Version ConfirmedLoanInfo đang sửa, để phát hiện hai lần sửa chồng nhau."""
     lender_kind: LenderKind | None = None
+    manual_money_items: list[MoneyItemData] = []
     field_overrides: dict[Path, Any] = {}
     """Ví dụ `{"fields.amount_received": 8000000}`.
     Module `confirm` validate giá trị theo kiểu của trường."""

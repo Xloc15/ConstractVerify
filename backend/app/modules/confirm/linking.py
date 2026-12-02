@@ -9,7 +9,7 @@ def valid_link(amount, field, value):
     if value is None or amount.amount is None:
         return False
     text = fold(amount.context)
-    fee = bool(re.search(r"phi|bao hiem|tien coc|khau tru", text))
+    fee = bool(re.search(r"\b(?:phi|bao hiem|tien coc|khau tru)\b", text))
     name = (field or "").removeprefix("fields.")
     data = value.model_dump() if hasattr(value, "model_dump") else value
     if name in {"principal_stated", "amount_received"}:
@@ -36,5 +36,5 @@ def valid_link(amount, field, value):
         ):
             return True
         rule = data.get("rule") or {}
-        return amount.amount == rule.get("amount")
+        return amount.amount == rule.get("amount_per_installment")
     return False

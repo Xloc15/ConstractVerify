@@ -5,23 +5,24 @@ import { vi } from "../../i18n/vi";
 
 export function Select({ label, value, options, onChange }: { label: string; value?: string | null; options: Record<string, string>; onChange: (value: string) => void }) {
   return <label>{label}<select value={value ?? ""} onChange={e => onChange(e.target.value)}>
-    <option value="" disabled>{vi.confirm.choose}</option>{Object.entries(options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+    {value && !(value in options) && <option value={value}>Chưa rõ — cần chọn lại</option>}<option value="" disabled>{vi.confirm.choose}</option>{Object.entries(options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
   </select></label>;
 }
 
 export function decisionFor(item: MoneyItem): MoneyDecision {
-  return { id: item.id, payer: item.payer, payee: item.payee, mandatory: item.mandatory,
+  return { id: item.id, amount_kind:item.amount_kind, percent:item.percent, percent_base:item.percent_base, payer: item.payer, payee: item.payee, mandatory: item.mandatory,
     payee_designated_by_lender: item.payee_designated_by_lender ?? null, refundable: item.refundable,
     deducted_from_disbursement: item.deducted_from_disbursement, timing: item.timing,
-    frequency: item.frequency ?? null, amount: item.amount ?? null, occurrences: item.occurrences ?? null };
+    frequency: item.frequency ?? null, amount: item.amount_kind === "percent_of_base" ? null : item.amount ?? null, occurrences: item.occurrences ?? null };
 }
 
 function MoneyItemForm({ item, value, onChange, onConfirm, confirmed }: { item: MoneyItem; value: MoneyDecision; onChange: (value: MoneyDecision) => void; onConfirm?: () => void; confirmed?: boolean }) {
   const set = (key: keyof MoneyDecision, next: unknown) => onChange({ ...value, [key]: next });
   return <article className="money-card"><h3>{item.label_in_contract}</h3><blockquote className="evidence">{item.evidence.quote ?? item.raw_text}</blockquote>
     {item.amount_kind === "percent_of_base" && <p className="notice">{vi.confirm.rate}: {item.percent} — {vi.confirm.bases[item.percent_base ?? "unknown"]}. {vi.confirm.derived}</p>}
-    <div className="grid">
-      <label>{vi.confirm.amount}<input type="number" min="0" step="1" value={value.amount ?? ""} onChange={e => set("amount", e.target.value ? Number(e.target.value) : null)} /></label>
+    <p className="muted">Ô trống của khoản đã trích xuất giữ dữ liệu nguồn; nhập 0 chỉ khi hợp đồng quy định không thu. Phí theo tỷ lệ được code quy đổi thành tiền.</p><div className="grid">
+      <Select label="Cách xác định khoản thu" value={value.amount_kind ?? item.amount_kind} options={{fixed:"Số tiền cố định",percent_of_base:"Tỷ lệ trên cơ sở tính"}} onChange={v=>onChange({...value,amount_kind:v as MoneyDecision["amount_kind"],amount:null})}/>
+      {(value.amount_kind ?? item.amount_kind) === "percent_of_base" ? <><label>Tỷ lệ phí (%)<input inputMode="decimal" value={value.percent == null ? "" : String(Number(value.percent)*100)} onChange={e=>set("percent",e.target.value===""?null:String(Number(e.target.value.replace(",","."))/100))}/></label><Select label="Cơ sở tính phí" value={value.percent_base} options={{principal_stated:"Gốc ghi giấy",amount_received:"Tiền thực nhận"}} onChange={v=>set("percent_base",v)}/></> : <label>{vi.confirm.amount}<input type="number" min="0" step="1" value={value.amount ?? ""} onChange={e => set("amount", e.target.value ? Number(e.target.value) : null)} /></label>}
       <Select label={vi.confirm.payer} value={value.payer} options={Object.fromEntries(Object.entries(vi.confirm.parties).filter(([key]) => key !== "unknown"))} onChange={v => set("payer", v)} />
       <Select label={vi.confirm.payee} value={value.payee} options={Object.fromEntries(Object.entries(vi.confirm.parties).filter(([key]) => key === "lender" || key === "third_party"))} onChange={v => set("payee", v)} />
       <Select label={vi.confirm.refundable} value={value.refundable} options={vi.confirm.tri} onChange={v => set("refundable", v)} />

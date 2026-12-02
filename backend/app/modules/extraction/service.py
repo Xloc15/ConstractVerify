@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import time
+from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
@@ -48,11 +49,23 @@ def run(
         max_calls=getattr(llm, "request_max_calls", None),
         budget_s=getattr(llm, "request_budget_s", 90),
     )
+    # PDF có lớp chữ đạt kiểm tra ở MỌI trang thì không cần gọi model ảnh (Hưng): tự chuyển
+    # compact → tuyến chữ. Ảnh chụp và PDF có trang lỗi vẫn đi tuyến đã cấu hình.
+    if (
+        config.transport == "compact"
+        and pages.pages
+        and all(
+            getattr(page, "pdf_text", None) and not getattr(page, "pdf_text_issues", [])
+            for page in pages.pages
+        )
+    ):
+        config = replace(config, transport="vision_pages")
+        log.info("extraction_pdf_text_route pages=%d images=0", len(pages.pages))
     # Số đo từng lượt gọi (không có nội dung) cho mọi luồng; lượt đọc từng trang có nhật ký riêng.
     with attempt_log():
         if config.transport != "vision_pages":
-            # compact/legacy: một lượt gửi ảnh như trước, không áp hạn tổng. Hạn 90 giây được
-            # thiết kế cho đọc theo trang; áp vào đây sẽ cắt bên dự phòng sau một lần timeout.
+            # compact/legacy: một lượt gửi ảnh, không áp hạn tổng. Hạn tổng được thiết kế cho
+            # đọc theo trang; áp vào đây sẽ cắt bên dự phòng chậm (Fosta) giữa chừng.
             result = _run(pages, llm, kb, config, facts_llm or llm, cache)
         else:
             calls = config.max_calls or (2 * len(pages.pages) + 2)

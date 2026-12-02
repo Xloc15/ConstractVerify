@@ -1,0 +1,14 @@
+.cvfy-logo {
+  display: block;
+  width: 192px;
+  height: 64px;
+  object-fit: contain;
+  flex-shrink: 0;
+  mix-blend-mode: multiply;
+}
+@media (max-width: 767px) {
+  .cvfy-logo { width: 144px; height: 48px; }
+}
+@media (max-width: 359px) {
+  .cvfy-logo { width: 108px; height: 36px; }
+}
