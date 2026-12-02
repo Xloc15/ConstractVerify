@@ -16,6 +16,11 @@ dependencies = [
     "openai>=1.68",
     "httpx>=0.27",
     "python-dotenv>=1.0",
+    # Tài khoản + lịch sử (ADR 0004): SQLite khi dev, Postgres khi chạy thật.
+    "sqlalchemy>=2.0,<2.1",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+    "cryptography>=43",
 ]
 
 [dependency-groups]

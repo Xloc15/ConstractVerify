@@ -16,6 +16,7 @@ export const chatText = {
   left: (n: number) => `Còn ${n} câu hỏi`,
   exhausted: "Bạn đã dùng hết số câu hỏi cho hợp đồng này. Các câu trả lời trước vẫn được giữ trong phiên.",
   disclaimer: "Thông tin chỉ để tham khảo, không thay thế tư vấn pháp lý. Hội thoại bị xóa cùng phiên.",
+  disclaimerSaved: "Thông tin chỉ để tham khảo, không thay thế tư vấn pháp lý. Hội thoại được lưu (mã hóa) cùng bản ghi và bị xóa khi bạn xóa bản ghi.",
   outcome: {
     out_of_scope: "Ngoài phạm vi hợp đồng này",
     guarded: "Không kiểm chứng được từ dữ liệu — đã thay bằng câu trả lời an toàn",

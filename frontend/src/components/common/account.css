@@ -1,0 +1,15 @@
+/* Thanh tài khoản dùng chung cho header công khai và header khu làm việc. */
+.account-menu { position: relative; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.account-link { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); border: 1px solid transparent; background: none; color: var(--color-primary); font: inherit; text-decoration: none; cursor: pointer; }
+.account-link:hover { background: var(--color-brand-50); border-color: var(--color-brand-200); }
+.account-name { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-ink-2); max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-panel { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 30; width: min(340px, calc(100vw - 32px)); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 12px 32px rgba(39, 35, 31, 0.14); padding: var(--space-4); display: grid; gap: var(--space-3); }
+.account-panel-title { margin: 0; font-weight: 600; color: var(--color-ink); }
+.account-muted { margin: 0; font-size: var(--text-xs); color: var(--color-ink-3); }
+.account-error { margin: 0; font-size: var(--text-xs); color: var(--verdict-high-label); background: var(--verdict-high-bg); padding: var(--space-2); border-radius: var(--radius-sm); }
+.account-google { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); color: var(--color-ink); text-decoration: none; font-weight: 600; background: var(--color-surface); }
+.account-google:hover { background: var(--color-surface-sunken); }
+.account-dev { display: grid; gap: var(--space-1); }
+.account-dev div { display: flex; gap: var(--space-2); }
+.account-dev input { flex: 1; min-width: 0; font: inherit; padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); }
+@media (max-width: 640px) { .account-name { display: none; } }

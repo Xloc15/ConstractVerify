@@ -13,6 +13,11 @@ pillow-heif>=0.21
 opencv-python-headless>=4.10
 pymupdf>=1.25
 openai>=1.68
+# Tài khoản + lịch sử (ADR 0004): SQLite khi dev, Postgres khi chạy thật.
+sqlalchemy>=2.0,<2.1
+alembic>=1.13
+psycopg[binary]>=3.2
+cryptography>=43
 
 # ── Kiểm thử, kiểm tra code (chỉ cần khi phát triển) ──
 pytest>=8.3

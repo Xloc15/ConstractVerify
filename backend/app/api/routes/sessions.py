@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import FileResponse
 
+from app.api.auth import current_user
 from app.api.errors import call
 from app.contracts.session_api import (
     AppConfig,
@@ -32,7 +33,9 @@ def config(request: Request):
 
 @router.post("/sessions", response_model=SessionCreated, status_code=201)
 def create_session(request: Request):
-    session = pipeline(request).store.create()
+    user = current_user(request)
+    # Đã đăng nhập → phiên thuộc người đó (chỉ họ truy cập được); khách → capability URL.
+    session = pipeline(request).store.create(owner_id=user.id if user else None)
     return SessionCreated(
         session_id=session.id,
         expires_at=session.expires_at,

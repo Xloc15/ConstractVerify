@@ -21,7 +21,7 @@ from app.contracts.chat import ChatAnswer, ChatHistory, ChatTurn
 from app.contracts.classification import Classification
 from app.contracts.enums import BranchStatus, LenderKind, Scope
 from app.contracts.errors import AppError
-from app.contracts.extraction import ExtractionResult
+from app.contracts.extraction import Clause, ExtractionResult
 from app.contracts.finding import Finding
 from app.contracts.ingest import UploadedFile
 from app.contracts.intake_api import IntakeSnapshot, UploadPayload
@@ -41,6 +41,7 @@ from app.modules.clause_analysis import service as clause_analysis
 from app.modules.confirm import service as confirm
 from app.modules.explain import service as explain
 from app.modules.extraction import service as extraction_module
+from app.modules.extraction.pii import redact
 from app.modules.ingest import service as ingest
 from app.modules.output_guard import service as output_guard
 from app.modules.rule_engine import service as rule_engine
@@ -53,6 +54,14 @@ from app.platform.storage.sessions import Session, SessionStore
 from .fixtures import FixtureCatalog
 
 log = logging.getLogger(__name__)
+
+HISTORY_VERDICT = {
+    "safe": "An toàn theo dữ liệu đã kiểm tra",
+    "caution": "Cần cân nhắc",
+    "high_risk": "Rủi ro cao",
+    "insufficient": "Chưa đủ căn cứ",
+}
+"""Nhãn kết luận trong tiêu đề bản ghi lịch sử (khớp ReportScreen)."""
 EMPTY_CLAUSES = {"findings": []}
 
 
@@ -399,6 +408,85 @@ class Pipeline:
                 questions_left=self._questions_left(session),
                 report_input_hash=report.input_hash,
             )
+
+    # ── Lịch sử (ADR 0004 bước 3–5): pipeline chỉ chuẩn bị dữ liệu, API ghi vào CSDL ──
+    def claim(self, session_id: str, user_id: str) -> None:
+        """Gắn phiên khách với người vừa đăng nhập; phiên của người khác → coi như không có."""
+        session = self.store.get(session_id)
+        with session.lock:
+            if session.owner_id is None:
+                session.owner_id = user_id
+            elif session.owner_id != user_id:
+                raise AppError("SESSION_NOT_FOUND", "Không tìm thấy phiên. Hãy bắt đầu lại.")
+
+    def history_record(self, session_id: str) -> dict:
+        """Dữ liệu để lưu: báo cáo hiện tại, số liệu đã xác nhận, điều khoản ĐÃ CHE dữ liệu cá
+        nhân. Không có ảnh (ADR 0004 §6 câu 3). Báo cáo phải tính xong mới lưu được."""
+        report = self.report(session_id)  # REPORT_NOT_READY nếu chưa xác nhận số liệu
+        session = self.store.get(session_id)
+        with session.lock:
+            extraction, confirmed = session.extraction, session.confirmed
+        patterns = self.kb.intake.pii_patterns
+        clauses = [
+            redact(c.model_dump(mode="json"), patterns)
+            for c in (extraction.clauses if extraction else [])
+        ]
+        principal = confirmed.principal_stated.value if confirmed else None
+        verdict = HISTORY_VERDICT.get(str(report.verdict), "")
+        title = (
+            f"Hợp đồng vay {principal:,} đ".replace(",", ".") if principal else "Hợp đồng vay"
+        ) + (f" · {verdict}" if verdict else "")
+        return {
+            "title": title,
+            "report": report,
+            "confirmed": confirmed.model_dump(mode="json") if confirmed else None,
+            "clauses": clauses,
+        }
+
+    def chat_on_record(
+        self, message: str, history: list[ChatTurn], report: Report, confirmed, clauses
+    ) -> tuple[list[ChatTurn], ChatAnswer]:
+        """Chatbot trên bản ghi lịch sử: cùng module chat, cùng kiểm nguồn/số như phiên khách."""
+        asked = sum(t.role == "user" for t in history)
+        if asked >= self.chat_max_questions:
+            raise AppError(
+                "CHAT_LIMIT_REACHED",
+                "Bạn đã dùng hết số câu hỏi cho hợp đồng này.",
+                {"limit": self.chat_max_questions},
+            )
+        if self.chat_llm is None:
+            raise AppError("LLM_NOT_CONFIGURED", "Chưa cấu hình dịch vụ AI cho trợ lý hỏi đáp.")
+        answer, citations, outcome = chat.run(
+            message,
+            history,
+            report,
+            ConfirmedLoanInfo.model_validate(confirmed) if confirmed else None,
+            [Clause.model_validate(c) for c in clauses],
+            self.kb,
+            self.chat_llm,
+        )
+        now = datetime.now(UTC)
+        turns = [
+            ChatTurn(role="user", content=message, created_at=now),
+            ChatTurn(
+                role="assistant",
+                content=answer,
+                citations=citations,
+                outcome=outcome,
+                created_at=now,
+            ),
+        ]
+        result = ChatAnswer(
+            answer=answer,
+            citations=citations,
+            outcome=outcome,
+            questions_left=max(self.chat_max_questions - asked - 1, 0),
+            report_input_hash=report.input_hash,
+        )
+        return turns, result
+
+    def questions_left(self, history: list[ChatTurn]) -> int:
+        return max(self.chat_max_questions - sum(t.role == "user" for t in history), 0)
 
     def timings(self, session_id: str) -> SessionTimings:
         session = self.store.get(session_id)

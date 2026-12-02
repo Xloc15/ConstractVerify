@@ -40,7 +40,7 @@ it("suggests questions built from the report by code", () => {
 
 it("sends a question, shows the checked answer with openable sources and questions left", async () => {
   respond(() => answer);
-  render(<ContractChat sessionId="s1" report={report} />);
+  render(<ContractChat chatPath="/sessions/s1/chat" report={report} />);
   expect(await screen.findByText("Còn 20 câu hỏi")).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText(/Ví dụ/), { target: { value: "Phí hồ sơ ảnh hưởng gì?" } });
   fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
@@ -55,7 +55,7 @@ it("sends a question, shows the checked answer with openable sources and questio
 
 it("a suggestion chip asks directly; guarded answers are labelled", async () => {
   respond(({ message }) => ({ ...answer, answer: `Trả lời: ${message}`, outcome: "guarded", citations: [] }));
-  render(<ContractChat sessionId="s1" report={report} />);
+  render(<ContractChat chatPath="/sessions/s1/chat" report={report} />);
   const chip = await screen.findByRole("button", { name: /Vì sao hợp đồng được đánh giá/ });
   fireEvent.click(chip);
   expect(await screen.findByText(/Không kiểm chứng được từ dữ liệu/)).toBeInTheDocument();
@@ -64,7 +64,7 @@ it("a suggestion chip asks directly; guarded answers are labelled", async () => 
 
 it("keeps the typed question when sending fails and disables input when the limit is reached", async () => {
   respond(() => { throw new ApiError("CHAT_LIMIT_REACHED", "Bạn đã dùng hết số câu hỏi cho hợp đồng này."); });
-  render(<ContractChat sessionId="s1" report={report} />);
+  render(<ContractChat chatPath="/sessions/s1/chat" report={report} />);
   await screen.findByText("Còn 20 câu hỏi");
   const box = screen.getByLabelText(/Ví dụ/);
   fireEvent.change(box, { target: { value: "Câu hỏi của tôi" } });
@@ -78,7 +78,7 @@ it("restores the conversation from history; zero questions left hides the form",
     { role: "user", content: "Câu cũ", citations: [], outcome: null, created_at: "2026-12-02T00:00:00Z" },
     { role: "assistant", content: "Trả lời cũ", citations: [], outcome: "answered", created_at: "2026-12-02T00:00:00Z" },
   ] });
-  render(<ContractChat sessionId="s1" report={report} />);
+  render(<ContractChat chatPath="/sessions/s1/chat" report={report} />);
   expect(await screen.findByText("Trả lời cũ")).toBeInTheDocument();
   expect(screen.getByText(/đã dùng hết số câu hỏi/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();

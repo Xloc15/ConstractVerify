@@ -39,6 +39,8 @@ class Session:
     lock: threading.RLock = field(default_factory=threading.RLock)
     status: str = "created"
     deleted: bool = False
+    owner_id: str | None = None
+    """Người dùng đã đăng nhập tạo/nhận phiên này; None = phiên khách (capability URL)."""
     generation: int = 0
     """Tăng mỗi lần upload: kết quả trích xuất của lượt cũ bị bỏ."""
     upload_hashes: list[str] = field(default_factory=list)
@@ -139,13 +141,19 @@ class SessionStore:
         if not self.root.is_symlink():
             shutil.rmtree(self.root, ignore_errors=True)
 
-    def create(self) -> Session:
+    def create(self, owner_id: str | None = None) -> Session:
         self.purge_expired()
         sid = secrets.token_urlsafe(24)
         now = self.clock()
         directory = self.root / sid
         directory.mkdir(parents=True)
-        session = Session(id=sid, directory=directory, created_at=now, expires_at=now + self.ttl)
+        session = Session(
+            id=sid,
+            directory=directory,
+            created_at=now,
+            expires_at=now + self.ttl,
+            owner_id=owner_id,
+        )
         with self._lock:
             self._sessions[sid] = session
         return session

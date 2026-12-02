@@ -12,6 +12,9 @@ from app.platform.knowledge.loader import load_knowledge
 # away from the running local application's uploads, including create_app defaults.
 _test_sessions = TemporaryDirectory(prefix="constractverify-pytest-")
 os.environ["SESSION_DIR"] = _test_sessions.name
+# Tài khoản/lịch sử: CSDL trong bộ nhớ + khóa riêng cho test, không đụng data/ của máy dev.
+os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+os.environ["HISTORY_ENCRYPTION_KEY"] = "VGVzdEtleUZvckNvbnN0cmFjdFZlcmlmeVB5dGVzdDE="
 
 ROOT = Path(__file__).resolve().parents[2]
 

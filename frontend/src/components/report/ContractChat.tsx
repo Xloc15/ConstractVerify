@@ -32,7 +32,7 @@ function Message({ turn }: { turn: ChatTurn }) {
 
 // Chatbot theo đúng hợp đồng của phiên (ADR 0004). Câu trả lời chỉ hiện sau khi backend đã kiểm
 // nguồn và con số; giao diện không tự diễn giải hay tính toán gì thêm.
-export default function ContractChat({ sessionId, report }: { sessionId: string; report: Report }) {
+export default function ContractChat({ chatPath, report, saved = false }: { chatPath: string; report: Report; saved?: boolean }) {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [left, setLeft] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
@@ -44,12 +44,12 @@ export default function ContractChat({ sessionId, report }: { sessionId: string;
 
   useEffect(() => {
     const c = new AbortController();
-    chatHistory(sessionId, c.signal)
+    chatHistory(chatPath, c.signal)
       .then(h => { setTurns(h.turns ?? []); setLeft(h.questions_left); })
       .catch(err => { if (!c.signal.aborted) setError(errorMessage(err)); })
       .finally(() => { if (!c.signal.aborted) setLoaded(true); });
     return () => { c.abort(); controller.current?.abort(); };
-  }, [sessionId, report.input_hash]);
+  }, [chatPath, report.input_hash]);
 
   useEffect(() => {
     const el = listRef.current;
@@ -62,7 +62,7 @@ export default function ContractChat({ sessionId, report }: { sessionId: string;
     setError(""); setPending(message); setDraft("");
     controller.current = new AbortController();
     try {
-      const answer = await askChat(sessionId, message, controller.current.signal);
+      const answer = await askChat(chatPath, message, controller.current.signal);
       const now = new Date().toISOString();
       setTurns(t => [...t,
         { role: "user", content: message, citations: [], outcome: null, created_at: now },
@@ -111,6 +111,6 @@ export default function ContractChat({ sessionId, report }: { sessionId: string;
           <button className="primary" type="submit" disabled={!!pending || !draft.trim()}><Send size={16} aria-hidden="true" />{chatText.send}</button>
         </div>
       </form>}
-    <p className="muted fine-print">{chatText.disclaimer}</p>
+    <p className="muted fine-print">{saved ? chatText.disclaimerSaved : chatText.disclaimer}</p>
   </section>;
 }

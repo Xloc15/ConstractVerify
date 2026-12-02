@@ -1,6 +1,7 @@
 # ADR 0004 — Tài khoản, lịch sử phân tích và chatbot theo hợp đồng
 
-Trạng thái: **Đã chốt §6** (02/12/2026) theo các phương án đề xuất. Chưa triển khai.
+Trạng thái: **Đã chốt §6** (02/12/2026). **Đã triển khai bước 1–5** (02/12/2026, branch
+`fix/real-run-failures`); bước 6 (lưu ảnh) không làm theo §6 câu 3. Chi tiết: §7.
 Nguồn: `docs/Loc/Problem.md` (mục 3), `docs/Loc/Problem_Analysis.md` (A4).
 
 ## 1. Bối cảnh
@@ -123,3 +124,25 @@ Nội dung gốc của các câu hỏi:
 3. **Có cho lưu ảnh gốc không.** Đề xuất: không, ở bản dự thi.
 4. **Thời hạn giữ lịch sử** (ví dụ 90 ngày rồi tự xóa) và có cho xuất PDF báo cáo không.
 5. **Có làm chatbot trước lịch sử không** (bước 1 ở §4). Đề xuất: có.
+
+## 7. Triển khai (02/12/2026)
+
+| Phần | Vị trí |
+|---|---|
+| CSDL, migration, mã hóa cột (Fernet) | `backend/app/platform/db/` (`store.py`, `models.py`, `crypto.py`, `migrations/`), `backend/alembic.ini` |
+| Google OAuth (authorization code, phía server, không thêm thư viện) | `backend/app/platform/auth/google.py`, `backend/app/api/routes/auth.py` |
+| Người dùng hiện tại + kiểm tra chủ sở hữu `/api/sessions/*` | `backend/app/api/auth.py` (middleware) |
+| Lưu / liệt kê / xem / xóa lịch sử, chatbot trên bản ghi | `backend/app/api/routes/history.py`, `Pipeline.history_record`, `Pipeline.chat_on_record` |
+| Giao diện | `AccountMenu`, `SaveToHistory`, `HistoryScreen`, `HistoryDetailScreen`, `ReportBody` (dùng chung) |
+
+Khác so với §3 khi làm thật:
+
+- `users.display_name`: lưu tên gọi (given_name) để hiện trên giao diện; email vẫn chỉ lưu hash.
+- Thêm bảng `login_sessions`: cookie HttpOnly chỉ chứa token ngẫu nhiên, DB lưu sha256 của token;
+  đăng xuất/xóa tài khoản xóa phiên phía server.
+- Phiên tạo khi đã đăng nhập thuộc về người đó ngay; phiên khách được "nhận" khi lưu vào lịch sử.
+  Sai chủ trả 404 như phiên không tồn tại.
+- Báo cáo trong lịch sử là bản tại thời điểm lưu, không tính lại theo quy tắc mới.
+- `AUTH_DEV_LOGIN` (chỉ khi `APP_ENV=dev`): nút đăng nhập thử để chạy demo khi chưa có Google OAuth client.
+- Mỗi giờ xóa cứng bản ghi quá `HISTORY_RETENTION_DAYS` (90) và phiên đăng nhập hết hạn; ghi `audit_events`.
+- Chỉ kiểm tra tự động trên SQLite; Postgres dùng cùng migration nhưng chưa chạy thử trên máy chủ thật.
