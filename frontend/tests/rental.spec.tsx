@@ -68,7 +68,9 @@ it("user edits are sent only after confirming the comparison, then the report op
   expect(screen.getByText("Bạn đã sửa")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByRole("button", { name: "Xác nhận và xem báo cáo" }));
-  expect(await screen.findByText("Trang báo cáo")).toBeInTheDocument();
+  // Lớp phủ "đang xử lý" hiện trước, báo thành công rồi tự chuyển sang Kết quả.
+  expect(await screen.findByRole("dialog", { name: /Đang xử lý hợp đồng|Đã xác nhận dữ liệu/ })).toBeInTheDocument();
+  expect(await screen.findByText("Trang báo cáo", {}, { timeout: 6000 })).toBeInTheDocument();
   const post = api.apiRequest.mock.calls.find(([, i]) => i?.method === "POST")!;
   expect(post[0]).toBe("/sessions/s1/rental/confirm");
   const body = JSON.parse(post[1].body);

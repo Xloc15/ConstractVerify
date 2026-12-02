@@ -2,7 +2,9 @@
 
 > **Trạng thái: CHƯA XÁC MINH.** Toàn bộ `legal_chunks.jsonl` hiện là **bản tóm tắt**
 > (`text_kind: summary_unverified`), soạn từ tra cứu sơ bộ ngày 25/11/2026, **không phải nguyên văn**.
-> `url_nguon` đang trỏ trang chủ vbpl.vn; cần thay bằng URL văn bản cụ thể.
+> `url_nguon` đã trỏ tới văn bản cụ thể (03/12/2026): BLDS 2015 → vanban.chinhphu.vn; BLHS 2015 →
+> thuvienphapluat.vn; NQ 01/2019 → tapchitoaan.vn; NQ 01/2021 → lsvn.vn; Luật BVQLNTD 2023 → bản Công báo
+> trên binhphuoc.gov.vn. Nội dung vẫn là tóm tắt: cần chép nguyên văn (bản PDF Chính phủ là ảnh scan, cần OCR).
 > Mọi quy tắc trong `rules.yaml` giữ `verified: false` cho tới khi người có chuyên môn pháp lý duyệt (ADR 0002).
 
 | chunk_id | Văn bản | Việc cần làm |

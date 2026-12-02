@@ -15,6 +15,34 @@ import { useProgress } from "../upload/useProgress";
 import { ui } from "../i18n/intake";
 import { vi } from "../i18n/vi";
 
+// Nội dung giới thiệu đổi theo loại hợp đồng đang chọn, để hợp đồng thuê không hiện chữ "vay".
+const COPY = {
+  loan: {
+    eyebrow: "HỢP ĐỒNG VAY · KIỂM TRA TRƯỚC KHI KÝ",
+    lead: "Đọc rõ điều khoản. Hiểu đúng chi phí vay. Quyết định có căn cứ.",
+    asideEyebrow: "TỪ HỢP ĐỒNG VAY ĐẾN QUYẾT ĐỊNH",
+    benefits: [
+      { icon: ScanText, title: "Dữ liệu có nguồn", text: "Khoản vay, phí và lịch trả đi kèm câu trích để bạn kiểm tra." },
+      { icon: Calculator, title: "Chi phí vay thực tế", text: "Tính từ dòng tiền đã xác nhận, kể cả khoản khấu trừ." },
+      { icon: ShieldCheck, title: "Điều khoản cần chú ý", text: "Rà soát theo quy định về vay dân sự, nêu rõ căn cứ và giới hạn." },
+      { icon: FileText, title: "Giải thích dễ đối chiếu", text: "Kết luận, lý do và câu hỏi nên làm rõ với bên cho vay." },
+    ],
+    tip: "Bạn luôn được kiểm tra và sửa dữ liệu trước khi nhận kết quả. Mẫu chưa điền vẫn được đọc, nhưng có thể chưa đủ số liệu tính lãi.",
+  },
+  rental_housing: {
+    eyebrow: "HỢP ĐỒNG THUÊ NHÀ Ở · KIỂM TRA TRƯỚC KHI KÝ",
+    lead: "Đọc rõ điều khoản. Biết trước tiền cọc, tiền thuê và quyền của bạn.",
+    asideEyebrow: "TỪ HỢP ĐỒNG THUÊ ĐẾN QUYẾT ĐỊNH",
+    benefits: [
+      { icon: ScanText, title: "Dữ liệu có nguồn", text: "Tiền thuê, tiền cọc, thời hạn và số ngày báo trước kèm câu trích gốc." },
+      { icon: Calculator, title: "Tiền cần chuẩn bị", text: "Cọc bằng mấy tháng tiền thuê, tổng tiền cần có khi nhận nhà." },
+      { icon: ShieldCheck, title: "Điều khoản cần chú ý", text: "Mất cọc, tăng giá, lấy lại nhà trước hạn — đối chiếu Luật Nhà ở và BLDS." },
+      { icon: FileText, title: "Giải thích dễ đối chiếu", text: "Kết luận, lý do và câu hỏi nên làm rõ với bên cho thuê." },
+    ],
+    tip: "Bạn luôn được kiểm tra và sửa dữ liệu trước khi nhận kết quả. Mục hợp đồng không ghi có thể để trống.",
+  },
+} as const;
+
 // Desktop upload workspace, Design.md §9.1. No camera or Word input.
 export default function UploadScreen() {
   const [files, setFiles] = useState<File[]>([]);
@@ -78,8 +106,9 @@ export default function UploadScreen() {
   const blockReason = !files.length ? vi.upload.needFile : !lender && !rental ? vi.upload.needLender : !consent ? vi.upload.needConsent : "";
 
   const bytes = files.reduce((sum, file) => sum + file.size, 0);
+  const copy = COPY[contractType];
   return <IntakeLayout step={1}>
-    <div className="page-heading"><p className="eyebrow">HỒ SƠ VAY · KIỂM TRA TRƯỚC KHI KÝ</p><h1>{vi.upload.heading}</h1><p className="muted">Đọc rõ điều khoản. Hiểu đúng chi phí. Quyết định có căn cứ.</p></div>
+    <div className="page-heading"><p className="eyebrow">{copy.eyebrow}</p><h1>{vi.upload.heading}</h1><p className="muted">{copy.lead}</p></div>
     <div className="upload-workspace">
       <section className="panel upload-panel" aria-label="Tài liệu và thiết lập" onDragOver={e => { e.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
         <fieldset disabled={busy} className="stack">
@@ -112,15 +141,10 @@ export default function UploadScreen() {
         </div>
       </section>
       <aside className="upload-aside">
-        {busy ? <div className="panel progress-panel"><AnalysisProgress stage={stage} progress={progress} /></div> : <section className="benefits-panel"><p className="eyebrow">TỪ VĂN BẢN ĐẾN QUYẾT ĐỊNH</p><h2>Bạn nhận lại điều gì?</h2>
-          <ul>{[
-            { icon: ScanText, title: "Dữ liệu có nguồn", text: "Khoản vay, phí và lịch trả đi kèm câu trích để bạn kiểm tra." },
-            { icon: Calculator, title: "Chi phí vay thực tế", text: "Tính từ dòng tiền đã xác nhận, kể cả khoản khấu trừ." },
-            { icon: ShieldCheck, title: "Điều khoản cần chú ý", text: "Rà soát theo phạm vi phù hợp, nêu rõ căn cứ và giới hạn." },
-            { icon: FileText, title: "Giải thích dễ đối chiếu", text: "Kết luận, lý do và câu hỏi nên làm rõ với bên cho vay." },
-          ].map(({icon: Icon, title, text}) => <li key={title}><Icon size={21} strokeWidth={1.5} aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul>
+        {busy ? <div className="panel progress-panel"><AnalysisProgress stage={stage} progress={progress} /></div> : <section className="benefits-panel"><p className="eyebrow">{copy.asideEyebrow}</p><h2>Bạn nhận lại điều gì?</h2>
+          <ul>{copy.benefits.map(({icon: Icon, title, text}) => <li key={title}><Icon size={21} strokeWidth={1.5} aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul>
         </section>}
-        <section className="panel upload-tips"><h3>Chuẩn bị một hồ sơ dễ đọc</h3><ol><li>Gửi đủ trang của cùng một hợp đồng.</li><li>Sắp đúng thứ tự; giữ rõ chữ, số tiền và ngày.</li><li>Với PDF gốc, tải trực tiếp để giữ chất lượng.</li></ol><p className="muted">Bạn luôn được kiểm tra và sửa dữ liệu trước khi nhận kết quả. Mẫu chưa điền vẫn được đọc, nhưng có thể chưa đủ số liệu tính lãi.</p></section>
+        <section className="panel upload-tips"><h3>Chuẩn bị một hồ sơ dễ đọc</h3><ol><li>Gửi đủ trang của cùng một hợp đồng.</li><li>Sắp đúng thứ tự; giữ rõ chữ, số tiền và ngày.</li><li>Với PDF gốc, tải trực tiếp để giữ chất lượng.</li></ol><p className="muted">{copy.tip}</p></section>
       </aside>
     </div>
   </IntakeLayout>;

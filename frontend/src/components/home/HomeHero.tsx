@@ -1,4 +1,4 @@
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight, HandCoins, Home, Lock } from "lucide-react";
 import { forwardRef } from "react";
 import { Link } from "react-router-dom";
 import { vi } from "../../i18n/vi";
@@ -12,6 +12,10 @@ const HomeHero = forwardRef<HTMLAnchorElement, { ttlMin: number }>(function Home
       <p className={s.eyebrow}>{vi.home.eyebrow}</p>
       <h1 id="home-title" className={s.heroTitle}>{vi.home.title}</h1>
       <p className={s.heroSub}>{vi.home.subtitle}</p>
+      <ul className={s.supported} aria-label="Loại hợp đồng hỗ trợ">{vi.home.supported.map((label, i) => {
+        const Icon = i === 0 ? HandCoins : Home;
+        return <li key={label}><Icon size={16} strokeWidth={1.75} aria-hidden />{label}</li>;
+      })}</ul>
       <div className={s.heroActions}>
         <Link ref={ctaRef} to="/upload" className={`${s.btn} ${s.lg} ${s.primary}`}>
           {vi.home.start}<ArrowRight size={16} strokeWidth={1.75} aria-hidden />

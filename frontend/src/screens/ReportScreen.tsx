@@ -1,4 +1,4 @@
-import { FileSearch, ArrowLeft, ArrowRight } from "lucide-react";
+import { FileSearch, ArrowLeft, ArrowRight, House } from "lucide-react";
 import { errorMessage } from "../i18n/errors";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -74,7 +74,7 @@ export default function ReportScreen() {
       <ChatBubble chatPath={`${base}/chat`} report={report} />
       <p className="notice report-disclaimer">{report.disclaimer}</p>
     </>}
-    <nav className="actions report-actions" aria-label="Hành động báo cáo"><Link to={`${base}/confirm`}><ArrowLeft size={16} aria-hidden="true" />Quay lại xác nhận số liệu</Link><Link to="/upload">Kiểm tra hợp đồng mới<ArrowRight size={16} aria-hidden="true" /></Link></nav>
+    <nav className="actions report-actions" aria-label="Hành động báo cáo"><Link to={`${base}/confirm`}><ArrowLeft size={16} aria-hidden="true" />Quay lại xác nhận số liệu</Link><Link to="/" className="home-button"><House size={16} aria-hidden="true" />Về trang chủ</Link><Link to="/upload">Kiểm tra hợp đồng mới<ArrowRight size={16} aria-hidden="true" /></Link></nav>
     {!confirmDelete ? <button onClick={() => setConfirmDelete(true)}>Xóa dữ liệu phiên này</button> : <section className="panel"><p>Xóa toàn bộ ảnh và kết quả của phiên này?</p><button disabled={deleting} onClick={() => void erase()}>Đồng ý xóa</button><button disabled={deleting} onClick={() => setConfirmDelete(false)}>Hủy</button></section>}
   </div></AppShell>;
 }

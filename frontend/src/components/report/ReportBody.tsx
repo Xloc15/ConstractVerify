@@ -1,4 +1,6 @@
-import { AlertTriangle, CircleHelp, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BookOpen, Bot, Calculator, CircleHelp, ExternalLink, FileSearch, Lightbulb, MessageCircleQuestion, Scale, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { askAssistant } from "./chatEvents";
 import type { components } from "../../api/types.gen";
 import { reviewText } from "../../i18n/review";
 import ReportObservations from "../common/ReportObservations";
@@ -39,12 +41,73 @@ function RentalMetrics({ rental: r }: { rental: Rental }) {
   </dl>;
 }
 
+type Finding = Report["findings"][number];
+type Citation = Finding["citations"][number];
+const KIND_ICON: Record<string, typeof AlertTriangle> = { fraud_signal: ShieldAlert, legal_risk: Scale, unfavorable: AlertTriangle, unfavorable_clause: AlertTriangle, insufficient_basis: CircleHelp };
+
+/** Một căn cứ pháp luật: tên điều, nội dung lấy từ kho tri thức và đường dẫn tới văn bản gốc. */
+function LegalBasis({ c }: { c: Citation }) {
+  return <li className="legal-basis">
+    <div className="legal-basis-head"><Scale size={15} aria-hidden="true" />
+      {safeUrl(c.url) ? <a href={c.url} target="_blank" rel="noopener noreferrer">{c.label}</a> : <strong>{c.label}</strong>}
+      {c.title && <span className="muted">· {c.title}</span>}
+    </div>
+    {c.excerpt && <div className="legal-excerpt"><span className={`excerpt-kind ${c.verbatim ? "verbatim" : ""}`}>{c.verbatim ? "Nguyên văn" : "Tóm tắt nội dung"}</span><p>{c.excerpt}</p></div>}
+    {safeUrl(c.url) && <a className="legal-open" href={c.url} target="_blank" rel="noopener noreferrer" aria-label={`Mở văn bản gốc của ${c.label}`}><ExternalLink size={13} aria-hidden="true" />Mở văn bản gốc</a>}
+  </li>;
+}
+
+/** Thẻ một điểm cần lưu ý: tóm tắt → vì sao AI cảnh báo (câu gốc, cách tính, căn cứ) → nên hỏi gì. */
+function FindingCard({ f, open }: { f: Finding; open: boolean }) {
+  const Icon = KIND_ICON[f.type] ?? AlertTriangle;
+  const quotes = (f.quotes?.length ? f.quotes : f.quote ? [f.quote] : []).filter(q => meaningful(q.text));
+  return <article className={`finding-card kind-${f.type} severity-${f.severity ?? "medium"}`}>
+    <header><span className="finding-kind"><Icon size={14} aria-hidden="true" />{kinds[f.type] ?? "Điểm cần lưu ý"}</span>
+      <h3>{f.title}</h3><p className="finding-impact">{f.impact}</p></header>
+    <details open={open}><summary><Lightbulb size={15} aria-hidden="true" />Vì sao hệ thống lưu ý điểm này? Xem giải thích, điều khoản và căn cứ</summary>
+      <div className="xai-section"><h4><Sparkles size={14} aria-hidden="true" />Giải thích</h4><p>{f.explanation}</p></div>
+      {quotes.length > 0 && <div className="xai-section"><h4><FileSearch size={14} aria-hidden="true" />Hợp đồng của bạn ghi</h4>
+        {quotes.map((q, i) => <blockquote key={i}><p>{q.text}</p><cite>Trang {q.page}{q.clause_label ? ` · ${q.clause_label}` : ""}</cite></blockquote>)}</div>}
+      {f.calc_text && <div className="xai-section"><h4><Calculator size={14} aria-hidden="true" />Cách tính</h4><p>{f.calc_text}</p></div>}
+      {!!f.citations.length && <div className="xai-section"><h4><Scale size={14} aria-hidden="true" />Căn cứ pháp luật đã đối chiếu</h4>
+        <ul className="legal-list">{f.citations.map(c => <LegalBasis key={c.chunk_id} c={c} />)}</ul></div>}
+      {!!f.questions_for_lender.length && <div className="xai-section"><h4><MessageCircleQuestion size={14} aria-hidden="true" />Nên hỏi lại trước khi ký</h4>
+        <ul>{f.questions_for_lender.map((q, i) => <li key={i}>{q}</li>)}</ul></div>}
+      <button type="button" className="ask-link" onClick={() => askAssistant(`Giải thích giúp tôi điểm "${f.title}".`)}><Bot size={15} aria-hidden="true" />Hỏi trợ lý thêm về điểm này</button>
+    </details>
+  </article>;
+}
+
+/** Giải thích thuật ngữ + ô để người dùng hỏi trợ lý về thuật ngữ khác. */
+function Glossary({ items }: { items: Report["glossary"] }) {
+  const [term, setTerm] = useState("");
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const t = term.trim();
+    if (!t) return;
+    askAssistant(`"${t}" trong hợp đồng này nghĩa là gì?`); setTerm("");
+  }
+  return <section className="panel glossary-panel" aria-labelledby="glossary-title">
+    <h2 id="glossary-title"><BookOpen size={20} aria-hidden="true" />Giải thích thuật ngữ</h2>
+    {items.length ? <dl>{items.map(g => <div key={g.term}><dt>{g.term}</dt><dd>{g.meaning}{g.example && <p>{g.example}</p>}
+      <button type="button" className="ask-link" onClick={() => askAssistant(`"${g.term}" nghĩa là gì trong hợp đồng của tôi?`)}><Bot size={14} aria-hidden="true" />Hỏi thêm</button></dd></div>)}</dl>
+      : <p className="muted">Báo cáo này chưa có thuật ngữ cần giải thích.</p>}
+    <form className="glossary-ask" onSubmit={submit}>
+      <label htmlFor="glossary-term">Còn thuật ngữ nào bạn chưa hiểu?</label>
+      <div><input id="glossary-term" value={term} maxLength={120} placeholder="Ví dụ: tất toán, lãi phạt, đơn phương chấm dứt…" onChange={e => setTerm(e.target.value)} />
+        <button type="submit" className="primary" disabled={!term.trim()}><Bot size={16} aria-hidden="true" />Hỏi trợ lý AI</button></div>
+      <p className="muted">Trợ lý giải nghĩa dựa trên chính hợp đồng của bạn. Cần đăng nhập để dùng.</p>
+    </form>
+  </section>;
+}
+
 // Phần thân báo cáo, dùng chung cho màn Báo cáo của phiên và màn xem lại từ lịch sử.
 // Report là nguồn duy nhất cho kết luận, con số, phát hiện (ADR 0003); không tự tính gì ở đây.
 export default function ReportBody({ report, busy = false, onRetry }: { report: Report; busy?: boolean; onRetry?: () => void }) {
   const incomplete = ["error", "timeout", "pending"].includes(report.branch_status.clause_analysis);
   const reviewStatus = report.branch_status.clause_analysis !== "ok"
     ? report.branch_status.clause_analysis : report.clause_review?.status;
+  const legalCount = new Set(report.findings.flatMap(f => f.citations.map(c => c.chunk_id))).size;
   const VerdictIcon = report.verdict === "safe" ? ShieldCheck : report.verdict === "insufficient" ? CircleHelp : AlertTriangle;
   return <>
       <div className="report-overview"><section className={`panel verdict-panel verdict-${report.verdict}`} aria-label="Kết luận tổng">
@@ -76,18 +139,20 @@ export default function ReportBody({ report, busy = false, onRetry }: { report: 
         <div className="metric-card"><dt>Lãi suất dùng để đối chiếu</dt><dd className={`rate-value rate-${report.numbers.rate_zone}`}>{percent(report.numbers.legal_rate)}</dd><span>Đọc cùng phạm vi áp dụng phía trên</span></div>
         {report.numbers.show_multiple && report.numbers.cap_multiple !== null && <div className="metric-card"><dt>Tỷ lệ so với ngưỡng đối chiếu</dt><dd>{Number(report.numbers.cap_multiple).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} lần</dd><span>Theo phạm vi và ngưỡng đối chiếu</span></div>}
       </dl>}
+      <section className="xai-strip" aria-label="Cách hệ thống đi đến kết luận">
+        <h2><Sparkles size={18} aria-hidden="true" />Cách hệ thống đi đến kết luận</h2>
+        <ol>
+          <li><strong>Đọc hợp đồng</strong><span>{report.clause_review ? `${report.clause_review.reviewed_clauses ?? 0}/${report.clause_review.total_clauses ?? 0} đoạn văn bản đã xử lý` : "Từ ảnh/PDF bạn tải lên"}</span></li>
+          <li><strong>Dùng số liệu bạn đã xác nhận</strong><span>{report.contract_type === "rental_housing" ? "Tiền thuê, tiền cọc, thời hạn do code tính" : "Lãi thực, tổng chi phí do code tính, không do AI đoán"}</span></li>
+          <li><strong>Đối chiếu căn cứ pháp luật</strong><span>{legalCount} điều khoản luật được trích dẫn, có đường dẫn văn bản</span></li>
+          <li><strong>Nêu điểm cần lưu ý</strong><span>{report.findings.length} điểm, mỗi điểm kèm câu gốc và lý do</span></li>
+        </ol>
+      </section>
       <div className="report-topic-grid">
-      <section className="panel findings-panel"><div className="section-heading"><h2>Các điểm cần chú ý</h2><span className="count-tag">{report.findings.length} phát hiện</span></div>
+      <section className="panel findings-panel focus-panel" aria-labelledby="findings-title"><div className="section-heading"><h2 id="findings-title"><AlertTriangle size={22} aria-hidden="true" />Các điểm cần lưu ý</h2><span className="count-tag">{report.findings.length} phát hiện</span></div>
+        <p className="focus-lead">Đọc kỹ phần này trước khi ký. Mỗi điểm cho biết hợp đồng ghi gì, vì sao bất lợi và căn cứ để bạn tự kiểm chứng.</p>
         {!report.findings.length && <p>Chưa ghi nhận phát hiện trong phần dữ liệu đã kiểm tra. Hãy đọc kết luận tổng và tình trạng phân tích ở trên.</p>}
-        <div className="finding-grid">{report.findings.map(f => <article className="money-card" key={f.id}>
-          <h3>{f.title}</h3><p>{kinds[f.type] ?? f.type}</p><p>{f.impact}</p>
-          <details><summary>Xem giải thích, điều khoản và căn cứ</summary>
-            <p>{f.explanation}</p>{f.calc_text && <p>{f.calc_text}</p>}
-            {f.quote && meaningful(f.quote.text) && <blockquote><p>{f.quote.text}</p><cite>Trang {f.quote.page}{f.quote.clause_label ? ` · ${f.quote.clause_label}` : ""}</cite></blockquote>}
-            <ul>{f.citations.map(c => <li key={c.chunk_id}>{safeUrl(c.url) ? <a href={c.url} target="_blank" rel="noopener noreferrer">{c.label}</a> : c.label}</li>)}</ul>
-            {!!f.questions_for_lender.length && <ul>{f.questions_for_lender.map((q, i) => <li key={i}>{q}</li>)}</ul>}
-          </details>
-        </article>)}</div>
+        <div className="finding-grid">{report.findings.map((f, i) => <FindingCard key={f.id} f={f} open={i === 0} />)}</div>
       </section>
       {!!report.observations?.length && <ReportObservations notes={report.observations}/>}
       <div className="report-supplementary">{report.breakdown && <details className="panel breakdown-panel" open><summary>Dòng tiền và các khoản chi phí</summary><div className="table-scroll" tabIndex={0} role="region" aria-label="Bảng dòng tiền">
@@ -96,7 +161,7 @@ export default function ReportBody({ report, busy = false, onRetry }: { report: 
         <ul>{report.breakdown.cost_items.map((c, i) => <li key={i}>{c.label}: {money(c.amount_total)} — {c.reason}</li>)}</ul>
       </details>}
       <div className="report-side-notes">{!!report.questions_for_lender.length && <section className="panel"><h2>{report.contract_type === "rental_housing" ? "Câu hỏi dành cho bên cho thuê" : "Câu hỏi dành cho bên cho vay"}</h2><ul>{report.questions_for_lender.map((q, i) => <li key={i}>{q}</li>)}</ul></section>}
-      {!!report.glossary.length && <details className="panel"><summary>Giải thích thuật ngữ</summary><dl>{report.glossary.map(g => <div key={g.term}><dt>{g.term}</dt><dd>{g.meaning}{g.example && <p>{g.example}</p>}</dd></div>)}</dl></details>}
+      <Glossary items={report.glossary} />
       </div></div></div>
   </>;
 }

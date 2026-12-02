@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Đối chiếu số liệu AI đọc được với bản gốc">
+  <rect x="0" y="0" width="320" height="240" rx="20" fill="#f5eee5"/>
+  <!-- Bản gốc bên trái -->
+  <rect x="28" y="36" width="110" height="168" rx="10" fill="#fff" stroke="#d6bfa4" stroke-width="2"/>
+  <rect x="42" y="52" width="56" height="6" rx="3" fill="#754b2e"/>
+  <rect x="42" y="68" width="82" height="4" rx="2" fill="#ecdfcf"/>
+  <rect x="42" y="78" width="74" height="4" rx="2" fill="#ecdfcf"/>
+  <rect x="38" y="92" width="90" height="18" rx="4" fill="#fde9a8"/>
+  <rect x="44" y="99" width="64" height="4" rx="2" fill="#a9774a"/>
+  <rect x="42" y="118" width="80" height="4" rx="2" fill="#ecdfcf"/>
+  <rect x="38" y="130" width="90" height="18" rx="4" fill="#fde9a8"/>
+  <rect x="44" y="137" width="52" height="4" rx="2" fill="#a9774a"/>
+  <rect x="42" y="156" width="76" height="4" rx="2" fill="#ecdfcf"/>
+  <rect x="42" y="166" width="60" height="4" rx="2" fill="#ecdfcf"/>
+  <!-- Kính lúp -->
+  <circle cx="122" cy="122" r="22" fill="#ffffff80" stroke="#754b2e" stroke-width="5"/>
+  <path d="M138 138 L152 152" stroke="#754b2e" stroke-width="7" stroke-linecap="round"/>
+  <!-- Thẻ số liệu bên phải -->
+  <rect x="166" y="44" width="128" height="40" rx="8" fill="#ecfdf3" stroke="#079455" stroke-width="2"/>
+  <circle cx="184" cy="64" r="9" fill="#079455"/>
+  <path d="M179 64 L183 68 L190 60" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="200" y="56" width="50" height="5" rx="2.5" fill="#05603a"/>
+  <rect x="200" y="67" width="76" height="4" rx="2" fill="#7ccfa5"/>
+  <rect x="166" y="98" width="128" height="40" rx="8" fill="#ecfdf3" stroke="#079455" stroke-width="2"/>
+  <circle cx="184" cy="118" r="9" fill="#079455"/>
+  <path d="M179 118 L183 122 L190 114" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="200" y="110" width="58" height="5" rx="2.5" fill="#05603a"/>
+  <rect x="200" y="121" width="66" height="4" rx="2" fill="#7ccfa5"/>
+  <rect x="166" y="152" width="128" height="40" rx="8" fill="#fef3f2" stroke="#f4b4ae" stroke-width="2"/>
+  <circle cx="184" cy="172" r="9" fill="none" stroke="#d92d20" stroke-width="2.5"/>
+  <rect x="200" y="164" width="44" height="5" rx="2.5" fill="#912018"/>
+  <rect x="200" y="175" width="70" height="4" rx="2" fill="#f4b4ae"/>
+</svg>

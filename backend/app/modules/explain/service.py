@@ -34,7 +34,14 @@ class HeadlineOutput(BaseModel):
 
 def citations(chunk_ids: list[str], kb: KnowledgeBase) -> list[Citation]:
     return [
-        Citation(chunk_id=c, label=kb.chunks[c].label, url=kb.chunks[c].url_nguon)
+        Citation(
+            chunk_id=c,
+            label=kb.chunks[c].label,
+            url=kb.chunks[c].url_nguon,
+            title=kb.chunks[c].tieu_de,
+            excerpt=kb.chunks[c].text,
+            verbatim=kb.chunks[c].text_kind == "verbatim",
+        )
         for c in dict.fromkeys(chunk_ids)
         if c in kb.chunks
     ]

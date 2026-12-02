@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import DraftEditor from "../common/DraftEditor";
 import { Select } from "./MoneyItemEditor";
 import { vi } from "../../i18n/vi";
@@ -23,8 +23,8 @@ function TermsForm({ value, onChange, penalty = false }: {
   </div>;
 }
 
-export default function TermsEditor({ value, onChange, penalty = false, onEditing, label, compact = false }: {
-  value: Record<string, unknown> | null; onChange: (v: Record<string, unknown> | null) => void; penalty?: boolean; label?: string; compact?: boolean; onEditing?: (active: boolean) => void;
+export default function TermsEditor({ value, onChange, penalty = false, onEditing, label, compact = false, extraAction }: {
+  extraAction?: ReactNode; value: Record<string, unknown> | null; onChange: (v: Record<string, unknown> | null) => void; penalty?: boolean; label?: string; compact?: boolean; onEditing?: (active: boolean) => void;
 }) {
-  return <DraftEditor compact={compact} label={label ?? (penalty ? vi.confirm.penalty : vi.confirm.interest)} value={value} onSave={onChange} onEditing={onEditing}>{(draft, setDraft) => <TermsForm value={draft} onChange={setDraft} penalty={penalty} />}</DraftEditor>;
+  return <DraftEditor compact={compact} label={label ?? (penalty ? vi.confirm.penalty : vi.confirm.interest)} value={value} onSave={onChange} onEditing={onEditing} extraAction={extraAction}>{(draft, setDraft) => <TermsForm value={draft} onChange={setDraft} penalty={penalty} />}</DraftEditor>;
 }

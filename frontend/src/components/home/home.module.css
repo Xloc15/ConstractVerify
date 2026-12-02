@@ -8,7 +8,7 @@
   background: transparent; border-bottom: 1px solid transparent;
   transition: background var(--motion-base) var(--ease-out), border-color var(--motion-base) var(--ease-out); }
 .headerScrolled { background: var(--color-surface); border-bottom-color: var(--color-border); }
-.headerInner { display: flex; align-items: center; gap: var(--space-8); }
+.headerInner { display: flex; align-items: center; gap: var(--space-6); }
 .logo { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-ink); text-decoration: none;
   font-weight: 600; font-size: var(--text-h3); }
 .logo:hover { color: var(--color-ink); }
@@ -134,7 +134,8 @@
   .grid3, .steps, .privacy { grid-template-columns: 1fr; }
   .step::after { display: none; }
   .nav { display: none; }
-  .headerCta { margin-left: auto; }
+  .headerInner > :global(.account-menu) { margin-left: auto; }
+  .headerCta { margin-left: var(--space-2); }
 }
 @media (max-width: 767px) {
   .headerInner { gap: var(--space-2); }
@@ -144,30 +145,11 @@
   .heroActions > * { flex: 1 1 100%; }
 }
 
-/* About this: hidden until requested, with native modal focus/keyboard behavior. */
-.logoButton { padding: 0; border: 0; background: transparent; cursor: pointer; }
-.aboutTrigger { margin-left: auto; display: flex; align-items: center; gap: var(--space-2);
-  color: var(--color-ink-2); border: 1px solid var(--color-border); background: var(--color-surface);
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); white-space: nowrap; cursor: pointer; }
-.aboutDialog { position: fixed; inset: 0; margin: auto; padding: 0; width: min(1080px, calc(100% - 32px));
-  max-height: 88dvh; overflow: auto; overscroll-behavior: contain; color: var(--color-ink);
-  background: var(--color-canvas); border: 1px solid var(--color-border); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); }
-.aboutDialog::backdrop { background: rgb(0 0 0 / 35%); }
-.aboutHeading { position: sticky; top: 0; z-index: 1; display: flex; align-items: center;
-  justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-6);
-  background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
-.aboutHeading h2 { font-size: var(--text-h3); }
-.aboutHeading button { border: 1px solid var(--color-border); background: var(--color-surface);
-  border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); cursor: pointer; }
-.aboutDialog .section { padding: var(--space-6) 0; }
-.aboutDialog .privacy { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* PrivacyBand: ảnh trong luồng dữ liệu. */
 .flowBox { display: flex; align-items: center; gap: var(--space-3); }
 .flowBox > div { min-width: 0; }
-.flowImage { flex: none; width: 80px; height: 72px; object-fit: contain; border-radius: var(--radius-md); background: var(--color-surface); }
+.flowImage { flex: none; width: 96px; height: 72px; object-fit: cover; border-radius: var(--radius-md); background: var(--color-surface); }
 @media (max-width: 767px) {
-  .aboutDialog .privacy { grid-template-columns: minmax(0, 1fr); }
-  .aboutDialog .card { padding: var(--space-4); }
-  .aboutDialog .container { padding: 0 var(--space-3); }
   .flowImage { width: 60px; height: 60px; }
   .flowBox { padding: var(--space-3); }
 }
@@ -175,8 +157,6 @@
 
 /* Illustrated process: fixed frame avoids layout jumps during cross-fades. */
 .howHeading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.motionToggle { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
-  color: var(--color-ink-2); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; font-size: var(--text-sm); }
 .howShowcase { margin-top: var(--space-6); display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: var(--space-8); align-items: stretch; }
 .howIllustration { position: relative; min-height: 320px; overflow: hidden; border: 1px solid var(--color-border);
   border-radius: var(--radius-xl); background: var(--color-surface); box-shadow: var(--shadow-sm); }
@@ -205,3 +185,61 @@
 @media (prefers-reduced-motion: reduce) {
   .howSlide, .howStepButton { transition: none; transform: none; }
 }
+
+/* ── Trang một trang: hiện dần khi cuộn + hiệu ứng khi rê chuột ── */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out); }
+.revealShown { opacity: 1; transform: none; }
+.revealShown .grid3 > *, .revealShown .howSteps > li, .revealShown .privacyList > li, .revealShown .flow > * {
+  animation: riseIn 600ms var(--ease-out) both; }
+.revealShown .grid3 > :nth-child(2), .revealShown .howSteps > li:nth-child(2), .revealShown .privacyList > li:nth-child(2) { animation-delay: 120ms; }
+.revealShown .grid3 > :nth-child(3), .revealShown .howSteps > li:nth-child(3), .revealShown .privacyList > li:nth-child(3) { animation-delay: 240ms; }
+.revealShown .privacyList > li:nth-child(4) { animation-delay: 360ms; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+.nav a { position: relative; padding: var(--space-1) 0; white-space: nowrap; transition: color var(--motion-base) var(--ease-out); }
+.nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; border-radius: 2px;
+  background: var(--color-primary); transform: scaleX(0); transform-origin: left; transition: transform var(--motion-slow) var(--ease-out); }
+.nav a:hover::after, .nav a[aria-current="true"]::after { transform: scaleX(1); }
+.nav a[aria-current="true"] { color: var(--color-primary); }
+.nav + * { margin-left: 0; }
+.headerInner > nav { margin-left: auto; }
+
+.primary { position: relative; overflow: hidden; }
+.primary::before { content: ""; position: absolute; inset: 0; left: -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 35%), transparent); transform: skewX(-20deg); opacity: 0; }
+.iconTile { transition: transform var(--motion-slow) var(--ease-out), background var(--motion-slow), color var(--motion-slow); }
+.flowBox { transition: transform var(--motion-base) var(--ease-out), border-color var(--motion-base), background var(--motion-base); }
+.howStepButton { transition: border-color 300ms, background 300ms, transform 300ms var(--ease-out), box-shadow 300ms; }
+.howIllustration { transition: box-shadow var(--motion-slow) var(--ease-out); }
+.stepNo { transition: transform var(--motion-slow) var(--ease-out); }
+.final { background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-brand-50) 100%); }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .primary:hover::before { opacity: 1; animation: shine 800ms var(--ease-out); }
+  .primary:hover svg { transform: translateX(3px); }
+  .primary svg { transition: transform var(--motion-base) var(--ease-out); }
+  .grid3 .card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); border-color: var(--color-brand-200); }
+  .grid3 .card:hover .iconTile { transform: rotate(-8deg) scale(1.12); background: var(--color-primary); color: var(--color-on-primary); }
+  .howStepButton:hover { transform: translateX(6px); border-color: var(--color-brand-400); box-shadow: var(--shadow-md); }
+  .howStepButton:hover .stepNo { transform: scale(1.1); }
+  .howIllustration:hover { box-shadow: var(--shadow-lg); }
+  .flowBox:hover { transform: translateX(4px); border-color: var(--color-brand-400); background: var(--color-surface); }
+  .final:hover { box-shadow: var(--shadow-md); }
+}
+@keyframes shine { from { left: -60%; } to { left: 130%; } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .revealShown .grid3 > *, .revealShown .howSteps > li, .revealShown .privacyList > li, .revealShown .flow > * { animation: none; }
+}
+
+/* Loại hợp đồng hỗ trợ (hero). */
+.supported { margin: var(--space-5) 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.supported li { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-brand-200); border-radius: var(--radius-full); background: var(--color-brand-50);
+  color: var(--color-primary-hover); font-size: var(--text-sm); font-weight: 600; }
+/* Thanh thời gian của bước đang hiện: cho thấy các bước tự chuyển liên tục. */
+.howStepButton { position: relative; overflow: hidden; }
+.howStepProgress { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--color-primary);
+  transform-origin: left; animation: howProgress var(--how-interval, 4500ms) linear both; }
+@keyframes howProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .howStepProgress { display: none; } }

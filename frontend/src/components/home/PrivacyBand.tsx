@@ -1,11 +1,12 @@
 import { ArrowDown, Check } from "lucide-react";
 import { vi } from "../../i18n/vi";
+import { HOW_IMAGES } from "./HowItWorks";
 import s from "./home.module.css";
 
-// Luồng dữ liệu trong About this, kèm ảnh minh họa do người dùng cung cấp.
+// Luồng dữ liệu, dùng chung bộ ảnh minh họa với phần Cách hoạt động.
 export default function PrivacyBand({ ttlMin }: { ttlMin: number }) {
   const flow = vi.home.flow(ttlMin);
-  const images = ["/images/browser.jpg", "/brand/logocvfy.jpg", "/images/robot.jpg"];
+  const images = HOW_IMAGES;
   return <section id="privacy" className={s.section} aria-labelledby="privacy-title">
     <div className={s.container}>
       <div className={`${s.card} ${s.privacy}`}>

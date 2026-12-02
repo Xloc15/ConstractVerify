@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, House } from "lucide-react";
 import { historyDetail, type HistoryDetail } from "../api/account";
 import { useAuth } from "../auth/AuthProvider";
 import AppShell from "../components/common/AppShell";
@@ -35,6 +35,6 @@ export default function HistoryDetailScreen() {
       <ReportBody report={detail.report} />
       <ChatBubble chatPath={`/history/${encodeURIComponent(analysisId)}/chat`} report={detail.report} saved />
     </>}
-    <nav className="actions report-actions" aria-label="Điều hướng"><Link to="/history"><ArrowLeft size={16} aria-hidden="true" />Về danh sách lịch sử</Link></nav>
+    <nav className="actions report-actions" aria-label="Điều hướng"><Link to="/history"><ArrowLeft size={16} aria-hidden="true" />Về danh sách lịch sử</Link><Link to="/" className="home-button"><House size={16} aria-hidden="true" />Về trang chủ</Link></nav>
   </div></AppShell>;
 }

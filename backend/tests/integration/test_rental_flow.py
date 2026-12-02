@@ -111,6 +111,9 @@ def test_rental_flow_end_to_end(app):
     assert snapshot["contract_type"] == "rental_housing"
     assert snapshot["confirmed_hash"] == report["input_hash"]
 
+    guest = client.post(f"/api/sessions/{sid}/chat", json={"message": "Cọc bao nhiêu?"})
+    assert guest.status_code == 401 and guest.json()["detail"]["code"] == "AUTH_REQUIRED"
+    assert client.post("/api/auth/dev-login", json={"name": "Lan"}).status_code == 200
     answer = client.post(f"/api/sessions/{sid}/chat", json={"message": "Cọc bao nhiêu?"})
     assert answer.status_code == 200, answer.text
     assert answer.json()["outcome"] == "answered"

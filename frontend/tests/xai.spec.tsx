@@ -14,19 +14,17 @@ const field: components["schemas"]["FieldExplanation-Output"] = {
 };
 
 describe("Intake explanations", () => {
-  it("separates original and edited values and opens the evidence page", () => {
-    const onPage = vi.fn();
-    render(<FieldExplanation explanation={field} onPage={onPage} />);
+  it("separates original and edited values without per-page buttons", () => {
+    render(<FieldExplanation explanation={field} />);
     fireEvent.click(screen.getByText(/Vì sao có giá trị này/));
     expect(screen.getByText("10.000.000")).toBeInTheDocument();
     expect(screen.getByText("9.000.000")).toBeInTheDocument();
     expect(screen.getByText(/không coi câu gốc là bằng chứng cho giá trị mới/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Xem trang nguồn 2" }));
-    expect(onPage).toHaveBeenCalledWith(2);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
   it("does not navigate to an unverified source or present confidence as correctness", () => {
     const invalid = { ...field, sources: field.sources.map(s => ({ ...s, location_checked: false })) };
-    render(<FieldExplanation explanation={invalid} onPage={vi.fn()} />);
+    render(<FieldExplanation explanation={invalid} />);
     fireEvent.click(screen.getByText(/Vì sao có giá trị này/));
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.getByText(/Chưa khớp vị trí nguồn/)).toBeInTheDocument();

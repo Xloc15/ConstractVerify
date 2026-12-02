@@ -2,13 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { DEFAULT_LIMITS, loadLimits, type Limits } from "../api/config";
 import SiteFooter from "../components/common/SiteFooter";
 import SiteHeader from "../components/common/SiteHeader";
+import FeatureGrid from "../components/home/FeatureGrid";
+import FinalCta from "../components/home/FinalCta";
 import HomeHero from "../components/home/HomeHero";
 import HowItWorks from "../components/home/HowItWorks";
+import PrivacyBand from "../components/home/PrivacyBand";
+import Reveal from "../components/home/Reveal";
 import s from "../components/home/home.module.css";
 import { vi } from "../i18n/vi";
 
-// Trang chủ bản gọn, mức P0 (Design.md §0.1, §9.4). Các khối P1/P2 (HeroPreview, TrustPoints,
-// ScopeList, Faq) chưa dựng nên ẩn hẳn. Screen chỉ lấy cấu hình rồi truyền xuống View.
+// Trang chủ một trang: người dùng cuộn xuống để khám phá dần — Kiểm tra gì → Cách hoạt động →
+// Dữ liệu của bạn → Lời mời bắt đầu. Mỗi khối hiện dần khi cuộn tới (Reveal).
 export default function HomeScreen() {
   const [limits, setLimits] = useState<Limits>({ ...DEFAULT_LIMITS });
   useEffect(() => { loadLimits().then(setLimits); }, []);
@@ -27,10 +31,13 @@ export function HomeView({ maxPages, ttlMin }: { maxPages: number; ttlMin: numbe
   }, []);
   return <div className={s.page}>
     <a href="#main" className="skip-link">{vi.common.skip}</a>
-    <SiteHeader showCta={!heroCtaVisible} ttlMin={ttlMin} />
+    <SiteHeader showCta={!heroCtaVisible} />
     <main id="main" className={s.main}>
       <HomeHero ref={heroCta} ttlMin={ttlMin} />
-      <HowItWorks maxPages={maxPages} />
+      <Reveal><FeatureGrid /></Reveal>
+      <Reveal><HowItWorks maxPages={maxPages} /></Reveal>
+      <Reveal><PrivacyBand ttlMin={ttlMin} /></Reveal>
+      <Reveal><FinalCta /></Reveal>
     </main>
     <SiteFooter />
   </div>;

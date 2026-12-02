@@ -38,12 +38,12 @@ def current_user(request: Request) -> AuthUser | None:
     return getattr(request.state, "user", None)
 
 
-def require_user(request: Request) -> AuthUser:
+def require_user(
+    request: Request, message_vi: str = "Hãy đăng nhập để dùng lịch sử."
+) -> AuthUser:
     user = current_user(request)
     if user is None:
-        raise HTTPException(
-            401, detail={"code": "AUTH_REQUIRED", "message_vi": "Hãy đăng nhập để dùng lịch sử."}
-        )
+        raise HTTPException(401, detail={"code": "AUTH_REQUIRED", "message_vi": message_vi})
     return user
 
 
