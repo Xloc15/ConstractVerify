@@ -8,11 +8,11 @@ export const vi = {
     disclaimer: "ConstractVerify hỗ trợ cảnh báo sớm, không thay thế tư vấn pháp lý hoặc quyết định của cơ quan có thẩm quyền.",
   },
   home: {
-    eyebrow: "Trợ lý kiểm tra hợp đồng vay",
+    eyebrow: "Trợ lý kiểm tra hợp đồng vay và thuê nhà",
     title: "Biết rõ lãi thực và rủi ro trước khi ký hợp đồng vay",
     subtitle: "Tải lên ảnh hoặc PDF. Hệ thống tính lãi thực, kể cả phần ẩn trong phí và khấu trừ, rồi đối chiếu quy định pháp luật.",
     start: "Bắt đầu kiểm tra",
-    trust: (min: number) => ["Không cần tài khoản", `Tệp tự xóa sau ${min} phút`, "Che số CCCD, số điện thoại"],
+    trust: (min: number) => ["Không bắt buộc tài khoản", `Tệp tự xóa sau ${min} phút`, "Che số CCCD, số điện thoại"],
     nav: { what: "Kiểm tra gì", how: "Cách hoạt động", privacy: "Dữ liệu của bạn" },
     featuresTitle: "Hệ thống kiểm tra gì",
     featuresSubtitle: "Ba nhóm vấn đề thường gặp nhất trong hợp đồng vay dân sự.",
@@ -35,7 +35,7 @@ export const vi = {
       "Tệp được gửi tới dịch vụ AI chỉ để đọc nội dung hợp đồng.",
       `Tệp và kết quả tự xóa sau ${min} phút, hoặc ngay khi bạn bấm "Xóa dữ liệu".`,
       "Số CCCD và số điện thoại được che trong nhật ký hệ thống.",
-      "Không cần tạo tài khoản. Nếu đăng nhập, bạn có thể chủ động lưu kết quả (đã che thông tin cá nhân, không lưu ảnh) và xóa bất cứ lúc nào.",
+      "Không bắt buộc tạo tài khoản để kiểm tra hợp đồng. Khi đăng nhập, bạn được hỏi trợ lý AI và chủ động lưu kết quả (đã che thông tin cá nhân, không lưu ảnh), xóa bất cứ lúc nào.",
     ],
     flow: (min: number) => [
       { title: "Trình duyệt của bạn", note: "Bạn chọn tệp và xác nhận số liệu" },
@@ -43,7 +43,7 @@ export const vi = {
       { title: "Dịch vụ AI đọc ảnh", note: "Chỉ dùng để đọc nội dung hợp đồng" },
     ],
     finalTitle: "Kiểm tra hợp đồng trước khi đặt bút ký",
-    finalBody: "Chỉ mất vài phút, không cần tài khoản.",
+    finalBody: "Chỉ mất vài phút. Đăng nhập để lưu lịch sử và hỏi trợ lý AI về hợp đồng của bạn.",
   },
   upload: {
     glare: "Ảnh có vùng sáng mạnh. Hãy kiểm tra lại các số liệu; đây là cảnh báo chất lượng, chưa khẳng định ảnh bị lóa.",

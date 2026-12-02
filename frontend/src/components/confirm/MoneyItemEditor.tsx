@@ -37,6 +37,6 @@ function MoneyItemForm({ item, value, onChange, onConfirm, confirmed }: { item: 
 
 export default function MoneyItemEditor({ item, value, onChange, onConfirm, confirmed, onEditing }: { item: MoneyItem; value: MoneyDecision; onChange: (value: MoneyDecision) => void; onConfirm?: () => void; confirmed?: boolean; onEditing?: (active: boolean) => void }) {
   const [editing, setEditing] = useState(false);
-  return <article className="money-card"><DraftEditor label={item.label_in_contract} value={value} onSave={onChange} onEditing={active => { setEditing(active); onEditing?.(active); }}>{(draft, setDraft) => <MoneyItemForm item={item} value={draft} onChange={setDraft} />}</DraftEditor>
+  return <article className={`money-card ${confirmed ? "is-confirmed" : "is-pending"}`}><DraftEditor label={item.label_in_contract} value={value} onSave={onChange} onEditing={active => { setEditing(active); onEditing?.(active); }}>{(draft, setDraft) => <MoneyItemForm item={item} value={draft} onChange={setDraft} />}</DraftEditor>
     <blockquote>{item.evidence.quote ?? item.raw_text}</blockquote><button type="button" disabled={confirmed || editing} onClick={onConfirm}>{confirmed ? "Đã xác nhận khoản tiền" : "Đúng, tôi đã kiểm tra khoản tiền"}</button></article>;
 }

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Nhận báo cáo kết quả kèm căn cứ pháp luật">
+  <rect x="0" y="0" width="320" height="240" rx="20" fill="#f5eee5"/>
+  <!-- Báo cáo -->
+  <rect x="44" y="26" width="164" height="190" rx="12" fill="#fff" stroke="#d6bfa4" stroke-width="2"/>
+  <rect x="44" y="26" width="164" height="50" rx="12" fill="#fff6e5"/>
+  <rect x="44" y="64" width="164" height="12" fill="#fff6e5"/>
+  <rect x="44" y="26" width="6" height="50" fill="#b54708"/>
+  <path d="M68 40 L80 62 H56 Z" fill="#b54708"/>
+  <rect x="66.8" y="47" width="2.4" height="8" rx="1.2" fill="#fff"/>
+  <circle cx="68" cy="58" r="1.4" fill="#fff"/>
+  <rect x="90" y="42" width="72" height="7" rx="3.5" fill="#93370d"/>
+  <rect x="90" y="56" width="98" height="4" rx="2" fill="#f7c98b"/>
+  <!-- Số liệu -->
+  <rect x="58" y="90" width="64" height="40" rx="7" fill="#27231f"/>
+  <rect x="66" y="98" width="30" height="4" rx="2" fill="#d6bfa4"/>
+  <text x="66" y="122" font-family="Be Vietnam Pro, sans-serif" font-size="14" font-weight="700" fill="#fff">48%</text>
+  <rect x="130" y="90" width="64" height="40" rx="7" fill="#27231f"/>
+  <rect x="138" y="98" width="30" height="4" rx="2" fill="#d6bfa4"/>
+  <rect x="138" y="112" width="44" height="8" rx="4" fill="#fff"/>
+  <!-- Danh sách lưu ý -->
+  <circle cx="64" cy="148" r="5" fill="#d92d20"/>
+  <rect x="76" y="145" width="100" height="5" rx="2.5" fill="#ecdfcf"/>
+  <circle cx="64" cy="166" r="5" fill="#b54708"/>
+  <rect x="76" y="163" width="86" height="5" rx="2.5" fill="#ecdfcf"/>
+  <circle cx="64" cy="184" r="5" fill="#079455"/>
+  <rect x="76" y="181" width="94" height="5" rx="2.5" fill="#ecdfcf"/>
+  <!-- Huy hiệu căn cứ pháp luật -->
+  <circle cx="232" cy="150" r="46" fill="#754b2e"/>
+  <circle cx="232" cy="150" r="38" fill="none" stroke="#d6bfa4" stroke-width="2" stroke-dasharray="4 4"/>
+  <path d="M232 128 V170 M214 136 H250 M220 136 L212 154 H228 Z M244 136 L236 154 H252 Z M222 172 H242" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

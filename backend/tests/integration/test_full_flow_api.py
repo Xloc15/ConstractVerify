@@ -19,6 +19,7 @@ def client(tmp_path):
     config = replace(
         settings,
         app_env="dev",
+        auth_dev_login=True,
         llm_provider="fake",
         extraction_mode="fixture",
         demo_mode=False,
@@ -27,6 +28,11 @@ def client(tmp_path):
     )
     with TestClient(create_app(config)) as c:
         yield c
+
+
+def login(client, name="Lan"):
+    """Chatbot chỉ dành cho người đã đăng nhập."""
+    assert client.post("/api/auth/dev-login", json={"name": name}).status_code == 200
 
 
 def scan(client, case_id, lender):
@@ -399,13 +405,28 @@ def test_report_exposes_evaluation_trace_and_provenance(client):
     assert "excluded_items" in report["breakdown"]
 
 
+def test_chat_requires_login(client):
+    sid, _ = scan(client, "case02_deduction", "individual")
+    assert client.post(f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")).is_success
+    for r in (
+        client.get(f"/api/sessions/{sid}/chat"),
+        client.post(f"/api/sessions/{sid}/chat", json={"message": "Phí hồ sơ bao nhiêu?"}),
+    ):
+        assert r.status_code == 401 and r.json()["detail"]["code"] == "AUTH_REQUIRED"
+    # Đăng nhập giữa chừng (phiên khách chưa có chủ) thì hỏi được ngay.
+    login(client)
+    assert client.post(f"/api/sessions/{sid}/chat", json={"message": "Phí hồ sơ?"}).is_success
+
+
 def test_chat_requires_confirmed_report(client):
+    login(client)
     sid, _ = scan(client, "case02_deduction", "individual")
     r = client.post(f"/api/sessions/{sid}/chat", json={"message": "Phí hồ sơ bao nhiêu?"})
     assert r.status_code == 409 and r.json()["detail"]["code"] == "REPORT_NOT_READY"
 
 
 def test_chat_answers_and_keeps_history_per_session(client):
+    login(client)
     sid, _ = scan(client, "case02_deduction", "individual")
     assert client.post(
         f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")
@@ -446,7 +467,8 @@ def test_chat_answers_and_keeps_history_per_session(client):
 def test_chat_question_limit(tmp_path):
     config = replace(
         settings,
-        app_env="prod",
+        app_env="dev",
+        auth_dev_login=True,
         llm_provider="fake",
         extraction_mode="fixture",
         demo_mode=False,
@@ -455,6 +477,7 @@ def test_chat_question_limit(tmp_path):
         chat_max_questions=1,
     )
     with TestClient(create_app(config)) as c:
+        login(c)
         sid, _ = scan(c, "case02_deduction", "individual")
         assert c.post(f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")).is_success
         assert c.post(f"/api/sessions/{sid}/chat", json={"message": "Câu một?"}).is_success
@@ -463,6 +486,7 @@ def test_chat_question_limit(tmp_path):
 
 
 def test_chat_rejects_empty_or_long_message(client):
+    login(client)
     sid, _ = scan(client, "case02_deduction", "individual")
     assert client.post(f"/api/sessions/{sid}/chat", json={"message": ""}).status_code == 422
     assert client.post(f"/api/sessions/{sid}/chat", json={"message": "x" * 1001}).status_code == 422

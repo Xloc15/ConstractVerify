@@ -61,7 +61,16 @@ def _citations(items: list[Citation], kb: KnowledgeBase) -> list[Citation]:
         if chunk is None:
             log.warning("output_guard: bỏ trích dẫn ngoài kho %s", c.chunk_id)
             continue
-        out.append(Citation(chunk_id=c.chunk_id, label=chunk.label, url=chunk.url_nguon))
+        out.append(
+            Citation(
+                chunk_id=c.chunk_id,
+                label=chunk.label,
+                url=chunk.url_nguon,
+                title=chunk.tieu_de,
+                excerpt=chunk.text,
+                verbatim=chunk.text_kind == "verbatim",
+            )
+        )
     return out
 
 

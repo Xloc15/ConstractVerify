@@ -190,8 +190,9 @@ it("starts a fresh session after expiry while keeping the selected files", async
 
 it("shows recovered extraction warnings without accepting missing values automatically", async () => {
   confirmation([{field:"fields.interest",issue_codes:["value_error"],page:2}]);
-  await screen.findByText("Một số trường AI trả về chưa hợp lệ.");
-  expect(screen.getByText(/Giá trị lỗi được để trống/)).toBeInTheDocument();
+  await screen.findByText("Một vài thông tin chưa đọc được rõ ràng.");
+  expect(screen.getByText("Lãi ghi trên giấy: cần bạn kiểm tra lại (xem trang 2 của hợp đồng).")).toBeInTheDocument();
+  expect(screen.queryByText(/fields\./)).not.toBeInTheDocument();
   expect(screen.getByRole("button", {name:text.confirm.submit})).toBeDisabled();
   expect(api.confirm).not.toHaveBeenCalled();
 });
@@ -224,14 +225,11 @@ it("reopens confirmed values without resending them as user overrides", async ()
   expect(edits.field_overrides).toEqual({});
 });
 
-it("links a pending confirmation to its visible source field without accepting it", async () => {
+it("shows only the number of pending items and tints unconfirmed fields", async () => {
   confirmation();
-  await screen.findByRole("button", { name: "Lịch trả", exact: true });
-  const scroll = vi.fn();
-  HTMLElement.prototype.scrollIntoView = scroll;
-  fireEvent.click(screen.getByRole("button", { name: "Lịch trả", exact: true }));
-  await waitFor(() => expect(document.activeElement).toBe(document.getElementById("fields.repayment")));
-  expect(scroll).toHaveBeenCalled();
+  await screen.findByText(/mục chưa xác nhận/);
+  expect(screen.queryByLabelText("Chuyển đến mục cần xác nhận")).not.toBeInTheDocument();
+  expect(document.getElementById("fields.repayment")).toHaveClass("is-pending");
   expect(api.confirm).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: text.confirm.submit })).toHaveAttribute("aria-describedby", "confirm-reason");
 });
@@ -292,10 +290,8 @@ it("requires decisions beyond the final checkbox and reaches report after explic
   const link=await screen.findByRole("button",{name:/Liên kết với Gốc/});
   expect(screen.getByRole("heading", {name: /^Khoản 1:/})).toBeInTheDocument();
   expect(screen.getByRole("heading", {name: /^Khoản 2:/})).toBeInTheDocument();
-  const pending = within(screen.getByLabelText("Chuyển đến mục cần xác nhận"));
-  expect(pending.getByRole("button", {name: "Khoản 1"})).toBeInTheDocument();
-  fireEvent.click(pending.getByRole("button", {name: "Khoản 2"}));
-  await waitFor(() => expect(document.getElementById("unaccounted[u2]")).toHaveFocus());
+  expect(screen.getByText(/2 mục chưa xác nhận|mục chưa xác nhận/)).toBeInTheDocument();
+  expect(document.getElementById("unaccounted[u2]")).toHaveClass("is-pending");
   expect(screen.queryByText(/Khoản u[12]/)).not.toBeInTheDocument();
 
   const submit=()=>screen.getByRole("button",{name:text.confirm.submit});
@@ -327,6 +323,6 @@ it("shows the recovery source page without claiming the removed amount is verifi
   ]},classification:{scope:"in_scope",lender_kind_user:"individual"},confirmed:null});
   api.review.mockResolvedValue({fields:[],pending:[],pending_count:0});
   render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen/>}/></Routes></MemoryRouter>);
-  expect(await screen.findByText(/Đoạn nguồn tại trang 3; cần đối chiếu giá trị/)).toBeInTheDocument();
+  expect(await screen.findByText(/Số tiền lãi chưa tìm thấy trong đoạn văn bản.*xem trang 3/)).toBeInTheDocument();
   expect(screen.queryByText(/Chưa xác minh được vị trí trích dẫn/)).not.toBeInTheDocument();
 });

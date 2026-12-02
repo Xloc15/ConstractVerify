@@ -1,15 +1,72 @@
 /* Thanh tài khoản dùng chung cho header công khai và header khu làm việc. */
-.account-menu { position: relative; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
-.account-link { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); border: 1px solid transparent; background: none; color: var(--color-primary); font: inherit; text-decoration: none; cursor: pointer; }
-.account-link:hover { background: var(--color-brand-50); border-color: var(--color-brand-200); }
-.account-name { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-ink-2); max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-panel { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 30; width: min(340px, calc(100vw - 32px)); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 12px 32px rgba(39, 35, 31, 0.14); padding: var(--space-4); display: grid; gap: var(--space-3); }
-.account-panel-title { margin: 0; font-weight: 600; color: var(--color-ink); }
-.account-muted { margin: 0; font-size: var(--text-xs); color: var(--color-ink-3); }
-.account-error { margin: 0; font-size: var(--text-xs); color: var(--verdict-high-label); background: var(--verdict-high-bg); padding: var(--space-2); border-radius: var(--radius-sm); }
-.account-google { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); color: var(--color-ink); text-decoration: none; font-weight: 600; background: var(--color-surface); }
-.account-google:hover { background: var(--color-surface-sunken); }
-.account-dev { display: grid; gap: var(--space-1); }
-.account-dev div { display: flex; gap: var(--space-2); }
-.account-dev input { flex: 1; min-width: 0; font: inherit; padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); }
-@media (max-width: 640px) { .account-name { display: none; } }
+.account-menu.account-menu .account-menu { position: relative; display: flex; flex: none; flex-wrap: nowrap; align-items: center; gap: var(--space-1); font-size: var(--text-sm); white-space: nowrap; }
+
+/* Cụm tài khoản đã đăng nhập: gom Lịch sử · Người dùng · Đăng xuất vào một khối nổi bật. */
+.account-menu.account-cluster { padding: 3px; background: var(--color-surface); border: 1px solid var(--color-brand-200);
+  border-radius: var(--radius-full); box-shadow: 0 2px 10px rgba(117, 75, 46, 0.12); }
+.account-menu.account-menu .account-chip, .account-menu.account-menu .account-user { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px;
+  padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: none; color: var(--color-primary);
+  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  transition: background var(--motion-base) var(--ease-out), color var(--motion-base), transform var(--motion-base) var(--ease-out); }
+.account-menu.account-menu .account-chip:hover, .account-menu.account-menu .account-chip[aria-current="page"] { background: var(--color-brand-50); color: var(--color-primary-hover); }
+.account-menu.account-menu .account-user { background: var(--color-brand-50); color: var(--color-ink); padding-left: 3px; }
+.account-menu.account-menu .account-user:hover, .account-menu.account-menu .account-user[aria-expanded="true"] { background: var(--color-brand-100); }
+.account-menu.account-menu .account-logout:hover { background: var(--verdict-high-bg); color: var(--verdict-high-label); }
+.account-menu.account-menu .account-caret { transition: transform var(--motion-base) var(--ease-out); }
+.account-menu.account-menu .account-user[aria-expanded="true"] .account-caret { transform: rotate(180deg); }
+.account-menu.account-menu .account-avatar { width: 30px; height: 30px; flex: none; display: inline-grid; place-items: center; border-radius: var(--radius-full);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-brand-400)); color: var(--color-on-primary);
+  font-weight: 700; font-size: var(--text-sm); box-shadow: 0 0 0 2px var(--color-surface); }
+.account-menu.account-menu .account-avatar.lg { width: 48px; height: 48px; font-size: var(--text-h3); }
+.account-menu.account-menu .account-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Nút Đăng nhập của khách: nổi bật như hành động phụ. */
+.account-menu.account-menu .account-login { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-4);
+  border: 1.5px solid var(--color-primary); border-radius: var(--radius-full); background: var(--color-surface);
+  color: var(--color-primary); font: inherit; font-weight: 600; cursor: pointer;
+  transition: background var(--motion-base) var(--ease-out), color var(--motion-base), box-shadow var(--motion-base), transform var(--motion-base) var(--ease-out); }
+.account-menu.account-menu .account-login:hover, .account-menu.account-menu .account-login[aria-expanded="true"] { background: var(--color-primary); color: var(--color-on-primary); box-shadow: 0 6px 16px rgba(117, 75, 46, 0.25); }
+@media (prefers-reduced-motion: no-preference) {
+  .account-menu.account-menu .account-login:hover, .account-menu.account-menu .account-chip:hover { transform: translateY(-1px); }
+  .account-menu.account-menu .account-panel, .account-menu.account-menu .account-nudge { animation: account-pop var(--motion-base) var(--ease-out); }
+}
+@keyframes account-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.account-menu.account-menu .account-panel { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 30; width: min(340px, calc(100vw - 32px)); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 12px 32px rgba(39, 35, 31, 0.14); padding: var(--space-4); display: grid; gap: var(--space-3); text-align: left; }
+.account-menu.account-menu .account-panel::before { content: ""; position: absolute; top: -10px; left: 0; right: 0; height: 10px; } /* cầu nối cho rê chuột */
+.account-menu.account-menu .account-panel-title { margin: 0; font-weight: 600; color: var(--color-ink); }
+.account-menu.account-menu .account-muted { margin: 0; font-size: var(--text-xs); color: var(--color-ink-3); }
+.account-menu.account-menu .account-error { margin: 0; font-size: var(--text-xs); color: var(--verdict-high-label); background: var(--verdict-high-bg); padding: var(--space-2); border-radius: var(--radius-sm); }
+.account-menu.account-menu .account-google { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); color: var(--color-ink); text-decoration: none; font: inherit; font-weight: 600; background: var(--color-surface); cursor: pointer; }
+.account-menu.account-menu .account-google:hover { background: var(--color-surface-sunken); color: var(--color-ink); }
+.account-menu.account-menu .account-dev { display: grid; gap: var(--space-1); }
+.account-menu.account-menu .account-dev div { display: flex; gap: var(--space-2); }
+.account-menu.account-menu .account-dev input { flex: 1; min-width: 0; font: inherit; padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); }
+.account-menu.account-menu .account-benefits { list-style: none; margin: 0; padding: var(--space-3); display: grid; gap: var(--space-2); background: var(--color-brand-50); border-radius: var(--radius-md); font-size: var(--text-sm); color: var(--color-ink-2); }
+.account-menu.account-menu .account-benefits li { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; }
+.account-menu.account-menu .account-benefits svg { flex: none; margin-top: 2px; color: var(--color-primary); }
+
+/* Khung thông tin người dùng. */
+.account-menu.account-menu .account-card-head { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
+.account-menu.account-menu .account-facts { margin: 0; display: grid; gap: var(--space-2); font-size: var(--text-xs); }
+.account-menu.account-menu .account-facts div { display: grid; grid-template-columns: 84px 1fr; gap: var(--space-2); }
+.account-menu.account-menu .account-facts dt { color: var(--color-ink-3); }
+.account-menu.account-menu .account-facts dd { margin: 0; color: var(--color-ink); }
+.account-menu.account-menu .account-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+
+/* Gợi ý đăng nhập tự hiện cho khách. */
+.account-menu.account-menu .account-nudge { position: absolute; right: 0; top: calc(100% + var(--space-3)); z-index: 29; width: min(300px, calc(100vw - 32px));
+  display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3); background: var(--color-ink); color: var(--color-on-primary);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); font-size: var(--text-sm); }
+.account-menu.account-menu .account-nudge::before { content: ""; position: absolute; top: -6px; right: 28px; width: 12px; height: 12px; background: var(--color-ink); transform: rotate(45deg); }
+.account-menu.account-menu .account-nudge > svg { flex: none; margin-top: 2px; color: var(--color-brand-200); }
+.account-menu.account-menu .account-nudge p { margin: 0; color: var(--color-border-strong); }
+.account-menu.account-menu .account-nudge strong { display: block; color: var(--color-on-primary); margin-bottom: 2px; }
+.account-menu.account-menu .account-nudge button { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; min-height: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: var(--radius-full); background: transparent !important; color: var(--color-border-strong) !important; cursor: pointer; }
+.account-menu.account-menu .account-nudge button:hover { color: var(--color-on-primary) !important; }
+
+@media (max-width: 640px) {
+  .account-menu.account-menu .account-name, .account-menu.account-menu .account-logout span { display: none; }
+  .account-menu.account-menu .account-chip { padding: 0 var(--space-2); }
+}

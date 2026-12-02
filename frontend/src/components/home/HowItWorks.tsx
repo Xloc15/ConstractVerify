@@ -3,7 +3,8 @@ import { Pause, Play } from "lucide-react";
 import { vi } from "../../i18n/vi";
 import s from "./home.module.css";
 
-const IMAGES = ["/images/browser.jpg", "/brand/logocvfy.jpg", "/images/robot.jpg"];
+// Mỗi ảnh khớp đúng nội dung bước: Tải lên · Kiểm tra số liệu · Nhận kết quả.
+const IMAGES = ["/images/how-upload.svg", "/images/how-verify.svg", "/images/how-result.svg"];
 // matchMedia không có ở trình duyệt rất cũ và môi trường test (jsdom): coi như không giảm chuyển động.
 const reduceMotionQuery = () =>
   typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -46,7 +47,7 @@ export default function HowItWorks({ maxPages }: { maxPages: number }) {
       <div className={s.howShowcase} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }}>
         <div className={s.howIllustration} aria-hidden="true">
           {IMAGES.map((src, index) => <div key={src} className={`${s.howSlide} ${active === index ? s.howSlideActive : ""}`}>
-            <img src={src} alt="" width={280} height={220} decoding="async" />
+            <img src={src} alt="" width={320} height={240} decoding="async" />
             <span className={s.howImageCaption}>{index + 1} / 3 · {steps[index].title}</span>
           </div>)}
         </div>

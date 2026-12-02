@@ -832,6 +832,15 @@ export interface components {
             label: string;
             /** Url */
             url: string;
+            /** Title */
+            title?: string | null;
+            /** Excerpt */
+            excerpt?: string | null;
+            /**
+             * Verbatim
+             * @default false
+             */
+            verbatim?: boolean;
         };
         /** Classification */
         "Classification-Input": {

@@ -73,6 +73,12 @@ class Citation(ContractModel):
     label: str
     """"BLDS 2015, Điều 468, khoản 1"."""
     url: str
+    title: str | None = None
+    """Tiêu đề điều luật ("Lãi suất")."""
+    excerpt: str | None = None
+    """Nội dung căn cứ lấy nguyên từ kho tri thức, để người dùng tự đọc (XAI)."""
+    verbatim: bool = False
+    """True: `excerpt` là nguyên văn văn bản; False: tóm tắt, cần đối chiếu nguồn."""
 
 
 class GlossaryEntry(ContractModel):

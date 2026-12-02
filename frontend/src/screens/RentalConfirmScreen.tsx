@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, FileText } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
+import ProcessingOverlay from "../components/confirm/ProcessingOverlay";
 import StatusBadge from "../components/common/StatusBadge";
 import { confirmRental, rentalSnapshot, type RentalFieldSpec, type RentalSnapshot, type RentalValue } from "../api/rental";
 import IntakeLayout from "../components/common/IntakeLayout";
@@ -50,6 +51,7 @@ export default function RentalConfirmScreen({ sessionId }: { sessionId: string }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
     let active = true; let timer: ReturnType<typeof setTimeout>;
@@ -82,9 +84,8 @@ export default function RentalConfirmScreen({ sessionId }: { sessionId: string }
     setBusy(true); setError("");
     try {
       await confirmRental(sessionId, values, data?.confirmed?.version ?? null);
-      navigate(`/sessions/${encodeURIComponent(sessionId)}/report`);
-    } catch (err) { setError(errorMessage(err)); }
-    finally { setBusy(false); }
+      setDone(true); // lớp phủ xử lý tự chuyển sang màn Kết quả
+    } catch (err) { setError(errorMessage(err)); setBusy(false); }
   }
 
   if (!data && !error) return <IntakeLayout step={2}><p className="muted" role="status">Đang tải dữ liệu hợp đồng…</p></IntakeLayout>;
@@ -102,14 +103,15 @@ export default function RentalConfirmScreen({ sessionId }: { sessionId: string }
         {group.paths.filter(p => specs[p]).map(path => {
           const spec = specs[path]; const f = fields[path]; const st = STATUS[f?.status ?? "not_stated"];
           const edited = f && values[path] !== f.value;
-          return <div key={path} id={`field-${path}`} className={`rental-field status-${st.cls}`} tabIndex={-1}>
+          // Xanh: đã có trong hợp đồng hoặc bạn đã điền lại; đỏ nhạt: còn cần bạn kiểm tra.
+          const settled = edited || f?.status === "found";
+          return <div key={path} id={`field-${path}`} className={`rental-field status-${st.cls} ${settled ? "is-confirmed" : "is-pending"}`} tabIndex={-1}
+            onFocus={() => { if (f?.evidence) setPage(f.evidence.page); }}>
             <div className="rental-field-head"><label htmlFor={`rental-${path}`}>{spec.label}{spec.required && " *"}</label>
               <StatusBadge tone={edited ? "derived" : st.tone} label={edited ? "Bạn đã sửa" : st.label} /></div>
             <Editor spec={spec} value={values[path] ?? null} onChange={v => { setValues(cur => ({ ...cur, [path]: v })); setReviewed(false); }} />
             {f?.note && <p className="rental-note">{f.note}</p>}
-            {f?.evidence?.quote && spec.kind !== "text" && <blockquote className="rental-quote"><p>{f.evidence.quote}</p>
-              <button type="button" className="rental-page" onClick={() => setPage(f.evidence!.page)}><FileText size={13} aria-hidden="true" />Trang {f.evidence.page}</button></blockquote>}
-            {f?.evidence && spec.kind === "text" && <button type="button" className="rental-page" onClick={() => setPage(f.evidence!.page)}><FileText size={13} aria-hidden="true" />Xem trang {f.evidence.page}</button>}
+            {f?.evidence?.quote && spec.kind !== "text" && <blockquote className="rental-quote"><p>{f.evidence.quote}</p></blockquote>}
           </div>;
         })}
       </section>)}
@@ -120,6 +122,7 @@ export default function RentalConfirmScreen({ sessionId }: { sessionId: string }
           {busy ? "Đang lưu…" : "Xác nhận và xem báo cáo"}</button></div>
         {reason && <p id="rental-reason" className="muted">{reason}</p>}
       </section>
+      {(busy || done) && <ProcessingOverlay done={done} onDone={() => navigate(`/sessions/${encodeURIComponent(sessionId)}/report`)} />}
     </div>
   </SplitPane></IntakeLayout>;
 }

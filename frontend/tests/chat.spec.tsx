@@ -1,11 +1,17 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import ContractChat from "../src/components/report/ContractChat";
 import { ApiError } from "../src/api/client";
 import { suggestedQuestions } from "../src/i18n/chat";
 
 const api = vi.hoisted(() => ({ apiRequest: vi.fn() }));
 vi.mock("../src/api/client", async original => ({ ...await original<object>(), ...api }));
+const auth = vi.hoisted(() => ({ user: { id: "u1", display_name: "Lan", provider: "dev" } as null | { id: string; display_name: string; provider: string } }));
+vi.mock("../src/auth/AuthProvider", () => ({
+  useAuth: () => ({ state: { user: auth.user, google_enabled: false, dev_login_enabled: true, retention_days: 90 }, loginError: null,
+    refresh: async () => {}, loginDev: async () => {}, logout: async () => {} }),
+}));
 
 const report = {
   input_hash: "h1", verdict: "caution", headline: "", disclaimer: "", branch_status: {},
@@ -99,4 +105,29 @@ it("chat bubble opens a floating panel on demand, keeps the conversation and clo
   fireEvent.click(screen.getByRole("button", { name: /Hỏi về hợp đồng này/ }));
   expect(screen.getByText("Trả lời cũ")).toBeInTheDocument();
   expect(api.apiRequest).toHaveBeenCalledTimes(1); // mở lại không tải lại
+});
+
+it("asks a guest to log in before using the assistant and keeps the question", async () => {
+  const { default: ChatBubble } = await import("../src/components/report/ChatBubble");
+  const { askAssistant } = await import("../src/components/report/chatEvents");
+  auth.user = null;
+  try {
+    render(<MemoryRouter><ChatBubble chatPath="/sessions/s1/chat" report={report} /></MemoryRouter>);
+    askAssistant("Tất toán là gì?");
+    expect(await screen.findByText("Đăng nhập để trò chuyện với trợ lý AI")).toBeInTheDocument();
+    expect(screen.getByText("Tất toán là gì?")).toBeInTheDocument();
+    expect(api.apiRequest).not.toHaveBeenCalled();
+  } finally { auth.user = { id: "u1", display_name: "Lan", provider: "dev" }; }
+});
+
+it("sends a question passed from the report once the history is loaded", async () => {
+  const { default: ChatBubble } = await import("../src/components/report/ChatBubble");
+  const { askAssistant } = await import("../src/components/report/chatEvents");
+  respond(() => answer);
+  render(<ChatBubble chatPath="/sessions/s1/chat" report={report} />);
+  askAssistant("Lãi suất danh nghĩa là gì?");
+  expect(await screen.findByText(answer.answer)).toBeInTheDocument();
+  const posts = api.apiRequest.mock.calls.filter(([, init]) => init?.method === "POST");
+  expect(posts).toHaveLength(1);
+  expect(JSON.parse(String(posts[0][1].body)).message).toBe("Lãi suất danh nghĩa là gì?");
 });

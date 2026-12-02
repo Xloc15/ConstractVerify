@@ -53,6 +53,6 @@ export default function AnalysisProgress({ stage, progress }: { stage: number; p
       <summary>Nhật ký xử lý</summary>
       <ol reversed>{view.log.map(line => <li key={line.key} data-tone={line.tone}><span className="muted">+{line.offsetS}s</span> {line.text}</li>)}</ol>
     </details>}
-    <p className="muted">Tiếp theo: bạn đối chiếu số liệu với bản gốc, sau đó hệ thống tính lãi và rà soát điều khoản.</p>
+    <p className="muted">Tiếp theo: bạn đối chiếu số liệu với bản gốc, sau đó hệ thống tính toán và rà soát điều khoản.</p>
   </section>;
 }
