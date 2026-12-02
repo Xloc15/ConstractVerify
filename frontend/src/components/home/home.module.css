@@ -148,7 +148,7 @@
 /* PrivacyBand: ảnh trong luồng dữ liệu. */
 .flowBox { display: flex; align-items: center; gap: var(--space-3); }
 .flowBox > div { min-width: 0; }
-.flowImage { flex: none; width: 80px; height: 72px; object-fit: contain; border-radius: var(--radius-md); background: var(--color-surface); }
+.flowImage { flex: none; width: 96px; height: 72px; object-fit: cover; border-radius: var(--radius-md); background: var(--color-surface); }
 @media (max-width: 767px) {
   .flowImage { width: 60px; height: 60px; }
   .flowBox { padding: var(--space-3); }
@@ -157,8 +157,6 @@
 
 /* Illustrated process: fixed frame avoids layout jumps during cross-fades. */
 .howHeading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.motionToggle { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
-  color: var(--color-ink-2); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; font-size: var(--text-sm); }
 .howShowcase { margin-top: var(--space-6); display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: var(--space-8); align-items: stretch; }
 .howIllustration { position: relative; min-height: 320px; overflow: hidden; border: 1px solid var(--color-border);
   border-radius: var(--radius-xl); background: var(--color-surface); box-shadow: var(--shadow-sm); }
@@ -233,3 +231,15 @@
   .reveal { opacity: 1; transform: none; transition: none; }
   .revealShown .grid3 > *, .revealShown .howSteps > li, .revealShown .privacyList > li, .revealShown .flow > * { animation: none; }
 }
+
+/* Loại hợp đồng hỗ trợ (hero). */
+.supported { margin: var(--space-5) 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.supported li { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-brand-200); border-radius: var(--radius-full); background: var(--color-brand-50);
+  color: var(--color-primary-hover); font-size: var(--text-sm); font-weight: 600; }
+/* Thanh thời gian của bước đang hiện: cho thấy các bước tự chuyển liên tục. */
+.howStepButton { position: relative; overflow: hidden; }
+.howStepProgress { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--color-primary);
+  transform-origin: left; animation: howProgress var(--how-interval, 4500ms) linear both; }
+@keyframes howProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .howStepProgress { display: none; } }

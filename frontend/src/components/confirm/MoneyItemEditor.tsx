@@ -35,8 +35,11 @@ function MoneyItemForm({ item, value, onChange, onConfirm, confirmed }: { item: 
     </div>{onConfirm && <button type="button" disabled={confirmed} onClick={onConfirm}>{confirmed ? "Đã xác nhận khoản tiền" : "Đúng, tôi đã kiểm tra khoản tiền"}</button>}</article>;
 }
 
-export default function MoneyItemEditor({ item, value, onChange, onConfirm, confirmed, onEditing }: { item: MoneyItem; value: MoneyDecision; onChange: (value: MoneyDecision) => void; onConfirm?: () => void; confirmed?: boolean; onEditing?: (active: boolean) => void }) {
+/** `done`: máy chủ đã coi khoản này là đủ (xanh). `missing`: dữ kiện còn thiếu dù đã bấm Đúng. */
+export default function MoneyItemEditor({ item, value, onChange, onConfirm, confirmed, done = confirmed, missing = [], onEditing }: { item: MoneyItem; value: MoneyDecision; onChange: (value: MoneyDecision) => void; onConfirm?: () => void; confirmed?: boolean; done?: boolean; missing?: string[]; onEditing?: (active: boolean) => void }) {
   const [editing, setEditing] = useState(false);
-  return <article className={`money-card ${confirmed ? "is-confirmed" : "is-pending"}`}><DraftEditor label={item.label_in_contract} value={value} onSave={onChange} onEditing={active => { setEditing(active); onEditing?.(active); }}>{(draft, setDraft) => <MoneyItemForm item={item} value={draft} onChange={setDraft} />}</DraftEditor>
-    <blockquote>{item.evidence.quote ?? item.raw_text}</blockquote><button type="button" disabled={confirmed || editing} onClick={onConfirm}>{confirmed ? "Đã xác nhận khoản tiền" : "Đúng, tôi đã kiểm tra khoản tiền"}</button></article>;
+  return <article className={`money-card ${done ? "is-confirmed" : "is-pending"}`}><blockquote>{item.evidence.quote ?? item.raw_text}</blockquote>
+    <DraftEditor label={item.label_in_contract} value={value} onSave={onChange} onEditing={active => { setEditing(active); onEditing?.(active); }}
+      extraAction={<button type="button" className="confirm-btn" disabled={confirmed || editing} onClick={onConfirm}>{confirmed ? "Đã xác nhận" : "Đúng"}</button>}>{(draft, setDraft) => <MoneyItemForm item={item} value={draft} onChange={setDraft} />}</DraftEditor>
+    {confirmed && !done && !!missing.length && <p className="money-missing" role="status">Còn thiếu: {missing.join(", ")}. Bấm Sửa để chọn.</p>}</article>;
 }

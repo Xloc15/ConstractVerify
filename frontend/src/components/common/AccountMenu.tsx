@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Bot, ChevronDown, History, LogIn, LogOut, ShieldCheck, Sparkles, X } from "lucide-react";
-import { googleLoginUrl } from "../../api/account";
+import { googleLoginUrl, listHistory } from "../../api/account";
 import { useAuth } from "../../auth/AuthProvider";
 import { errorMessage } from "../../i18n/errors";
 import "./account.css";
 
 const NUDGE_KEY = "cvfy-login-nudge-dismissed";
-const PROVIDER: Record<string, string> = { google: "Tài khoản Google", dev: "Tài khoản thử (môi trường phát triển)" };
 export const LOGIN_BENEFITS = [
   { icon: Bot, text: "Hỏi trợ lý AI (chatbot) về từng điều khoản, thuật ngữ trong hợp đồng" },
   { icon: History, text: "Lưu và xem lại lịch sử các hợp đồng đã kiểm tra" },
@@ -47,6 +46,28 @@ function usePopover() {
   return { open, setOpen, root, hover, toggle };
 }
 
+/** Khung thông tin người dùng: tên và số bản đang lưu trong lịch sử (tải khi mở khung). */
+function UserCard({ name, onNavigate }: { name: string; onNavigate: () => void }) {
+  const [count, setCount] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const c = new AbortController();
+    listHistory(c.signal).then(list => setCount(list.items.length)).catch(() => { if (!c.signal.aborted) setFailed(true); });
+    return () => c.abort();
+  }, []);
+  return <div id="account-card" className="account-panel account-card" role="dialog" aria-label="Thông tin tài khoản">
+    <div className="account-card-head">
+      <span className="account-avatar lg" aria-hidden="true">{initial(name)}</span>
+      <p className="account-panel-title">{name}</p>
+    </div>
+    <dl className="account-facts">
+      <div><dt>Tên</dt><dd>{name}</dd></div>
+      <div><dt>Lịch sử</dt><dd>{failed ? "Chưa tải được" : count === null ? "Đang tải…" : count === 0 ? "Chưa lưu bản nào" : `Đang lưu ${count} bản`}</dd></div>
+    </dl>
+    <Link to="/history" className="account-google" onClick={onNavigate}><History size={16} aria-hidden="true" />Xem lịch sử</Link>
+  </div>;
+}
+
 // Đăng nhập không bắt buộc để kiểm tra hợp đồng (ADR 0004); tài khoản mở thêm chatbot và lịch sử.
 export default function AccountMenu() {
   const { state, loginError, loginDev, logout } = useAuth();
@@ -76,30 +97,17 @@ export default function AccountMenu() {
   const returnTo = location.pathname + location.search;
   const user = state.user;
 
-  if (user) return <div className="account-menu account-cluster" ref={root} {...hover}>
-    <Link to="/history" className="account-chip" aria-current={location.pathname.startsWith("/history") ? "page" : undefined}><History size={16} aria-hidden="true" />Lịch sử</Link>
-    <button type="button" className="account-user" aria-expanded={open} aria-controls="account-card" aria-haspopup="dialog" onClick={toggle}>
-      <span className="account-avatar" aria-hidden="true">{initial(user.display_name)}</span>
-      <span className="account-name">{user.display_name}</span>
-      <ChevronDown size={14} className="account-caret" aria-hidden="true" />
-    </button>
-    <button type="button" className="account-chip account-logout" onClick={() => void logout()} title="Đăng xuất"><LogOut size={16} aria-hidden="true" /><span>Đăng xuất</span></button>
-    {open && <div id="account-card" className="account-panel account-card" role="dialog" aria-label="Thông tin tài khoản">
-      <div className="account-card-head">
-        <span className="account-avatar lg" aria-hidden="true">{initial(user.display_name)}</span>
-        <div><p className="account-panel-title">{user.display_name}</p><p className="account-muted">{PROVIDER[user.provider] ?? user.provider}</p></div>
-      </div>
-      <dl className="account-facts">
-        <div><dt>Tên hiển thị</dt><dd>{user.display_name}</dd></div>
-        <div><dt>Email</dt><dd>Không lưu — hệ thống chỉ giữ mã băm để bảo vệ quyền riêng tư</dd></div>
-        <div><dt>Lịch sử</dt><dd>Bản ghi tự xóa sau {state.retention_days} ngày</dd></div>
-        <div><dt>Trợ lý AI</dt><dd>Đã mở — hỏi ở màn Kết quả</dd></div>
-      </dl>
-      <div className="account-card-actions">
-        <Link to="/history" className="account-google" onClick={() => setOpen(false)}><History size={16} aria-hidden="true" />Xem lịch sử</Link>
-        <button type="button" className="account-google" onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />Đăng xuất</button>
-      </div>
-    </div>}
+  if (user) return <div className="account-menu">
+    <Link to="/history" className="account-btn" aria-current={location.pathname.startsWith("/history") ? "page" : undefined}><History size={16} aria-hidden="true" />Lịch sử</Link>
+    <div className="account-user-wrap" ref={root} {...hover}>
+      <button type="button" className="account-btn account-user" aria-expanded={open} aria-controls="account-card" aria-haspopup="dialog" onClick={toggle}>
+        <span className="account-avatar" aria-hidden="true">{initial(user.display_name)}</span>
+        <span className="account-name">{user.display_name}</span>
+        <ChevronDown size={14} className="account-caret" aria-hidden="true" />
+      </button>
+      {open && <UserCard name={user.display_name} onNavigate={() => setOpen(false)} />}
+    </div>
+    <button type="button" className="account-btn account-logout" onClick={() => void logout()} title="Đăng xuất"><LogOut size={16} aria-hidden="true" /><span>Đăng xuất</span></button>
   </div>;
 
   async function dev(e: FormEvent) {

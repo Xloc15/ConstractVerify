@@ -287,26 +287,22 @@ it("requires decisions beyond the final checkbox and reaches report after explic
   const previous=(await import("../../backend/tests/fixtures/cases/case01_clean/confirmed.json")).default;
   api.confirm.mockResolvedValue({...snapshot,status:"confirmed",draft:null,confirmed:previous});
   render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen/>}/></Routes></MemoryRouter>);
-  const link=await screen.findByRole("button",{name:/Liên kết với Gốc/});
-  expect(screen.getByRole("heading", {name: /^Khoản 1:/})).toBeInTheDocument();
-  expect(screen.getByRole("heading", {name: /^Khoản 2:/})).toBeInTheDocument();
-  expect(screen.getByText(/2 mục chưa xác nhận|mục chưa xác nhận/)).toBeInTheDocument();
-  expect(document.getElementById("unaccounted[u2]")).toHaveClass("is-pending");
+  const card1=within(await screen.findByRole("heading", {name: /^Khoản 1:/}).then(h=>h.closest(".money-card") as HTMLElement));
+  const card2=within(document.getElementById("unaccounted[u2]")!);
+  // Hệ thống đề xuất sẵn: khoản 1 nằm trong gốc ghi giấy, khoản 2 bằng 0 nên không phải trả.
+  expect(await card1.findByText(/đã nằm trong "Gốc ghi giấy"/)).toBeInTheDocument();
+  expect(card2.getByText(/Không phải tiền bạn phải trả/)).toBeInTheDocument();
+  expect(document.getElementById("unaccounted[u1]")).toHaveClass("is-pending");
   expect(screen.queryByText(/Khoản u[12]/)).not.toBeInTheDocument();
 
   const submit=()=>screen.getByRole("button",{name:text.confirm.submit});
   fireEvent.click(screen.getByLabelText(text.confirm.confirmAll));
   expect(submit()).toBeDisabled(); expect(api.confirm).not.toHaveBeenCalled();
-  const zero=within(document.getElementById("unaccounted[u2]")!);
-  fireEvent.change(zero.getByLabelText(text.confirm.chooseAction),{target:{value:"part_of_field"}});
-  fireEvent.change(zero.getByLabelText(text.confirm.linkField),{target:{value:"fields.amount_received"}});
-  await waitFor(()=>expect(screen.queryByText("Đang kiểm tra thay đổi…")).not.toBeInTheDocument());
+  fireEvent.click(card1.getByRole("button",{name:"Đúng"}));
+  await waitFor(()=>expect(document.getElementById("unaccounted[u1]")).toHaveClass("is-confirmed"));
   expect(submit()).toBeDisabled();
-  await waitFor(()=>expect(link).toBeEnabled());
-  fireEvent.click(link);
-  await waitFor(()=>expect(screen.getAllByText("Đã xử lý khoản này theo lựa chọn của bạn.")).toHaveLength(1));
-  fireEvent.click(zero.getByRole("button",{name:"Tôi xác nhận khoản này bằng 0, không phải trả"}));
-  await waitFor(()=>expect(screen.getAllByText("Đã xử lý khoản này theo lựa chọn của bạn.")).toHaveLength(2));
+  fireEvent.click(card2.getByRole("button",{name:"Đúng"}));
+  await waitFor(()=>expect(document.getElementById("unaccounted[u2]")).toHaveClass("is-confirmed"));
   expect(submit()).toBeDisabled(); // final consent must reflect the new decisions
   fireEvent.click(screen.getByLabelText(text.confirm.confirmAll));
   expect(submit()).toBeEnabled(); fireEvent.click(submit());
@@ -315,6 +311,22 @@ it("requires decisions beyond the final checkbox and reaches report after explic
   expect(sent.unaccounted_decisions.find((d:{id:string})=>d.id==="u1").field).toBe("fields.principal_stated");
   expect(sent.unaccounted_decisions.find((d:{id:string})=>d.id==="u2")).toMatchObject({action:"ignore",field:null});
   expect(sent.money_item_decisions).toEqual([]);
+});
+
+it("lets the user override a suggestion and fills a valid choice immediately", async () => {
+  const extraction = {...raw, unaccounted_amounts:[{id:"u2",amount:0,page:1,clause_id:"c1",raw_text:"0 đồng",context:"Phí hồ sơ bằng 0 đồng"}]};
+  api.snapshot.mockResolvedValue({session_id:"s1", status:"ready", extraction, confirmed:null, classification:{scope:"in_scope", lender_kind_user:"individual"}});
+  api.review.mockImplementation(async (_id,edits)=>{
+    const ok=(edits.unaccounted_decisions??[]).some((d:{action:string;reason?:string})=>d.action==="ignore" && d.reason?.trim());
+    return {fields:[],pending:ok?[]:["unaccounted_amounts[u2]"],pending_count:ok?0:1,issues:ok?[]:[{field:"unaccounted_amounts[u2]",message:"Khoản u2: chọn cách xử lý",candidate_fields:[]}]};
+  });
+  render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen/>}/></Routes></MemoryRouter>);
+  await screen.findByRole("heading",{name:/^Khoản 1:/});
+  const card=within(document.getElementById("unaccounted[u2]")!);
+  fireEvent.click(await card.findByRole("button",{name:"Chọn cách khác"}));
+  fireEvent.change(card.getByLabelText(text.confirm.chooseAction),{target:{value:"ignore"}});
+  // Chọn "không phải tiền phải trả" điền sẵn lý do nên được tính là đã xử lý ngay.
+  await waitFor(()=>expect(document.getElementById("unaccounted[u2]")).toHaveClass("is-confirmed"));
 });
 
 it("shows the recovery source page without claiming the removed amount is verified",async()=>{

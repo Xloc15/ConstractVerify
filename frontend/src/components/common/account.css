@@ -1,17 +1,19 @@
 /* Thanh tài khoản dùng chung cho header công khai và header khu làm việc. */
-.account-menu.account-menu .account-menu { position: relative; display: flex; flex: none; flex-wrap: nowrap; align-items: center; gap: var(--space-1); font-size: var(--text-sm); white-space: nowrap; }
+.account-menu { position: relative; display: flex; flex: none; flex-wrap: nowrap; align-items: center; gap: var(--space-1); font-size: var(--text-sm); white-space: nowrap; }
 
-/* Cụm tài khoản đã đăng nhập: gom Lịch sử · Người dùng · Đăng xuất vào một khối nổi bật. */
-.account-menu.account-cluster { padding: 3px; background: var(--color-surface); border: 1px solid var(--color-brand-200);
-  border-radius: var(--radius-full); box-shadow: 0 2px 10px rgba(117, 75, 46, 0.12); }
-.account-menu.account-menu .account-chip, .account-menu.account-menu .account-user { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px;
-  padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: none; color: var(--color-primary);
-  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
-  transition: background var(--motion-base) var(--ease-out), color var(--motion-base), transform var(--motion-base) var(--ease-out); }
-.account-menu.account-menu .account-chip:hover, .account-menu.account-menu .account-chip[aria-current="page"] { background: var(--color-brand-50); color: var(--color-primary-hover); }
-.account-menu.account-menu .account-user { background: var(--color-brand-50); color: var(--color-ink); padding-left: 3px; }
+/* Các nút tài khoản tách riêng nhưng nổi bật: viền màu thương hiệu, nền nhạt, bo tròn. */
+.account-menu.account-menu { gap: var(--space-2); }
+.account-menu.account-menu .account-user-wrap { position: relative; }
+.account-menu.account-menu .account-btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px;
+  padding: 0 var(--space-4); border: 1.5px solid var(--color-brand-200); border-radius: var(--radius-full);
+  background: var(--color-surface); color: var(--color-primary); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(117, 75, 46, 0.10);
+  transition: background var(--motion-base) var(--ease-out), color var(--motion-base), border-color var(--motion-base), box-shadow var(--motion-base), transform var(--motion-base) var(--ease-out); }
+.account-menu.account-menu .account-btn:hover, .account-menu.account-menu .account-btn[aria-current="page"] {
+  background: var(--color-brand-50); border-color: var(--color-primary); color: var(--color-primary-hover); box-shadow: 0 6px 14px rgba(117, 75, 46, 0.18); }
+.account-menu.account-menu .account-user { padding-left: 4px; background: var(--color-brand-50); color: var(--color-ink); }
 .account-menu.account-menu .account-user:hover, .account-menu.account-menu .account-user[aria-expanded="true"] { background: var(--color-brand-100); }
-.account-menu.account-menu .account-logout:hover { background: var(--verdict-high-bg); color: var(--verdict-high-label); }
+.account-menu.account-menu .account-logout:hover { background: var(--verdict-high-bg); border-color: var(--verdict-high-line); color: var(--verdict-high-label); }
 .account-menu.account-menu .account-caret { transition: transform var(--motion-base) var(--ease-out); }
 .account-menu.account-menu .account-user[aria-expanded="true"] .account-caret { transform: rotate(180deg); }
 .account-menu.account-menu .account-avatar { width: 30px; height: 30px; flex: none; display: inline-grid; place-items: center; border-radius: var(--radius-full);
@@ -27,7 +29,7 @@
   transition: background var(--motion-base) var(--ease-out), color var(--motion-base), box-shadow var(--motion-base), transform var(--motion-base) var(--ease-out); }
 .account-menu.account-menu .account-login:hover, .account-menu.account-menu .account-login[aria-expanded="true"] { background: var(--color-primary); color: var(--color-on-primary); box-shadow: 0 6px 16px rgba(117, 75, 46, 0.25); }
 @media (prefers-reduced-motion: no-preference) {
-  .account-menu.account-menu .account-login:hover, .account-menu.account-menu .account-chip:hover { transform: translateY(-1px); }
+  .account-menu.account-menu .account-login:hover, .account-menu.account-menu .account-btn:hover { transform: translateY(-1px); }
   .account-menu.account-menu .account-panel, .account-menu.account-menu .account-nudge { animation: account-pop var(--motion-base) var(--ease-out); }
 }
 @keyframes account-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -48,11 +50,10 @@
 
 /* Khung thông tin người dùng. */
 .account-menu.account-menu .account-card-head { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
-.account-menu.account-menu .account-facts { margin: 0; display: grid; gap: var(--space-2); font-size: var(--text-xs); }
-.account-menu.account-menu .account-facts div { display: grid; grid-template-columns: 84px 1fr; gap: var(--space-2); }
+.account-menu.account-menu .account-facts { margin: 0; display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+.account-menu.account-menu .account-facts div { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-2); }
 .account-menu.account-menu .account-facts dt { color: var(--color-ink-3); }
 .account-menu.account-menu .account-facts dd { margin: 0; color: var(--color-ink); }
-.account-menu.account-menu .account-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 
 /* Gợi ý đăng nhập tự hiện cho khách. */
 .account-menu.account-menu .account-nudge { position: absolute; right: 0; top: calc(100% + var(--space-3)); z-index: 29; width: min(300px, calc(100vw - 32px));
@@ -68,5 +69,7 @@
 
 @media (max-width: 640px) {
   .account-menu.account-menu .account-name, .account-menu.account-menu .account-logout span { display: none; }
-  .account-menu.account-menu .account-chip { padding: 0 var(--space-2); }
+  .account-menu.account-menu .account-btn { padding: 0 var(--space-3); }
 }
+
+.account-menu.account-menu .account-card { width: min(280px, calc(100vw - 32px)); }

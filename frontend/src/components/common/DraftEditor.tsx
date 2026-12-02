@@ -3,8 +3,10 @@ import { ui } from "../../i18n/intake";
 import { fieldLabel } from "../../i18n/errors";
 
 /** A local draft never changes the submitted payload until Save. */
-export default function DraftEditor<T>({ label, value, onSave, onEditing, children, compact = false }: {
+export default function DraftEditor<T>({ label, value, onSave, onEditing, children, compact = false, extraAction }: {
   compact?: boolean; label: string; value: T; onSave: (value: T) => void;
+  /** Nút đặt cùng hàng với "Sửa" (ví dụ "Đúng"); ẩn khi đang sửa. */
+  extraAction?: ReactNode;
   onEditing?: (active: boolean) => void;
   children: (draft: T, setDraft: (draft: T) => void) => ReactNode;
 }) {
@@ -28,7 +30,7 @@ export default function DraftEditor<T>({ label, value, onSave, onEditing, childr
   }}><h3 id={id} hidden={compact}>{label}</h3>
     {editing ? <><div className="stack">{children(draft, setDraft)}</div><div className="actions">
       <button type="button" onClick={() => finish(true)}>{ui.save}</button><button type="button" onClick={() => finish(false)}>{ui.cancel}</button>
-    </div></> : <><pre hidden={compact} className="value-summary">{value == null ? ui.noValue : summarize(value)}</pre><button type="button" aria-label={ui.edit(label)} onClick={() => { setDraft(structuredClone(value)); setEditing(true); onEditing?.(true); }}>{ui.editLabel}</button></>}
+    </div></> : <><pre hidden={compact} className="value-summary">{value == null ? ui.noValue : summarize(value)}</pre><div className="edit-actions"><button type="button" aria-label={ui.edit(label)} onClick={() => { setDraft(structuredClone(value)); setEditing(true); onEditing?.(true); }}>{ui.editLabel}</button>{extraAction}</div></>}
   </section>;
 }
 
