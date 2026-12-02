@@ -69,6 +69,14 @@ def test_build_client_picks_api_style_by_provider():
     assert str(build_client(custom).client.base_url).startswith("http://x")
 
 
+def test_provider_timeout_overrides_global_timeout():
+    env = {"FOSTA_API_KEY": "k", "FOSTA_TIMEOUT_S": "180", "GROQ_API_KEY": "k"}
+    fosta, groq = parse_chain("vision", "fosta:a, groq:b", env)
+    assert fosta.timeout_s == 180 and groq.timeout_s is None
+    assert build_client(fosta, timeout=60).client.timeout == 180
+    assert build_client(groq, timeout=60).client.timeout == 60
+
+
 def test_llm_chain_skips_unconfigured_entries_and_disables_inner_retries():
     settings = Settings(text_llm="gemini:a, groq:b", llm_env={"GROQ_API_KEY": "k"})
     chain = llm_chain(settings, "text")

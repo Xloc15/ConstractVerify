@@ -25,6 +25,10 @@ class LLMEntry:
     api_key: str = ""
     base_url: str = ""
     json_mode: str = ""
+    timeout_s: float | None = None
+    """`<BÊN>_TIMEOUT_S`: thời gian chờ riêng cho bên chậm (vd. cổng trung gian); None = chung."""
+    max_tokens: int | None = None
+    """`<BÊN>_MAX_TOKENS`: độ dài trả lời tối đa, cho bên có mặc định quá thấp (vd. Groq 2048)."""
 
     @property
     def label(self) -> str:
@@ -60,6 +64,12 @@ def parse_chain(role: str, spec: str, env: dict) -> list[LLMEntry]:
             continue
         provider, _, model = item.partition(":")
         provider = provider.strip().lower()
+        timeout = _lookup(env, role, provider, "TIMEOUT_S")
+        try:
+            timeout_s = float(timeout) if timeout else None
+        except ValueError:
+            timeout_s = None
+        max_tokens = _lookup(env, role, provider, "MAX_TOKENS")
         entries.append(
             LLMEntry(
                 role=role,
@@ -68,6 +78,8 @@ def parse_chain(role: str, spec: str, env: dict) -> list[LLMEntry]:
                 api_key=_lookup(env, role, provider, "API_KEY"),
                 base_url=_lookup(env, role, provider, "BASE_URL"),
                 json_mode=_lookup(env, role, provider, "JSON_MODE").lower(),
+                timeout_s=timeout_s,
+                max_tokens=int(max_tokens) if max_tokens.isdigit() else None,
             )
         )
     return entries
@@ -84,6 +96,7 @@ def build_client(
     missing = entry.missing()
     if missing:
         raise AppError(code, f"{entry.label}: thiếu {', '.join(missing)}.", {"missing": missing})
+    timeout = entry.timeout_s or timeout
     preset = PRESETS.get(entry.provider)
     if preset is not None and preset.api == "native":
         client = GeminiClient(
@@ -106,6 +119,7 @@ def build_client(
             provider=entry.provider,
             timeout=timeout,
             max_retries=max_retries,
+            max_tokens=entry.max_tokens,
             not_configured_code=code,
         )
     client.label = entry.label

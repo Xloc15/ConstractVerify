@@ -46,6 +46,14 @@ def _walk(node: Any) -> int:
     if isinstance(node, dict):
         if node.get("status") in _STATUSES and {"value", "raw_text", "evidence"} & node.keys():
             fixed += _repair_field(node)
+        # MoneyItem: "người nhận do bên cho vay chỉ định" chỉ có nghĩa khi người nhận là bên thứ ba.
+        if (
+            "payee" in node
+            and node.get("payee") != "third_party"
+            and node.get("payee_designated_by_lender") is not None
+        ):
+            node["payee_designated_by_lender"] = None
+            fixed += 1
         for child in node.values():
             fixed += _walk(child)
     elif isinstance(node, list):

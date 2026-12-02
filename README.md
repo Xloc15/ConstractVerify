@@ -331,7 +331,7 @@ python scripts/check_llm.py     # gọi thử từng model trong chuỗi: kết 
 
 **Lưu ý về key miễn phí:**
 - Hạn mức Gemini free mỗi ngày nhỏ — nếu cả nhóm cùng test, mỗi người nên dùng key riêng.
-- Groq free giới hạn 7.000 token/phút, **không đủ cho bước đọc ảnh** (~8.500 token/lần), chỉ dùng cho `TEXT_LLM`.
+- Groq free giới hạn 1.000 token trả lời/phút, **không đủ cho bước đọc ảnh** (1 hợp đồng cần ~2.000–2.500), chỉ dùng cho `TEXT_LLM`.
 
 ---
 
