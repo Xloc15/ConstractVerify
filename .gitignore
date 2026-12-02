@@ -22,6 +22,8 @@ frontend/dist/
 tmp/
 sessions/
 uploads/
+# CSDL tài khoản/lịch sử khi dev (SQLite) và khóa mã hóa tự tạo
+data/
 *.heic
 *.HEIC
 

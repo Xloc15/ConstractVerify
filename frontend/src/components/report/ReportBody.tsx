@@ -1,0 +1,102 @@
+import { AlertTriangle, CircleHelp, ShieldCheck } from "lucide-react";
+import type { components } from "../../api/types.gen";
+import { reviewText } from "../../i18n/review";
+import ReportObservations from "../common/ReportObservations";
+
+export type Report = components["schemas"]["Report"];
+const verdicts: Record<Report["verdict"], string> = {
+  safe: "An toàn theo dữ liệu đã kiểm tra", caution: "Cần cân nhắc",
+  high_risk: "Rủi ro cao", insufficient: "Chưa đủ căn cứ",
+};
+const kinds: Record<string, string> = {
+  legal_risk: "Rủi ro pháp lý", unfavorable: "Điều khoản bất lợi",
+  unfavorable_clause: "Điều khoản bất lợi",
+  fraud_signal: "Dấu hiệu cần cảnh giác", insufficient_basis: "Chưa đủ căn cứ",
+};
+const money = (n: number) => `${n.toLocaleString("vi-VN")} đ`;
+const percent = (n: string | null) => n === null ? "Chưa tính được" : `${(Number(n) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%/năm`;
+const meaningful = (text: string | null | undefined) => (text?.match(/\p{L}/gu)?.length ?? 0) >= 3;
+const safeUrl = (url: string) => /^https?:\/\//i.test(url);
+
+type Rental = NonNullable<Report["rental"]>;
+const day = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+// Số liệu chính của hợp đồng thuê nhà (ADR 0005): code tính từ số liệu đã xác nhận.
+function RentalMetrics({ rental: r }: { rental: Rental }) {
+  return <dl className="metrics-grid" aria-label="Số liệu hợp đồng thuê">
+    {r.monthly_rent != null && <div className="metric-card"><dt>Tiền thuê mỗi tháng</dt><dd>{money(r.monthly_rent)}</dd>
+      <span>{r.payment_cycle_months ? `Trả ${r.payment_cycle_months} tháng một lần` : "Theo hợp đồng"}</span></div>}
+    {r.deposit != null && <div className="metric-card"><dt>Tiền đặt cọc</dt><dd>{money(r.deposit)}</dd>
+      <span>{r.deposit_months ? `Bằng ${Number(r.deposit_months).toLocaleString("vi-VN")} tháng tiền thuê` : "—"}</span></div>}
+    {r.upfront_total != null && <div className="metric-card"><dt>Cần chuẩn bị khi nhận nhà</dt><dd>{money(r.upfront_total)}</dd>
+      <span>Tiền cọc + tiền thuê kỳ đầu</span></div>}
+    <div className="metric-card"><dt>Thời hạn thuê</dt><dd>{r.term_months ? `${r.term_months} tháng` : "Không ghi"}</dd>
+      <span>{r.start_date ? `Từ ${day(r.start_date)}${r.end_date ? ` đến ${day(r.end_date)}` : ""}` : "Chưa rõ ngày bắt đầu"}</span></div>
+    <div className="metric-card"><dt>Báo trước khi chấm dứt</dt><dd>{r.tenant_notice_days != null ? `${r.tenant_notice_days} ngày` : "Không ghi"}</dd>
+      <span>Bạn báo trước · chủ nhà: {r.landlord_notice_days != null ? `${r.landlord_notice_days} ngày` : "không ghi"}</span></div>
+    <div className="metric-card"><dt>Hoàn cọc sau khi trả nhà</dt><dd>{r.deposit_refund_days != null ? `${r.deposit_refund_days} ngày` : "Không ghi"}</dd>
+      <span>Thời hạn bên cho thuê trả lại cọc</span></div>
+  </dl>;
+}
+
+// Phần thân báo cáo, dùng chung cho màn Báo cáo của phiên và màn xem lại từ lịch sử.
+// Report là nguồn duy nhất cho kết luận, con số, phát hiện (ADR 0003); không tự tính gì ở đây.
+export default function ReportBody({ report, busy = false, onRetry }: { report: Report; busy?: boolean; onRetry?: () => void }) {
+  const incomplete = ["error", "timeout", "pending"].includes(report.branch_status.clause_analysis);
+  const reviewStatus = report.branch_status.clause_analysis !== "ok"
+    ? report.branch_status.clause_analysis : report.clause_review?.status;
+  const VerdictIcon = report.verdict === "safe" ? ShieldCheck : report.verdict === "insufficient" ? CircleHelp : AlertTriangle;
+  return <>
+      <div className="report-overview"><section className={`panel verdict-panel verdict-${report.verdict}`} aria-label="Kết luận tổng">
+        <span className="eyebrow">KẾT LUẬN THEO PHẠM VI ĐÃ KIỂM TRA</span><VerdictIcon size={28} aria-hidden="true" /><h2>{verdicts[report.verdict]}</h2><p>{report.headline}</p>
+        {incomplete && onRetry && <div className="notice"><p>Phân tích điều khoản chưa hoàn tất. Kết quả hiện tại chưa bao phủ toàn bộ hồ sơ.</p>
+          <button disabled={busy} onClick={onRetry}>Thử lại phân tích điều khoản</button>
+        </div>}
+        {!report.numbers && !report.rental && report.branch_status.clause_analysis !== "skipped" && <p>{reviewText.missingMoney}</p>}
+      </section><section className="panel review-scope" aria-label={reviewText.heading}>
+        <h2>{reviewText.heading}</h2>
+        <p>{reviewStatus ? reviewText.states[reviewStatus] : reviewText.legacy}</p>
+        {report.clause_review && <>
+          <p>{reviewText.coverage(report.clause_review.reviewed_clauses ?? 0, report.clause_review.total_clauses ?? 0)}</p>
+          {!!report.clause_review.source_pages?.length && <details><summary>Trang đã thu nhận và gửi phân tích</summary>
+            <p>Thu nhận: {report.clause_review.pages_read?.join(", ") || "chưa rõ"}. Gửi phân tích: {report.clause_review.pages_sent?.join(", ") || "chưa rõ"}. Model báo đã xem các trang: {report.clause_review.pages_reviewed?.join(", ") || "chưa rõ"}.</p>
+            <p>Các số này không chứng minh đã hiểu đúng hoặc phát hiện hết vấn đề pháp lý.</p>
+            <ul>{report.clause_review.source_pages.map(p => <li key={p.page}>Trang {p.page}: {p.method === "pdf_text" ? "lớp chữ PDF đạt kiểm tra kỹ thuật" : p.method === "vision" ? "Vision đọc ảnh; cần đối chiếu nguồn" : "Bản đọc ảnh cũ"}; {p.characters} ký tự; {p.clause_ids?.length ?? 0} đoạn.
+              {!!p.article_labels?.length && <> Tiêu đề Điều đọc được: {p.article_labels.join(", ")}.</>}
+              {!!p.quality_issues?.length && <> Cần đối chiếu nguồn: {p.quality_issues.map(code => reviewText.sourceIssues[code] || code).join("; ")}.</>}
+            </li>)}</ul></details>}
+          {report.clause_review.scope_needs_verification && <p>{reviewText.unknownScope}</p>}
+          {report.clause_review.evidence_needs_review && <p className="notice">{reviewText.uncertain}</p>}
+        </>}
+      </section></div>
+      {report.rental && <RentalMetrics rental={report.rental} />}
+      {report.numbers && <dl className="metrics-grid" aria-label="Số liệu khoản vay">
+        <div className="metric-card"><dt>Tiền thực nhận</dt><dd>{money(report.numbers.amount_received)}</dd><span>Số tiền bạn nhận khi giải ngân</span></div>
+        <div className="metric-card"><dt>Tổng tiền trả theo dữ liệu đã xác nhận</dt><dd>{money(report.numbers.total_paid)}</dd><span>Theo lịch thanh toán đã xác nhận</span></div>
+        <div className="metric-card"><dt>Lãi suất dùng để đối chiếu</dt><dd className={`rate-value rate-${report.numbers.rate_zone}`}>{percent(report.numbers.legal_rate)}</dd><span>Đọc cùng phạm vi áp dụng phía trên</span></div>
+        {report.numbers.show_multiple && report.numbers.cap_multiple !== null && <div className="metric-card"><dt>Tỷ lệ so với ngưỡng đối chiếu</dt><dd>{Number(report.numbers.cap_multiple).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} lần</dd><span>Theo phạm vi và ngưỡng đối chiếu</span></div>}
+      </dl>}
+      <div className="report-topic-grid">
+      <section className="panel findings-panel"><div className="section-heading"><h2>Các điểm cần chú ý</h2><span className="count-tag">{report.findings.length} phát hiện</span></div>
+        {!report.findings.length && <p>Chưa ghi nhận phát hiện trong phần dữ liệu đã kiểm tra. Hãy đọc kết luận tổng và tình trạng phân tích ở trên.</p>}
+        <div className="finding-grid">{report.findings.map(f => <article className="money-card" key={f.id}>
+          <h3>{f.title}</h3><p>{kinds[f.type] ?? f.type}</p><p>{f.impact}</p>
+          <details><summary>Xem giải thích, điều khoản và căn cứ</summary>
+            <p>{f.explanation}</p>{f.calc_text && <p>{f.calc_text}</p>}
+            {f.quote && meaningful(f.quote.text) && <blockquote><p>{f.quote.text}</p><cite>Trang {f.quote.page}{f.quote.clause_label ? ` · ${f.quote.clause_label}` : ""}</cite></blockquote>}
+            <ul>{f.citations.map(c => <li key={c.chunk_id}>{safeUrl(c.url) ? <a href={c.url} target="_blank" rel="noopener noreferrer">{c.label}</a> : c.label}</li>)}</ul>
+            {!!f.questions_for_lender.length && <ul>{f.questions_for_lender.map((q, i) => <li key={i}>{q}</li>)}</ul>}
+          </details>
+        </article>)}</div>
+      </section>
+      {!!report.observations?.length && <ReportObservations notes={report.observations}/>}
+      <div className="report-supplementary">{report.breakdown && <details className="panel breakdown-panel" open><summary>Dòng tiền và các khoản chi phí</summary><div className="table-scroll" tabIndex={0} role="region" aria-label="Bảng dòng tiền">
+        <table><thead><tr><th>Ngày</th><th>Nội dung</th><th>Số tiền</th></tr></thead><tbody>{report.breakdown.cashflows.map((f, i) => <tr key={i}><td>{f.date}</td><td>{f.label}</td><td>{money(f.amount)}</td></tr>)}</tbody></table></div>
+        <p>Dấu âm/dương theo chiều dòng tiền của bên cho vay.</p>
+        <ul>{report.breakdown.cost_items.map((c, i) => <li key={i}>{c.label}: {money(c.amount_total)} — {c.reason}</li>)}</ul>
+      </details>}
+      <div className="report-side-notes">{!!report.questions_for_lender.length && <section className="panel"><h2>{report.contract_type === "rental_housing" ? "Câu hỏi dành cho bên cho thuê" : "Câu hỏi dành cho bên cho vay"}</h2><ul>{report.questions_for_lender.map((q, i) => <li key={i}>{q}</li>)}</ul></section>}
+      {!!report.glossary.length && <details className="panel"><summary>Giải thích thuật ngữ</summary><dl>{report.glossary.map(g => <div key={g.term}><dt>{g.term}</dt><dd>{g.meaning}{g.example && <p>{g.example}</p>}</dd></div>)}</dl></details>}
+      </div></div></div>
+  </>;
+}

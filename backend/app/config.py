@@ -91,6 +91,41 @@ class Settings:
         )
     )
 
+    # ── Tài khoản + lịch sử (ADR 0004) ──
+    database_url: str = field(
+        default_factory=lambda: (
+            _env("DATABASE_URL")
+            or f"sqlite:///{(REPO_ROOT / 'data' / 'constractverify.db').as_posix()}"
+        )
+    )
+    """SQLite khi dev (file trong data/, đã gitignore); Postgres khi chạy thật:
+    postgresql+psycopg://user:pass@host/db"""
+    history_encryption_key: str = field(default_factory=lambda: _env("HISTORY_ENCRYPTION_KEY"))
+    """Khóa Fernet mã hóa nội dung lịch sử. Trống + APP_ENV=dev → tự tạo file khóa trong data/."""
+    history_retention_days: int = field(
+        default_factory=lambda: int(_env("HISTORY_RETENTION_DAYS", "90"))
+    )
+    google_client_id: str = field(default_factory=lambda: _env("GOOGLE_CLIENT_ID"))
+    google_client_secret: str = field(default_factory=lambda: _env("GOOGLE_CLIENT_SECRET"))
+    google_redirect_uri: str = field(
+        default_factory=lambda: _env(
+            "GOOGLE_REDIRECT_URI", "http://localhost:5173/api/auth/google/callback"
+        )
+    )
+    """Phải khớp "Authorized redirect URI" trong Google Cloud Console. Đi qua proxy của Vite để
+    cookie đăng nhập nằm cùng origin với giao diện."""
+    auth_dev_login: bool = field(default_factory=lambda: _bool("AUTH_DEV_LOGIN"))
+    """Nút đăng nhập thử không cần Google; chỉ có hiệu lực khi APP_ENV=dev."""
+    login_days: int = field(default_factory=lambda: int(_env("LOGIN_DAYS", "30")))
+
+    @property
+    def google_enabled(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
+
+    @property
+    def dev_login_enabled(self) -> bool:
+        return self.app_env == "dev" and self.auth_dev_login
+
     @property
     def provider(self) -> str:
         return "replay" if self.demo_mode else self.llm_provider

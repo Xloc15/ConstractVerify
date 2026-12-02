@@ -13,7 +13,13 @@ from openai import OpenAI
 
 from app.contracts.errors import AppError
 
-from ..budget import active_budget, http_attempt, record_usage, timeout_seconds
+from ..budget import (
+    active_budget,
+    configured_timeout,
+    http_attempt,
+    record_usage,
+    timeout_seconds,
+)
 
 log = logging.getLogger(__name__)
 
@@ -120,7 +126,7 @@ class OpenAIVisionClient:
             http_attempt()
             client = (
                 self.client.with_options(
-                    timeout=timeout_seconds(self.client.timeout.read), max_retries=0
+                    timeout=timeout_seconds(configured_timeout(self.client.timeout)), max_retries=0
                 )
                 if active_budget() and isinstance(self.client, OpenAI)
                 else self.client

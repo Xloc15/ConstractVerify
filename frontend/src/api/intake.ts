@@ -15,7 +15,9 @@ export type MoneyDecision = NonNullable<Edits["money_item_decisions"]>[number];
 export const snapshot = (id: string) => apiGet<Snapshot>(`/sessions/${encodeURIComponent(id)}/extraction`);
 export const confirm = (id: string, edits: Edits) => apiPost<Snapshot>(`/sessions/${encodeURIComponent(id)}/confirm`, edits);
 
-export async function scan(files: File[], lender: LenderKind, signal: AbortSignal, onPages?: (snapshot: Snapshot) => void, onPrepared?: (result: PreparedUpload) => void) {
+export type ContractType = "loan" | "rental_housing";
+
+export async function scan(files: File[], lender: LenderKind, signal: AbortSignal, onPages?: (snapshot: Snapshot) => void, onPrepared?: (result: PreparedUpload) => void, contractType: ContractType = "loan") {
   // Session lifecycle belongs to Lộc; API contract documented in HUNG_HANDOFF.md.
   let mode = "fixture";
   try { mode = (await apiRequest<{ extraction_mode: string }>("/config", { signal })).extraction_mode; }
@@ -29,15 +31,17 @@ export async function scan(files: File[], lender: LenderKind, signal: AbortSigna
   form.append("order", JSON.stringify(files.map((_, i) => i)));
   const uploaded = await apiRequest<Snapshot>(`/sessions/${session.session_id}/pages`, { method: "POST", body: form, signal });
   onPages?.(uploaded);
-  return apiPost<Snapshot>(`/sessions/${session.session_id}/extraction`, { lender_kind: lender }, signal);
+  return apiPost<Snapshot>(`/sessions/${session.session_id}/extraction`, { lender_kind: lender, contract_type: contractType }, signal);
 }
 
 
 // Retry the existing upload; never silently create a second session or re-upload photos.
-export async function retryExtraction(id: string, lender: LenderKind, signal: AbortSignal) {
+export async function retryExtraction(id: string, lender: LenderKind, signal: AbortSignal, contractType: ContractType = "loan") {
   const path = `/sessions/${encodeURIComponent(id)}/extraction`;
   const current = await apiRequest<Snapshot>(path, { signal });
   if (current.status === "extracting") throw new ApiError("EXTRACTION_IN_PROGRESS", "Hợp đồng vẫn đang được đọc. Hãy chờ rồi thử lại.");
-  if (current.extraction && current.classification?.lender_kind_user === lender) return current;
-  return apiPost<Snapshot>(path, { lender_kind: lender }, signal);
+  const sameType = (current.contract_type ?? "loan") === contractType;
+  if (sameType && contractType === "rental_housing" && current.status === "ready") return current;
+  if (sameType && current.extraction && current.classification?.lender_kind_user === lender) return current;
+  return apiPost<Snapshot>(path, { lender_kind: lender, contract_type: contractType }, signal);
 }

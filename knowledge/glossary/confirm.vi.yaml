@@ -1,5 +1,22 @@
-amount_received: Số tiền bạn thực sự nhận được khi giải ngân, sau các khoản bị trừ trước.
-principal_stated: Số tiền gốc ghi trên hợp đồng.
-deduction: Khoản bị trừ ngay vào số tiền giải ngân.
-disbursement: Việc bên cho vay giao tiền cho bạn.
-derived: Giá trị do code suy ra từ dữ liệu khác; cần bạn xem và xác nhận.
+# Thuật ngữ ở màn Xác nhận số liệu. Bắt buộc có `term` tiếng Việt: chatbot và báo cáo hiển thị
+# `term` cho người dùng (dạng rút gọn `khóa: câu` từng làm lộ khóa kỹ thuật như "deduction").
+amount_received:
+  term: Tiền thực nhận
+  meaning: Số tiền bạn thực sự nhận được khi giải ngân, sau các khoản bị trừ trước.
+  example: null
+principal_stated:
+  term: Tiền gốc ghi trên hợp đồng
+  meaning: Số tiền gốc ghi trên hợp đồng.
+  example: null
+deduction:
+  term: Khoản trừ trước
+  meaning: Khoản bị trừ ngay vào số tiền giải ngân.
+  example: null
+disbursement:
+  term: Giải ngân
+  meaning: Việc bên cho vay giao tiền cho bạn.
+  example: null
+derived:
+  term: Giá trị suy ra
+  meaning: Giá trị do code suy ra từ dữ liệu khác; cần bạn xem và xác nhận.
+  example: null

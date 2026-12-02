@@ -32,7 +32,7 @@ def test_prompt_has_only_given_ids_and_no_llm_for_out_of_scope(extracted, kb):
     assert run(extracted.clauses, classification(scope="out_of_scope"), llm, kb) == []
     run(extracted.clauses, classification(), llm, kb)
     (call,) = llm.calls
-    assert '"clause_id": "c1"' in call["prompt"] and "blds2015-d468-k1" in call["prompt"]
+    assert '"clause_id":"c1"' in call["prompt"] and "blds2015-d468-k1" in call["prompt"]
     assert call["images"] == []
 
 

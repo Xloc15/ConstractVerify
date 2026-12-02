@@ -287,6 +287,78 @@ Frontend tự chuyển mọi request `/api/*` sang backend cổng 8000, nên **p
 
 Dữ liệu phiên chỉ lưu tạm trên máy chạy backend và tự xoá sau 30 phút.
 
+### Hợp đồng thuê nhà ở
+
+Ở màn **Tải lên**, chọn **Loại hợp đồng → Hợp đồng thuê nhà ở** (không cần chọn bên cho vay).
+Hệ thống đọc tiền thuê, tiền cọc, thời hạn, số ngày báo trước, điều kiện mất cọc..., cho bạn đối
+chiếu với câu trích nguyên văn, rồi rà soát điều khoản theo Luật Nhà ở 2023 và Bộ luật Dân sự 2015.
+Cần dịch vụ AI thật (`VISION_LLM`, `TEXT_LLM`); chế độ giả lập chưa có dữ liệu mẫu cho loại này.
+Thiết kế: `docs/decisions/0005-rental-contract-plugin.md`. Đặt cọc mua nhà đất: sắp hỗ trợ.
+
+### 5. Tài khoản và lịch sử (không bắt buộc)
+
+**Không cần cài hay dựng CSDL khi chạy ở máy dev.** Để trống `DATABASE_URL` thì backend tự dùng
+SQLite tại `data/constractverify.db`, tự tạo bảng (migration Alembic) khi khởi động, và khi
+`APP_ENV=dev` tự sinh khóa mã hóa `data/constractverify.key`. Thư mục `data/` đã gitignore.
+Xóa thư mục này = xóa sạch tài khoản/lịch sử thử nghiệm.
+
+- Đăng nhập thử không cần Google: đặt `AUTH_DEV_LOGIN=true` (chỉ hiệu lực khi `APP_ENV=dev`),
+  bấm **Đăng nhập** ở góc trên → **Đăng nhập thử**.
+- Lưu: cuối màn **Báo cáo**, tick đồng ý → **Lưu vào lịch sử**. Xem lại ở `/history`;
+  bản ghi tự xóa sau 90 ngày, không lưu ảnh.
+
+#### Đăng nhập Google cho thành viên nhóm
+
+Nhóm dùng **chung một OAuth client** (một bộ `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`).
+Không có màn đăng ký riêng: lần đầu bấm **Tiếp tục với Google** là tài khoản được tạo; mỗi tài
+khoản Google có lịch sử riêng.
+
+Thành viên mới:
+
+1. Hỏi người quản lý project Google Cloud xem app đang ở trạng thái nào (**Audience** →
+   *Publishing status*):
+   - **Testing**: gửi Gmail của mình để được thêm vào **Test users**. Tài khoản sở hữu project
+     đăng nhập được ngay, không cần thêm.
+   - **In production**: mọi tài khoản Google đều đăng nhập được, bỏ qua bước này.
+2. Nhận Client ID/Secret qua kênh riêng (tin nhắn riêng, trình quản lý mật khẩu), dán vào `.env`:
+   ```
+   GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=GOCSPX-xxxx
+   ```
+   Không commit, không dán vào issue/PR/chat nhóm công khai. `.env` đã nằm trong gitignore.
+3. Khởi động lại backend (backend chỉ đọc `.env` lúc khởi động), mở **http://localhost:5173**.
+   Phải đúng `localhost:5173`: mở bằng `127.0.0.1`, cổng khác hay IP mạng LAN thì Google báo
+   `redirect_uri_mismatch`.
+4. Gặp màn *"Google hasn't verified this app"* thì bấm **Continue** (bình thường khi app ở chế độ Testing).
+
+Người quản lý project Google Cloud (Google Cloud Console → **Google Auth Platform** /
+**APIs & Services**):
+
+| Việc | Ở đâu |
+|---|---|
+| Thêm thành viên (tối đa 100 khi Testing) | **Audience** → **Test users** → **Add users** |
+| Cho mọi tài khoản Google đăng nhập | **Audience** → **Publish app** (scope chỉ `openid email profile` nên không cần Google duyệt) |
+| Thêm địa chỉ chạy app (cổng khác, tên miền khi deploy) | **Clients** → OAuth client → **Authorized redirect URIs** thêm `<địa chỉ>/api/auth/google/callback`, rồi đặt `GOOGLE_REDIRECT_URI` giống hệt trong `.env` của máy đó |
+| Secret bị lộ | **Clients** → OAuth client → thêm secret mới, gửi lại cho nhóm, xóa secret cũ |
+
+Tạo OAuth client lần đầu: tạo project → **OAuth consent screen** (External, điền tên app và
+email) → **Clients** → **Create client** loại **Web application**, *Authorized JavaScript
+origins* `http://localhost:5173`, *Authorized redirect URIs*
+`http://localhost:5173/api/auth/google/callback`.
+
+Lỗi thường gặp:
+
+| Hiện tượng | Nguyên nhân |
+|---|---|
+| Không thấy nút **Tiếp tục với Google** | `.env` thiếu Client ID/Secret, hoặc chưa khởi động lại backend |
+| Google báo `redirect_uri_mismatch` | Mở app không phải ở `http://localhost:5173`, hoặc `GOOGLE_REDIRECT_URI` không khớp Google Cloud |
+| Google báo *Access blocked* / `access_denied` | App đang ở **Testing** và email chưa có trong **Test users** |
+| App báo "Phiên đăng nhập đã hết hạn" | Mất quá 10 phút ở màn Google, hoặc bấm lại nút Back; đăng nhập lại |
+- Chạy thật dùng Postgres: `DATABASE_URL=postgresql+psycopg://user:pass@host:5432/db` và
+  `HISTORY_ENCRYPTION_KEY` (bắt buộc khi `APP_ENV` khác `dev`). Cùng bộ migration, không cần lệnh tay.
+
+Thiết kế và các điểm đã chốt: `docs/decisions/0004-accounts-history-chat.md`.
+
 ---
 
 ## Chạy không cần API key (chế độ giả lập)

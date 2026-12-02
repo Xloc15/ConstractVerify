@@ -1,0 +1,13 @@
+# Thuật ngữ cho hợp đồng thuê nhà ở (ADR 0005). Khóa không trùng confirm/legal glossary.
+rental_deposit:
+  term: Tiền đặt cọc
+  meaning: Khoản tiền bên thuê giao cho bên cho thuê để bảo đảm thực hiện hợp đồng; được trả lại hoặc trừ vào tiền phải trả khi hợp đồng được thực hiện (Điều 328 BLDS 2015).
+  example: Thuê 4 triệu/tháng, cọc 8 triệu thì tiền cọc bằng 2 tháng tiền thuê.
+unilateral_termination:
+  term: Đơn phương chấm dứt hợp đồng
+  meaning: Một bên tự chấm dứt hợp đồng mà không cần bên kia đồng ý; với thuê nhà ở phải thuộc trường hợp luật cho phép và báo trước ít nhất 30 ngày, trừ khi có thỏa thuận khác (Điều 172 Luật Nhà ở 2023).
+  example: null
+notice_period:
+  term: Thời gian báo trước
+  meaning: Số ngày một bên phải thông báo cho bên kia trước khi chấm dứt hợp đồng hoặc thay đổi điều kiện thuê.
+  example: null

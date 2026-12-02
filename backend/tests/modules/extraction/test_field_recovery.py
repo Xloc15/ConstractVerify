@@ -9,6 +9,12 @@ from app.modules.extraction.compact_schema import CompactFacts, CompactVision
 from app.modules.extraction.recovery import recover_fields
 
 
+@pytest.fixture(autouse=True)
+def _always_repair(monkeypatch):
+    """Các test này kiểm tra đường lượt 2 (nhờ AI sửa): tắt việc nhận ngay ở lượt 1."""
+    monkeypatch.setattr(service, "FIRST_PASS_MAX_ISSUES", -1)
+
+
 def pages(tmp_path, count):
     return SimpleNamespace(
         total_pages=count,

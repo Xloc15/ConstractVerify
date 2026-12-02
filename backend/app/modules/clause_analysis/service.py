@@ -22,6 +22,7 @@ from app.contracts.review import ClauseReviewResult, RawReviewObservation
 from app.platform.knowledge.models import KnowledgeBase
 from app.platform.llm.client import LLMClient
 from app.platform.llm.feedback import validation_feedback
+from app.platform.llm.prompting import compact_json
 
 from .retriever import chunks_for, traps_for
 from .review import validate_observations
@@ -92,10 +93,7 @@ def build_prompt(clauses, traps, chunks) -> str:
             for c in clauses
         ],
     }
-    body = "\n\n".join(
-        f"## {name}\n{json.dumps(items, ensure_ascii=False, indent=1)}"
-        for name, items in sections.items()
-    )
+    body = "\n\n".join(f"## {name}\n{compact_json(items)}" for name, items in sections.items())
     return f"{head}\n\n{body}"
 
 

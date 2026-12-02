@@ -16,6 +16,7 @@ modules =
     app.modules.explain
     app.modules.output_guard
     app.modules.chat
+    app.modules.rental
 
 [importlinter:contract:modules-boundaries]
 name = Module không import pipeline, api, storage

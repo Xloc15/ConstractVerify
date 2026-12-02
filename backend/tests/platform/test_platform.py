@@ -27,6 +27,16 @@ def test_duplicate_glossary_term_blocks_startup(knowledge_copy):
         load_knowledge(knowledge_copy)
 
 
+def test_glossary_terms_are_vietnamese_not_technical_keys(knowledge_copy):
+    """Chatbot/báo cáo hiển thị `term`: không được là khóa kỹ thuật (từng lộ "deduction")."""
+    kb = load_knowledge(knowledge_copy)
+    assert all(term.term != key for key, term in kb.glossary.items())
+    path = knowledge_copy / "glossary/confirm.vi.yaml"
+    path.write_text(path.read_text("utf-8") + "\nfee: Một khoản phí.\n", "utf-8")
+    with pytest.raises(KnowledgeError, match="term"):
+        load_knowledge(knowledge_copy)
+
+
 def test_missing_chunk_reference_blocks_startup(knowledge_copy):
     path = knowledge_copy / "traps.json"
     path.write_text(path.read_text("utf-8").replace('"blds2015-d463"', '"khong-co"'), "utf-8")
@@ -52,7 +62,13 @@ def test_verified_without_reviewer_blocks_startup(knowledge_copy):
 def test_all_rules_unverified_in_repo(kb):
     rules = kb.rule_set("civil_loan").rules
     assert all(not r.verified for r in rules)
-    assert all(c.text_kind == "summary_unverified" for c in kb.chunks.values())
+    # Chưa đoạn luật nào được người có chuyên môn xác nhận (ADR 0002). Đoạn thuê nhà là nguyên
+    # văn (ADR 0005) và phải dẫn về văn bản chính thức.
+    assert all(not c.verified for c in kb.chunks.values())
+    assert {c.text_kind for c in kb.chunks.values()} <= {"summary_unverified", "verbatim"}
+    assert all(
+        "chinhphu.vn" in c.url_nguon for c in kb.chunks.values() if c.text_kind == "verbatim"
+    )
 
 
 def test_session_ttl_and_delete(tmp_path):

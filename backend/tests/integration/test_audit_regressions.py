@@ -172,6 +172,7 @@ def test_retry_old_result_cannot_overwrite_new():
     session = NS(
         lock=threading.RLock(),
         deleted=False,
+        contract_type="loan",
         extraction=NS(),
         classification=NS(scope=Scope.IN_SCOPE, input_hash="classification"),
         confirmed=NS(hash="same"),

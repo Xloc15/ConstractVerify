@@ -6,7 +6,7 @@
   nên đã gộp sẵn số liệu cần hiển thị từ CalculationResult và loại finding từ AggregatedResult.
 """
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
@@ -25,6 +25,7 @@ from app.contracts.enums import (
 )
 from app.contracts.extraction import Term
 from app.contracts.finding import Finding
+from app.contracts.rental import RentalSummary
 from app.contracts.review import ReportObservation, ReviewObservation, ReviewSummary
 
 # ── §9.4 AggregatedResult ──
@@ -208,6 +209,9 @@ class ReportProvenance(ContractModel):
 
 class Report(ContractModel):
     schema_version: SchemaVersion = SCHEMA_VERSION
+    contract_type: Literal["loan", "rental_housing"] = "loan"
+    """ADR 0005. Báo cáo thuê nhà: numbers/breakdown = null, số chính ở `rental`."""
+    rental: RentalSummary | None = None
     input_hash: str
     """= ConfirmedLoanInfo.hash (ca out_of_scope: hash của Classification)."""
     verdict: Verdict

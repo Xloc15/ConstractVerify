@@ -1,0 +1,207 @@
+# Tri thức cho hợp đồng THUÊ NHÀ Ở (contract_type = rental_housing). ADR 0005.
+# Căn cứ pháp lý: legal_chunks.jsonl, pham_vi = rental_housing (nguyên văn Luật Nhà ở 2023 và
+# BLDS 2015 từ Công báo/vanban.chinhphu.vn, verified=false).
+# ADR 0002: AI chỉ được approve_pending_human. Khi chưa có người có chuyên môn luật duyệt, mọi
+# phát hiện tối đa là "unfavorable" (không phát legal_risk) và kết luận tối đa là "caution".
+version: '1.0'
+review_status: approve_pending_human
+max_type_unverified: unfavorable
+
+# ── Nhận diện loại hợp đồng (từ khóa trong văn bản đã đọc; không dùng LLM) ──
+detection:
+  rental_housing: [hợp đồng thuê nhà, thuê phòng, phòng trọ, bên cho thuê, bên thuê, tiền thuê, giá thuê]
+  loan: [hợp đồng vay, bên cho vay, bên vay, lãi suất, tiền vay, khoản vay]
+  deposit_sale: [hợp đồng đặt cọc, giấy đặt cọc, chuyển nhượng quyền sử dụng đất, mua bán nhà, mua bán đất]
+
+# ── Trường cần trích và xác nhận ──
+# kind: money (đồng, số nguyên) | count (số nguyên) | date (YYYY-MM-DD) | text
+fields:
+  - path: property_kind
+    label: Loại nhà thuê
+    kind: text
+    hint: "Phòng trọ, căn hộ, nhà nguyên căn... như hợp đồng ghi."
+  - path: monthly_rent
+    label: Tiền thuê mỗi tháng
+    kind: money
+    required: true
+    hint: "Giá thuê quy về một tháng, đơn vị đồng. Nếu hợp đồng chỉ ghi theo năm/quý thì để ambiguous."
+  - path: deposit
+    label: Tiền đặt cọc
+    kind: money
+    required: true
+    hint: "Số tiền đặt cọc/ký quỹ bên thuê giao cho bên cho thuê."
+  - path: payment_cycle_months
+    label: Trả tiền thuê mỗi bao nhiêu tháng
+    kind: count
+    hint: "Ví dụ trả 3 tháng một lần thì value 3."
+  - path: start_date
+    label: Ngày bắt đầu thuê
+    kind: date
+  - path: term_months
+    label: Thời hạn thuê (tháng)
+    kind: count
+    required: true
+    hint: "Số tháng thuê. Không ghi thời hạn thì bỏ trường này."
+  - path: tenant_notice_days
+    label: Bên thuê phải báo trước khi trả nhà (ngày)
+    kind: count
+  - path: landlord_notice_days
+    label: Bên cho thuê phải báo trước khi lấy lại nhà (ngày)
+    kind: count
+  - path: deposit_refund_days
+    label: Thời hạn trả lại tiền cọc (ngày)
+    kind: count
+    hint: "Số ngày sau khi trả nhà thì bên cho thuê hoàn cọc."
+  - path: deposit_forfeit_terms
+    label: Trường hợp bị mất cọc
+    kind: text
+  - path: rent_increase_terms
+    label: Điều khoản điều chỉnh giá thuê
+    kind: text
+  - path: utilities_terms
+    label: Điện, nước, phí dịch vụ
+    kind: text
+
+# ── Bẫy điều khoản (AI rà soát, code kiểm vị trí trích dẫn) ──
+traps:
+  - code: TR01
+    name: Bên cho thuê được lấy lại nhà ngoài các trường hợp luật cho phép
+    detection_hint: "Điều khoản cho phép bên cho thuê đơn phương chấm dứt, thu hồi nhà, yêu cầu dọn đi trước hạn vì lý do khác các trường hợp ở khoản 2 Điều 172 Luật Nhà ở (vd. 'khi chủ nhà có nhu cầu', 'bất cứ lúc nào')."
+    chunk_ids: [lno2023-d172-k1, lno2023-d172-k2]
+    severity: high
+    action: ask_lender
+    title: Chủ nhà có thể lấy lại nhà trước hạn vì lý do ngoài luật
+    impact: Bạn có thể phải dọn đi giữa chừng dù không vi phạm hợp đồng.
+    explanation: "Theo khoản 1 Điều 172 Luật Nhà ở 2023, trong thời hạn thuê bên cho thuê không được đơn phương chấm dứt hợp đồng và thu hồi nhà, trừ các trường hợp liệt kê ở khoản 2 (vd. bên thuê không trả đủ tiền thuê từ 03 tháng trở lên, dùng sai mục đích). Điều khoản này cho chủ nhà thêm quyền lấy lại nhà ngoài các trường hợp đó."
+    questions:
+      - "Trường hợp nào chủ nhà được lấy lại nhà trước hạn? Có thể ghi đúng các trường hợp của Điều 172 Luật Nhà ở không?"
+      - "Nếu chủ nhà lấy lại nhà trước hạn thì có hoàn cọc và bồi thường cho tôi không?"
+  - code: TR02
+    name: Chủ nhà tự ý tăng giá thuê trong thời hạn hợp đồng
+    detection_hint: "Điều khoản cho phép bên cho thuê điều chỉnh/tăng giá thuê trong thời hạn hợp đồng theo ý mình, theo giá thị trường, không cần bên thuê đồng ý hoặc không báo trước."
+    chunk_ids: [lno2023-d170-k1, lno2023-d170-k2, lno2023-d172-k3]
+    severity: high
+    action: ask_lender
+    title: Giá thuê có thể bị tăng trong thời hạn hợp đồng
+    impact: Chi phí thuê có thể tăng bất ngờ trong khi bạn đã đặt cọc và khó chuyển đi.
+    explanation: "Khoản 1 Điều 170 Luật Nhà ở 2023 để các bên thỏa thuận giá thuê; khoản 2 chỉ cho bên cho thuê điều chỉnh giá khi cải tạo nhà được bên thuê đồng ý và thời gian thuê còn lại từ một phần ba thời hạn trở xuống. Điểm b khoản 3 Điều 172 cho bên thuê quyền đơn phương chấm dứt nếu bị tăng giá bất hợp lý hoặc không được báo trước theo thỏa thuận."
+    questions:
+      - "Giá thuê có được giữ cố định đến hết thời hạn không? Nếu tăng thì tăng tối đa bao nhiêu và báo trước bao lâu?"
+  - code: TR03
+    name: Mất toàn bộ tiền cọc khi trả nhà sớm dù đã báo trước
+    detection_hint: "Điều khoản cho bên cho thuê giữ toàn bộ tiền cọc khi bên thuê chấm dứt trước hạn, kể cả khi đã báo trước, hoặc không nêu rõ trường hợp nào mất cọc, mất bao nhiêu."
+    chunk_ids: [blds2015-d328, blds2015-d418-nguyenvan, lno2023-d172-k4]
+    severity: medium
+    action: ask_lender
+    title: Có thể mất toàn bộ tiền cọc khi trả nhà sớm
+    impact: Khoản cọc lớn có thể không được hoàn lại nếu hoàn cảnh buộc bạn chuyển đi.
+    explanation: "Khoản 2 Điều 328 BLDS 2015 quy định tài sản đặt cọc được trả lại hoặc trừ vào tiền phải trả khi hợp đồng được thực hiện; mức phạt do các bên thỏa thuận (Điều 418). Khoản 4 Điều 172 Luật Nhà ở 2023 yêu cầu bên đơn phương chấm dứt báo trước ít nhất 30 ngày, trừ khi có thỏa thuận khác. Điều khoản giữ toàn bộ cọc mà không phân biệt đã báo trước hay chưa là bất lợi cho bạn."
+    questions:
+      - "Nếu tôi báo trước đúng hạn rồi trả nhà sớm thì có được hoàn cọc không, hoặc hoàn bao nhiêu?"
+  - code: TR04
+    name: Bên thuê phải tự sửa mọi hư hỏng
+    detection_hint: "Điều khoản bắt bên thuê chịu toàn bộ chi phí sửa chữa, kể cả hư hỏng lớn, hư hỏng do hao mòn tự nhiên hoặc không do lỗi bên thuê (mái dột, điện nước âm tường, kết cấu)."
+    chunk_ids: [blds2015-d477, blds2015-d479]
+    severity: medium
+    action: ask_lender
+    title: Bạn có thể phải tự trả chi phí sửa chữa lớn
+    impact: Có thể tốn tiền sửa những hư hỏng không do bạn gây ra.
+    explanation: "Khoản 1 Điều 477 BLDS 2015: bên cho thuê phải sửa chữa hư hỏng, khuyết tật của tài sản thuê, trừ hư hỏng nhỏ mà theo tập quán bên thuê tự sửa. Khoản 1 Điều 479: bên thuê bảo dưỡng, sửa chữa nhỏ và không chịu trách nhiệm về hao mòn tự nhiên."
+    questions:
+      - "Hư hỏng nào bên cho thuê chịu (điện, nước, mái, thiết bị có sẵn)? Có thể liệt kê rõ trong hợp đồng không?"
+  - code: TR05
+    name: Chủ nhà được cắt điện nước, khóa cửa, giữ đồ để ép trả tiền
+    detection_hint: "Điều khoản cho bên cho thuê ngừng cung cấp điện/nước, khóa cửa, vào phòng, giữ hoặc dọn đồ của bên thuê khi chậm trả hoặc tranh chấp."
+    chunk_ids: [blds2015-d478, lno2023-d172-k2]
+    severity: high
+    action: ask_lender
+    title: Chủ nhà có thể cắt điện nước hoặc khóa cửa khi bạn chậm trả
+    impact: Bạn có thể bị gián đoạn chỗ ở hoặc mất quyền tiếp cận đồ đạc của mình.
+    explanation: "Khoản 1 Điều 478 BLDS 2015: bên cho thuê phải bảo đảm quyền sử dụng tài sản ổn định cho bên thuê. Khi bên thuê không trả đủ tiền thuê từ 03 tháng trở lên, khoản 2 Điều 172 Luật Nhà ở 2023 cho bên cho thuê quyền đơn phương chấm dứt hợp đồng (phải báo trước theo khoản 4), không phải tự cắt dịch vụ hay khóa cửa."
+    questions:
+      - "Khi chậm trả, chủ nhà sẽ xử lý thế nào? Có thể bỏ điều khoản cắt điện nước, khóa cửa không?"
+  - code: TR06
+    name: Giá điện, nước, phí dịch vụ không rõ hoặc do chủ nhà tự quyết
+    detection_hint: "Giá điện, nước, phí dịch vụ, phí phát sinh không ghi mức cụ thể, ghi 'theo quy định của chủ nhà', hoặc cho chủ nhà tự thay đổi."
+    chunk_ids: [lno2023-d163]
+    severity: low
+    action: ask_lender
+    title: Chi phí điện, nước, dịch vụ chưa được ghi rõ
+    impact: Khó dự tính tổng chi phí hàng tháng; dễ phát sinh tranh chấp.
+    explanation: "Điều 163 Luật Nhà ở 2023 yêu cầu hợp đồng về nhà ở ghi giá giao dịch, thời hạn và phương thức thanh toán. Các khoản thu ngoài tiền thuê cũng nên có mức cụ thể và cách tính."
+    questions:
+      - "Giá điện, nước bao nhiêu một số/khối? Phí dịch vụ gồm những gì, có tăng trong thời hạn thuê không?"
+  - code: TR07
+    name: Hợp đồng tự chấm dứt khi chủ nhà bán nhà hoặc qua đời
+    detection_hint: "Điều khoản nói hợp đồng chấm dứt, bên thuê phải dọn đi khi chủ nhà bán/chuyển nhượng nhà hoặc khi chủ nhà chết."
+    chunk_ids: [lno2023-d173]
+    severity: medium
+    action: ask_lender
+    title: Bạn có thể phải dọn đi nếu chủ nhà bán nhà
+    impact: Mất chỗ ở trước hạn vì lý do không do bạn.
+    explanation: "Điều 173 Luật Nhà ở 2023: khi chủ sở hữu chết hoặc chuyển quyền sở hữu nhà đang cho thuê mà thời hạn thuê vẫn còn, bên thuê được tiếp tục thuê đến hết thời hạn, trừ trường hợp các bên có thỏa thuận khác. Điều khoản này là thỏa thuận khác bất lợi cho bạn."
+    questions:
+      - "Nếu nhà được bán, hợp đồng thuê của tôi có được người mua tiếp tục thực hiện không?"
+  - code: TR08
+    name: Phạt hoặc bồi thường quá mức khi trả nhà sớm
+    detection_hint: "Bên thuê chấm dứt sớm phải trả tiền thuê cho toàn bộ thời hạn còn lại, hoặc khoản phạt lớn ngoài tiền cọc."
+    chunk_ids: [blds2015-d418-nguyenvan, blds2015-d428-k1k2, lno2023-d172-k4]
+    severity: medium
+    action: ask_lender
+    title: Khoản phạt khi trả nhà sớm có thể rất lớn
+    impact: Bạn có thể phải trả nhiều hơn tiền cọc nếu cần chuyển đi.
+    explanation: "Mức phạt vi phạm do các bên thỏa thuận (Điều 418 BLDS 2015). Khoản 4 Điều 172 Luật Nhà ở 2023 cho phép đơn phương chấm dứt khi báo trước ít nhất 30 ngày, trừ khi có thỏa thuận khác. Hãy làm rõ mức phạt cụ thể trước khi ký."
+    questions:
+      - "Nếu tôi báo trước 30 ngày rồi trả nhà sớm thì phải trả những khoản nào, tối đa bao nhiêu?"
+
+# ── Quy tắc do code kiểm (số liệu đã xác nhận) ──
+rules:
+  RR01_DEPOSIT_MONTHS:
+    chunk_ids: [blds2015-d328]
+    threshold_months: 3
+    severity: medium
+    title: Tiền cọc cao so với tiền thuê
+    impact: Khoản tiền lớn bị giữ suốt thời gian thuê; rủi ro khó lấy lại khi kết thúc.
+    explanation: "Tiền cọc bằng {months} tháng tiền thuê, cao hơn mức tham khảo {threshold} tháng mà hệ thống dùng để cảnh báo (ngưỡng của sản phẩm, không phải quy định pháp luật). Điều 328 BLDS 2015: tiền cọc được trả lại hoặc trừ vào tiền phải trả khi hợp đồng được thực hiện."
+    questions:
+      - "Có thể giảm tiền cọc hoặc trừ dần vào tiền thuê các tháng cuối không?"
+  RR02_NO_REFUND_TERM:
+    chunk_ids: [blds2015-d328, blds2015-d482-k1]
+    severity: medium
+    title: Chưa ghi khi nào được hoàn cọc
+    impact: Bạn khó đòi lại tiền cọc đúng hạn khi trả nhà.
+    explanation: "Hợp đồng chưa ghi thời hạn bên cho thuê trả lại tiền cọc sau khi bạn trả nhà. Theo khoản 2 Điều 328 BLDS 2015, khi hợp đồng được thực hiện thì tài sản đặt cọc được trả lại hoặc trừ vào tiền phải trả."
+    questions:
+      - "Sau khi trả nhà bao nhiêu ngày thì tôi nhận lại cọc? Được trừ những khoản nào?"
+  RR03_NOTICE_ASYMMETRY:
+    chunk_ids: [lno2023-d172-k4]
+    severity: medium
+    title: Bạn phải báo trước lâu hơn chủ nhà
+    impact: Quyền chấm dứt hợp đồng của hai bên không cân bằng.
+    explanation: "Bạn phải báo trước {tenant} ngày khi trả nhà, trong khi chủ nhà chỉ cần báo trước {landlord} ngày. Khoản 4 Điều 172 Luật Nhà ở 2023 áp dụng chung mức ít nhất 30 ngày cho bên đơn phương chấm dứt, trừ khi các bên thỏa thuận khác."
+    questions:
+      - "Có thể để hai bên cùng báo trước một khoảng thời gian như nhau không?"
+  RR04_LONG_NOTICE:
+    chunk_ids: [lno2023-d172-k4]
+    threshold_days: 30
+    severity: low
+    title: Thời gian báo trước khi trả nhà dài hơn mức luật dùng làm mặc định
+    impact: Bạn cần lên kế hoạch chuyển đi sớm hơn.
+    explanation: "Hợp đồng yêu cầu bạn báo trước {tenant} ngày, dài hơn mức 30 ngày nêu tại khoản 4 Điều 172 Luật Nhà ở 2023 (luật cho phép các bên thỏa thuận khác)."
+    questions:
+      - "Có thể rút thời gian báo trước về 30 ngày không?"
+  RR05_NO_TERM:
+    chunk_ids: [lno2023-d171-k2a, blds2015-d474]
+    severity: low
+    title: Hợp đồng chưa ghi thời hạn thuê
+    impact: Chủ nhà có thể chấm dứt hợp đồng sau khi thông báo; kế hoạch ở lâu dài của bạn kém chắc chắn.
+    explanation: "Điểm a khoản 2 Điều 171 Luật Nhà ở 2023: nếu hợp đồng không xác định thời hạn thì hợp đồng chấm dứt sau 90 ngày kể từ ngày bên cho thuê thông báo việc chấm dứt."
+    questions:
+      - "Có thể ghi rõ thời hạn thuê (ví dụ 12 tháng) và điều kiện gia hạn không?"
+
+# ── Câu chữ báo cáo ──
+headline:
+  safe: "Chưa thấy điểm bất lợi trong các nội dung đã kiểm tra của hợp đồng thuê nhà."
+  caution: "Hợp đồng thuê nhà có {count} điểm nên làm rõ hoặc thương lượng trước khi ký."
+  insufficient: "Chưa đủ số liệu để đánh giá hợp đồng thuê nhà (thiếu {missing})."
+disclaimer: "Kết quả chỉ để tham khảo, không thay thế tư vấn pháp lý. Các căn cứ trích dẫn là nguyên văn Luật Nhà ở 2023 và Bộ luật Dân sự 2015 nhưng chưa được người có chuyên môn luật duyệt; mức cảnh báo vì vậy được giới hạn."

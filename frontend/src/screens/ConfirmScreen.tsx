@@ -17,6 +17,7 @@ import RepaymentEditor, { type RepaymentDraft } from "../components/confirm/Repa
 import ExtraTerms from "../components/confirm/ExtraTerms";
 import LenderKindSelect from "../components/upload/LenderKindSelect";
 import { vi } from "../i18n/vi";
+import RentalConfirmScreen from "./RentalConfirmScreen";
 
 function initialEdits(data: Snapshot): Edits {
   const extraction = data.extraction!;
@@ -116,6 +117,8 @@ export default function ConfirmScreen() {
       target?.focus({ preventScroll: true });
     });
   }
+  // Hợp đồng thuê nhà ở (ADR 0005) có bộ trường và màn kiểm tra riêng.
+  if (data?.contract_type === "rental_housing") return <RentalConfirmScreen sessionId={sessionId} />;
   return <IntakeLayout step={2}><SplitPane document={<DocumentViewer pages={pages} highlights={highlights} activePage={activePage} onPageChange={setActivePage} onSelect={id => { setOnlyPending(false); requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center", behavior: "smooth" })); }} />}>
     {!data && !error && <p role="status">{vi.confirm.loading}</p>}
     {error && <div className="error" role="alert">{errorMessage(error)}<div className="actions"><button onClick={() => { if (extraction && edits) { setError(undefined); setEdits({ ...edits }); } else setReload(n => n + 1); }}>{extraction && edits ? "Kiểm tra lại dữ liệu" : vi.confirm.retry}</button></div></div>}

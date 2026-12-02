@@ -21,14 +21,25 @@ from app.contracts.chat import ChatAnswer, ChatHistory, ChatTurn
 from app.contracts.classification import Classification
 from app.contracts.enums import BranchStatus, LenderKind, Scope
 from app.contracts.errors import AppError
-from app.contracts.extraction import ExtractionResult
+from app.contracts.extraction import Clause, ExtractionResult
 from app.contracts.finding import Finding
 from app.contracts.ingest import UploadedFile
 from app.contracts.intake_api import IntakeSnapshot, UploadPayload
 from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
+from app.contracts.rental import (
+    RentalEdits,
+    RentalExtraction,
+    RentalFieldSpec,
+    RentalSnapshot,
+)
 from app.contracts.report import AggregatedResult, Report
 from app.contracts.review import ClauseReviewResult
-from app.contracts.session_api import DevAnalyzeRequest, DevAnalyzeResponse, SessionTimings
+from app.contracts.session_api import (
+    DevAnalyzeRequest,
+    DevAnalyzeResponse,
+    SessionProgress,
+    SessionTimings,
+)
 from app.modules.aggregate import service as aggregate
 from app.modules.chat import service as chat
 from app.modules.classify import service as classify
@@ -36,10 +47,13 @@ from app.modules.clause_analysis import service as clause_analysis
 from app.modules.confirm import service as confirm
 from app.modules.explain import service as explain
 from app.modules.extraction import service as extraction_module
+from app.modules.extraction.pii import redact
 from app.modules.ingest import service as ingest
 from app.modules.output_guard import service as output_guard
+from app.modules.rental import service as rental_module
 from app.modules.rule_engine import service as rule_engine
 from app.platform.knowledge.models import KnowledgeBase
+from app.platform.llm.budget import progress_sink
 from app.platform.llm.fake import FakeLLM
 from app.platform.observability.logging import TimingSink, timed
 from app.platform.storage.sessions import Session, SessionStore
@@ -47,6 +61,14 @@ from app.platform.storage.sessions import Session, SessionStore
 from .fixtures import FixtureCatalog
 
 log = logging.getLogger(__name__)
+
+HISTORY_VERDICT = {
+    "safe": "An toàn theo dữ liệu đã kiểm tra",
+    "caution": "Cần cân nhắc",
+    "high_risk": "Rủi ro cao",
+    "insufficient": "Chưa đủ căn cứ",
+}
+"""Nhãn kết luận trong tiêu đề bản ghi lịch sử (khớp ReportScreen)."""
 EMPTY_CLAUSES = {"findings": []}
 
 
@@ -120,7 +142,9 @@ class Pipeline:
             session.status = "uploaded"
             return self._snapshot(session)
 
-    def extract(self, session_id: str, lender_kind: LenderKind):
+    def extract(self, session_id: str, lender_kind: LenderKind, contract_type: str = "loan"):
+        if contract_type not in {"loan", "rental_housing"}:
+            raise AppError("CONTRACT_TYPE_INVALID", "Loại hợp đồng chưa được hỗ trợ.")
         session = self.store.get(session_id)
         with session.lock:
             if session.status == "extracting":
@@ -133,10 +157,23 @@ class Pipeline:
             generation, pages, digests = session.generation, session.page_set, session.upload_hashes
             self._reset(session, keep_pages=True)
             session.status = "extracting"
-        case = None
+            session.progress = []
+            session.contract_type = contract_type
+
+        def report(code: str, info: dict) -> None:
+            # Lượt đọc cũ (đã bị upload mới thay thế) không được ghi vào tiến độ lượt mới.
+            if generation == session.generation:
+                session.record_progress(code, info)
+
+        case = rental = None
         try:
-            with timed(log, "extraction", session.id, session.record_timing):
-                if self.extraction_mode == "fixture":
+            with (
+                progress_sink(report),
+                timed(log, "extraction", session.id, session.record_timing),
+            ):
+                if contract_type == "rental_housing":
+                    rental = self._read_rental(pages, session)
+                elif self.extraction_mode == "fixture":
                     case = self.catalog.match(digests)
                     extraction = ExtractionResult.model_validate(
                         self.catalog.require(case, "extraction.json")
@@ -155,15 +192,19 @@ class Pipeline:
                         facts_llm=self.clause_llm,
                         cache=session.reading_cache,
                     )
-            with timed(log, "classify", session.id, session.record_timing):
-                classification = classify.run(extraction, lender_kind, self.kb)
+            if rental is None:
+                report("classify", {})
+                with timed(log, "classify", session.id, session.record_timing):
+                    classification = classify.run(extraction, lender_kind, self.kb)
         except AppError as exc:
+            report("failed", {"error_code": exc.code})
             with session.lock:
                 if generation == session.generation:
                     session.status, session.error = "failed", {"code": exc.code}
             raise
         except Exception:
             # A bad provider payload must not leave the session stuck in extracting.
+            report("failed", {"error_code": "EXTRACTION_INTERNAL_ERROR"})
             with session.lock:
                 if generation == session.generation:
                     session.status, session.error = "failed", {"code": "EXTRACTION_INTERNAL_ERROR"}
@@ -174,8 +215,14 @@ class Pipeline:
         with session.lock:
             if session.deleted or generation != session.generation:
                 raise AppError("SESSION_STALE", "Ảnh đã thay đổi trong lúc đọc. Hãy thử lại.")
+            if rental is not None:
+                session.rental, session.status = rental, "ready"
+                session.record_progress("done", {})
+                self._start_rental_review(session)
+                return self._snapshot(session)
             session.extraction, session.classification = extraction, classification
             session.fixture_case = case
+            session.record_progress("done", {})
             session.status = (
                 "out_of_scope" if classification.scope is Scope.OUT_OF_SCOPE else "ready"
             )
@@ -186,6 +233,124 @@ class Pipeline:
         session = self.store.get(session_id)
         with session.lock:
             return self._snapshot(session)
+
+    # ── Hợp đồng thuê nhà ở (ADR 0005) ──
+    def _read_rental(self, pages, session: Session) -> RentalExtraction:
+        """Đọc trang (dùng chung với hợp đồng vay) rồi trích trường thuê nhà qua TEXT_LLM."""
+        if self.vision_llm is None or self.clause_llm is None:
+            raise AppError(
+                "LLM_NOT_CONFIGURED",
+                "Hợp đồng thuê nhà cần dịch vụ AI (VISION_LLM và TEXT_LLM trong .env).",
+            )
+        clauses, readings, _ = extraction_module.read_clauses(
+            pages,
+            self.vision_llm,
+            self.kb,
+            config=self.extraction_config,
+            cache=session.reading_cache,
+        )
+        return rental_module.extract(
+            clauses, self.clause_llm, self.kb, chosen="rental_housing", page_readings=readings
+        )
+
+    def _start_rental_review(self, session: Session) -> None:
+        """AI rà soát bẫy điều khoản chạy nền ngay sau khi đọc xong (như hợp đồng vay)."""
+        self._cancel_clause(session)
+        if session.rental is None or session.deleted:
+            return
+        llm, clauses, generation, sid = (
+            self.clause_llm,
+            session.rental.clauses,
+            session.generation,
+            session.id,
+        )
+
+        def job():
+            with session.lock:
+                if session.deleted or generation != session.generation:
+                    raise AppError("SESSION_STALE", "Phiên đã thay đổi hoặc bị xóa.")
+            if llm is None:
+                raise AppError("LLM_NOT_CONFIGURED", "Chưa cấu hình LLM phân tích điều khoản.")
+            with timed(log, "clause_analysis", sid, session.record_timing):
+                return rental_module.review(clauses, llm, self.kb)
+
+        session.clause_task, session.clause_key = self.executor.submit(job), ("rental",)
+        session.clause_generation += 1
+
+    def _rental_snapshot(self, session: Session) -> RentalSnapshot:
+        if session.status == "created":
+            raise AppError("SESSION_NO_PAGES", "Hãy tải ảnh hợp đồng trước.")
+        if session.contract_type != "rental_housing":
+            raise AppError("CONTRACT_TYPE_MISMATCH", "Phiên này không phải hợp đồng thuê nhà.")
+        pages = session.page_set.pages if session.page_set else []
+        return RentalSnapshot(
+            session_id=session.id,
+            status=session.status if session.status != "out_of_scope" else "ready",
+            extraction=session.rental,
+            confirmed=session.rental_confirmed,
+            page_urls=[f"/api/sessions/{session.id}/pages/{p.page_no}/image" for p in pages],
+            page_quality=[p.quality for p in pages],
+            field_specs=[
+                RentalFieldSpec(path=f.path, label=f.label, kind=f.kind, required=f.required)
+                for f in (self.kb.rental.fields if self.kb.rental else [])
+            ],
+        )
+
+    def rental_snapshot(self, session_id: str) -> RentalSnapshot:
+        session = self.store.get(session_id)
+        with session.lock:
+            return self._rental_snapshot(session)
+
+    def confirm_rental(self, session_id: str, edits: RentalEdits) -> RentalSnapshot:
+        session = self.store.get(session_id)
+        with session.lock:
+            if session.contract_type != "rental_housing" or session.rental is None:
+                raise AppError("CONFIRM_NOT_READY", "Chưa có dữ liệu hợp đồng thuê để xác nhận.")
+            current = session.rental_confirmed
+            if (
+                edits.based_on_version is not None
+                and current is not None
+                and edits.based_on_version != current.version
+            ):
+                raise AppError("CONFIRM_CONFLICT", "Số liệu đã được xác nhận ở nơi khác.")
+            with timed(log, "confirm", session.id, session.record_timing):
+                confirmed = rental_module.confirm(
+                    session.rental,
+                    edits,
+                    self.kb,
+                    version=(current.version + 1) if current else 1,
+                )
+            session.rental_confirmed = confirmed
+            session.status, session.report, session.report_key = "confirmed", None, None
+            if session.clause_task is None:
+                self._start_rental_review(session)
+            return self._rental_snapshot(session)
+
+    def _rental_report(self, session: Session) -> Report:
+        with session.lock:
+            extraction, confirmed = session.rental, session.rental_confirmed
+            task, clause_gen = session.clause_task, session.clause_generation
+            if extraction is None or confirmed is None:
+                raise AppError("REPORT_NOT_READY", "Hãy xác nhận số liệu trước khi xem kết quả.")
+            key = ("rental", confirmed.hash, clause_gen)
+            if session.report is not None and session.report_key == key:
+                return session.report
+        sink = session.record_timing
+        with timed(log, "report", session.id, sink):
+            with timed(log, "clause_wait", session.id, sink):
+                result, status = self._clause(task)
+            report = rental_module.build_report(confirmed, extraction, result, status, self.kb)
+        with session.lock:
+            current = (
+                "rental",
+                session.rental_confirmed.hash if session.rental_confirmed else None,
+                session.clause_generation,
+            )
+            if session.deleted or current != key:
+                raise AppError("SESSION_STALE", "Kết quả đã thay đổi. Hãy tải lại báo cáo.")
+            if status is not BranchStatus.TIMEOUT:
+                session.report, session.report_key = report, key
+        return report
 
     def review(self, session_id: str, edits: ConfirmEdits):
         """Hưng review port: read-only, uses the same session lock/version as confirm."""
@@ -237,6 +402,8 @@ class Pipeline:
 
     def report(self, session_id: str) -> Report:
         session = self.store.get(session_id)
+        if session.contract_type == "rental_housing":
+            return self._rental_report(session)
         with session.lock:
             extraction, classification = session.extraction, session.classification
             confirmed, task = session.confirmed, session.clause_task
@@ -277,7 +444,10 @@ class Pipeline:
         session = self.store.get(session_id)
         with session.lock:
             session.report, session.report_key, session.clause_key = None, None, None
-            self._start_clause(session)
+            if session.contract_type == "rental_housing":
+                self._start_rental_review(session)
+            else:
+                self._start_clause(session)
         return self.report(session_id)
 
     def analyze(
@@ -346,13 +516,20 @@ class Pipeline:
                 # Báo cáo đã đổi (sửa số liệu, đổi loại bên cho vay): hội thoại cũ không còn đúng.
                 session.chat_turns, session.chat_report_hash = [], report.input_hash
             history, confirmed = list(session.chat_turns), session.confirmed
+            clauses = (
+                session.rental.clauses
+                if session.contract_type == "rental_housing" and session.rental
+                else extraction.clauses
+                if extraction
+                else []
+            )
         with timed(log, "chat", session.id, session.record_timing):
             answer, citations, outcome = chat.run(
                 message,
                 history,
                 report,
                 confirmed,
-                extraction.clauses if extraction else [],
+                clauses,
                 self.kb,
                 self.chat_llm,
             )
@@ -380,6 +557,100 @@ class Pipeline:
                 report_input_hash=report.input_hash,
             )
 
+    # ── Lịch sử (ADR 0004 bước 3–5): pipeline chỉ chuẩn bị dữ liệu, API ghi vào CSDL ──
+    def claim(self, session_id: str, user_id: str) -> None:
+        """Gắn phiên khách với người vừa đăng nhập; phiên của người khác → coi như không có."""
+        session = self.store.get(session_id)
+        with session.lock:
+            if session.owner_id is None:
+                session.owner_id = user_id
+            elif session.owner_id != user_id:
+                raise AppError("SESSION_NOT_FOUND", "Không tìm thấy phiên. Hãy bắt đầu lại.")
+
+    def history_record(self, session_id: str) -> dict:
+        """Dữ liệu để lưu: báo cáo hiện tại, số liệu đã xác nhận, điều khoản ĐÃ CHE dữ liệu cá
+        nhân. Không có ảnh (ADR 0004 §6 câu 3). Báo cáo phải tính xong mới lưu được."""
+        report = self.report(session_id)  # REPORT_NOT_READY nếu chưa xác nhận số liệu
+        session = self.store.get(session_id)
+        with session.lock:
+            extraction, confirmed = session.extraction, session.confirmed
+            rental, rental_confirmed = session.rental, session.rental_confirmed
+        patterns = self.kb.intake.pii_patterns
+        source = rental.clauses if rental else extraction.clauses if extraction else []
+        clauses = [redact(c.model_dump(mode="json"), patterns) for c in source]
+        verdict = HISTORY_VERDICT.get(str(report.verdict), "")
+        if report.contract_type == "rental_housing":
+            rent = report.rental.monthly_rent if report.rental else None
+            title = (
+                f"Hợp đồng thuê nhà {rent:,} đ/tháng".replace(",", ".")
+                if rent
+                else "Hợp đồng thuê nhà"
+            ) + (f" · {verdict}" if verdict else "")
+            return {
+                "title": title,
+                "report": report,
+                "confirmed": rental_confirmed.model_dump(mode="json") if rental_confirmed else None,
+                "clauses": clauses,
+            }
+        principal = confirmed.principal_stated.value if confirmed else None
+        title = (
+            f"Hợp đồng vay {principal:,} đ".replace(",", ".") if principal else "Hợp đồng vay"
+        ) + (f" · {verdict}" if verdict else "")
+        return {
+            "title": title,
+            "report": report,
+            "confirmed": confirmed.model_dump(mode="json") if confirmed else None,
+            "clauses": clauses,
+        }
+
+    def chat_on_record(
+        self, message: str, history: list[ChatTurn], report: Report, confirmed, clauses
+    ) -> tuple[list[ChatTurn], ChatAnswer]:
+        """Chatbot trên bản ghi lịch sử: cùng module chat, cùng kiểm nguồn/số như phiên khách."""
+        asked = sum(t.role == "user" for t in history)
+        if asked >= self.chat_max_questions:
+            raise AppError(
+                "CHAT_LIMIT_REACHED",
+                "Bạn đã dùng hết số câu hỏi cho hợp đồng này.",
+                {"limit": self.chat_max_questions},
+            )
+        if self.chat_llm is None:
+            raise AppError("LLM_NOT_CONFIGURED", "Chưa cấu hình dịch vụ AI cho trợ lý hỏi đáp.")
+        answer, citations, outcome = chat.run(
+            message,
+            history,
+            report,
+            # Hợp đồng thuê: số liệu đã nằm trong report.rental; không ép vào ConfirmedLoanInfo.
+            ConfirmedLoanInfo.model_validate(confirmed)
+            if confirmed and report.contract_type == "loan"
+            else None,
+            [Clause.model_validate(c) for c in clauses],
+            self.kb,
+            self.chat_llm,
+        )
+        now = datetime.now(UTC)
+        turns = [
+            ChatTurn(role="user", content=message, created_at=now),
+            ChatTurn(
+                role="assistant",
+                content=answer,
+                citations=citations,
+                outcome=outcome,
+                created_at=now,
+            ),
+        ]
+        result = ChatAnswer(
+            answer=answer,
+            citations=citations,
+            outcome=outcome,
+            questions_left=max(self.chat_max_questions - asked - 1, 0),
+            report_input_hash=report.input_hash,
+        )
+        return turns, result
+
+    def questions_left(self, history: list[ChatTurn]) -> int:
+        return max(self.chat_max_questions - sum(t.role == "user" for t in history), 0)
+
     def timings(self, session_id: str) -> SessionTimings:
         session = self.store.get(session_id)
         with session.lock:
@@ -388,6 +659,17 @@ class Pipeline:
                 status=session.status,
                 steps=list(session.timings),
                 truncated=session.timings_truncated,
+            )
+
+    def progress(self, session_id: str) -> SessionProgress:
+        session = self.store.get(session_id)
+        with session.lock:
+            return SessionProgress(
+                session_id=session.id,
+                status=session.status,
+                generation=session.generation,
+                server_time=datetime.now(UTC),
+                events=list(session.progress),
             )
 
     def page_image(self, session_id: str, page_no: int) -> Path:
@@ -474,6 +756,7 @@ class Pipeline:
         session.extraction = session.classification = session.confirmed = None
         session.edits = session.report = session.report_key = session.error = None
         session.fixture_case = None
+        session.rental = session.rental_confirmed = None
         session.chat_turns, session.chat_report_hash = [], None
         self._cancel_clause(session)
 
@@ -543,6 +826,7 @@ class Pipeline:
         if session.status == "created":
             raise AppError("SESSION_NO_PAGES", "Hãy tải ảnh hợp đồng trước.")
         pages = session.page_set.pages if session.page_set else []
+        confirmed = session.rental_confirmed or session.confirmed
         return IntakeSnapshot(
             session_id=session.id,
             status=session.status,
@@ -551,6 +835,8 @@ class Pipeline:
             confirmed=session.confirmed,
             page_urls=[f"/api/sessions/{session.id}/pages/{p.page_no}/image" for p in pages],
             page_quality=[p.quality for p in pages],
+            contract_type=session.contract_type,
+            confirmed_hash=confirmed.hash if confirmed else None,
         )
 
 

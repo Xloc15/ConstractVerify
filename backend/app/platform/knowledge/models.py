@@ -182,6 +182,57 @@ class Templates(_Model):
 # ── Tổng ──
 
 
+# ── rental/rental.vi.yaml (ADR 0005, hợp đồng thuê nhà ở) ──
+
+
+class RentalField(_Model):
+    path: str = Field(pattern=r"^[a-z_]+$")
+    label: str
+    kind: str = Field(pattern=r"^(money|count|date|text)$")
+    required: bool = False
+    hint: str = ""
+
+
+class RentalTrap(_Model):
+    code: str = Field(pattern=r"^TR\d{2}$")
+    name: str
+    detection_hint: str
+    chunk_ids: list[str] = Field(min_length=1)
+    severity: Severity
+    action: Action
+    title: str
+    impact: str
+    explanation: str
+    questions: list[str] = []
+
+
+class RentalRule(_Model):
+    chunk_ids: list[str] = Field(min_length=1)
+    severity: Severity
+    title: str
+    impact: str
+    explanation: str
+    """Có thể chứa {months}, {threshold}, {tenant}, {landlord}: code điền số đã xác nhận."""
+    questions: list[str] = []
+    threshold_months: Decimal | None = None
+    threshold_days: int | None = None
+
+
+class RentalKnowledge(_Model):
+    version: str
+    review_status: str
+    max_type_unverified: FindingType
+    detection: dict[str, list[str]]
+    fields: list[RentalField]
+    traps: list[RentalTrap]
+    rules: dict[str, RentalRule]
+    headline: dict[str, str]
+    disclaimer: str
+
+    def field(self, path: str) -> RentalField:
+        return next(f for f in self.fields if f.path == path)
+
+
 class KnowledgeBase(_Model):
     """Toàn bộ tri thức. `intake` là phần Hưng dùng (contracts/intake.py)."""
 
@@ -194,7 +245,9 @@ class KnowledgeBase(_Model):
     guard: GuardConfig
     display: DisplayRules = DisplayRules()
     glossary: dict[str, GlossaryTerm]
-    """Gộp glossary/confirm.vi.yaml + glossary/legal.vi.yaml (khóa không trùng)."""
+    """Gộp glossary/confirm.vi.yaml + legal.vi.yaml + rental.vi.yaml (khóa không trùng)."""
+    rental: RentalKnowledge | None = None
+    """Tri thức hợp đồng thuê nhà ở; None nếu thư mục knowledge/ không có rental/."""
 
     def rule_set(self, name: str) -> RuleSetDef:
         return self.rules.rule_sets[name]

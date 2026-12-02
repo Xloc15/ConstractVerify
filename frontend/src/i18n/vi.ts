@@ -35,7 +35,7 @@ export const vi = {
       "Tệp được gửi tới dịch vụ AI chỉ để đọc nội dung hợp đồng.",
       `Tệp và kết quả tự xóa sau ${min} phút, hoặc ngay khi bạn bấm "Xóa dữ liệu".`,
       "Số CCCD và số điện thoại được che trong nhật ký hệ thống.",
-      "Không cần tạo tài khoản.",
+      "Không cần tạo tài khoản. Nếu đăng nhập, bạn có thể chủ động lưu kết quả (đã che thông tin cá nhân, không lưu ảnh) và xóa bất cứ lúc nào.",
     ],
     flow: (min: number) => [
       { title: "Trình duyệt của bạn", note: "Bạn chọn tệp và xác nhận số liệu" },
