@@ -21,6 +21,6 @@ export default function FieldEditor({ label, value, type = "number", source, onC
       <button type="button" onClick={save}>{ui.save}</button><button type="button" onClick={() => { setEditing(false); onEditing?.(false); }}>{ui.cancel}</button></> : <><p>{value == null ? "—" : typeof value === "number" ? value.toLocaleString("vi-VN") : value}</p>
       <button type="button" aria-label={ui.edit(label)} onClick={() => { setDraft(value == null ? "" : String(value)); setEditing(true); onEditing?.(true); }}>{ui.editLabel}</button></>}
     {source.status !== "found" && <span className="badge">{ui.status[source.data_state ?? source.status] ?? vi.confirm.missing}</span>}
-    {(source.evidence?.quote || source.raw_text) && <blockquote className="evidence">{source.evidence?.quote || source.raw_text}</blockquote>}
+    {(source.evidence?.quote || source.raw_text) && <><p className="muted">Nguồn trích xuất ban đầu; giá trị bạn sửa cần được đối chiếu riêng.</p><blockquote className="evidence">{source.evidence?.quote || source.raw_text}</blockquote></>}
   </div>;
 }

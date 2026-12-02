@@ -207,3 +207,18 @@ it("shows retained partial source facts on confirmation", async () => {
   expect(screen.getByText("Thời hạn vay: .... (một) năm")).toBeInTheDocument();
   expect(screen.getByText(/Tài liệu khai báo loại bên cho vay/)).toBeInTheDocument();
 });
+
+
+it("reopens confirmed values without resending them as user overrides", async () => {
+  const previous = (await import("../../backend/tests/fixtures/cases/case01_clean/confirmed.json")).default;
+  api.snapshot.mockResolvedValue({ session_id: "s1", status: "confirmed", extraction: raw,
+    classification: { scope: "in_scope", lender_kind_user: "individual", lender_kind: "individual" },
+    confirmed: { ...previous, amount_received: { ...previous.amount_received, value: 9000000, source: "user_edited" } } });
+  api.review.mockResolvedValue({ extraction_id: raw.extraction_id, pending_count: 0, pending: [], fields: [] });
+  render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen />} /></Routes></MemoryRouter>);
+  expect(await screen.findByText("9.000.000")).toBeInTheDocument();
+  await waitFor(() => expect(api.review).toHaveBeenCalled());
+  const edits = api.review.mock.calls[0][1];
+  expect(edits.based_on_version).toBe(previous.version);
+  expect(edits.field_overrides).toEqual({});
+});

@@ -476,6 +476,11 @@ export interface components {
             rule_set: components["schemas"]["RuleSet"] | null;
             /** Conflict */
             conflict: boolean;
+            /**
+             * Reason Explanations
+             * @default []
+             */
+            reason_explanations: string[];
             /** Reason Codes */
             reason_codes: string[];
             /** Input Hash */
@@ -496,6 +501,11 @@ export interface components {
             rule_set: components["schemas"]["RuleSet"] | null;
             /** Conflict */
             conflict: boolean;
+            /**
+             * Reason Explanations
+             * @default []
+             */
+            reason_explanations: string[];
             /** Reason Codes */
             reason_codes: string[];
             /** Input Hash */
@@ -601,10 +611,35 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             /**
+             * Additional Explanations
+             * @default []
+             */
+            additional_explanations: components["schemas"]["FieldExplanation-Output"][];
+            /** Classification Hash */
+            classification_hash: string | null;
+            /**
+             * Scope Explanations
+             * @default []
+             */
+            scope_explanations: string[];
+            /**
              * Confidence Threshold
              * @default 0.8
              */
             confidence_threshold: number;
+        };
+        /** ConfirmationChange */
+        ConfirmationChange: {
+            /** Version */
+            version: number;
+            /** Path */
+            path: string;
+            /** Before Json */
+            before_json: string;
+            /** After Json */
+            after_json: string;
+            /** Source */
+            source: string;
         };
         /**
          * ConfirmedLoanInfo
@@ -648,6 +683,7 @@ export interface components {
              * @default []
              */
             unresolved: components["schemas"]["UnresolvedField"][];
+            intake_explanation?: components["schemas"]["IntakeExplanation-Input"] | null;
         };
         /**
          * ConfirmedLoanInfo
@@ -691,6 +727,7 @@ export interface components {
              * @default []
              */
             unresolved: components["schemas"]["UnresolvedField"][];
+            intake_explanation: components["schemas"]["IntakeExplanation-Output"] | null;
         };
         /**
          * ConfirmedMoneyItem
@@ -1161,6 +1198,90 @@ export interface components {
              */
             evidence_review_pages: number[];
         };
+        /** FieldExplanation */
+        "FieldExplanation-Input": {
+            /** Path */
+            path: string;
+            /** Extraction Id */
+            extraction_id: string;
+            /** Original Value Json */
+            original_value_json: string;
+            /** Current Value Json */
+            current_value_json: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "extracted" | "user_edited" | "derived";
+            /** Changed From Extraction */
+            changed_from_extraction: boolean;
+            /** Source Text */
+            source_text?: string | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["SourceReference-Input"][];
+            /**
+             * Component Paths
+             * @default []
+             */
+            component_paths: string[];
+            /**
+             * Reason Codes
+             * @default []
+             */
+            reason_codes: string[];
+            /**
+             * Dependency Paths
+             * @default []
+             */
+            dependency_paths: string[];
+            /** Confirmed Version */
+            confirmed_version?: number | null;
+        };
+        /** FieldExplanation */
+        "FieldExplanation-Output": {
+            /** Path */
+            path: string;
+            /** Extraction Id */
+            extraction_id: string;
+            /** Original Value Json */
+            original_value_json: string;
+            /** Current Value Json */
+            current_value_json: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "extracted" | "user_edited" | "derived";
+            /** Changed From Extraction */
+            changed_from_extraction: boolean;
+            /** Source Text */
+            source_text: string | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["SourceReference-Output"][];
+            /**
+             * Component Paths
+             * @default []
+             */
+            component_paths: string[];
+            /**
+             * Reason Codes
+             * @default []
+             */
+            reason_codes: string[];
+            /**
+             * Dependency Paths
+             * @default []
+             */
+            dependency_paths: string[];
+            /** Confirmed Version */
+            confirmed_version: number | null;
+        };
         /**
          * FieldStatus
          * @enum {string}
@@ -1558,6 +1679,90 @@ export interface components {
          * @enum {string}
          */
         InconsistencyType: "words_vs_digits" | "stated_vs_received" | "term_vs_schedule" | "schedule_sum_mismatch" | "fee_bundled_in_schedule" | "other";
+        /** IntakeExplanation */
+        "IntakeExplanation-Input": {
+            /**
+             * Explanation Version
+             * @default intake-v1
+             * @constant
+             */
+            explanation_version: "intake-v1";
+            /** Extraction Id */
+            extraction_id: string;
+            /** Confirmed Version */
+            confirmed_version: number;
+            /** Confirmed Hash */
+            confirmed_hash: string;
+            /** Classification Hash */
+            classification_hash: string;
+            /**
+             * Fields
+             * @default []
+             */
+            fields: components["schemas"]["FieldExplanation-Input"][];
+            /**
+             * Changes
+             * @default []
+             */
+            changes: components["schemas"]["ConfirmationChange"][];
+            /**
+             * Dispositions Json
+             * @default {}
+             */
+            dispositions_json: string;
+            /**
+             * History Truncated
+             * @default false
+             */
+            history_truncated: boolean;
+            /**
+             * History Complete
+             * @default true
+             */
+            history_complete: boolean;
+        };
+        /** IntakeExplanation */
+        "IntakeExplanation-Output": {
+            /**
+             * Explanation Version
+             * @default intake-v1
+             * @constant
+             */
+            explanation_version: "intake-v1";
+            /** Extraction Id */
+            extraction_id: string;
+            /** Confirmed Version */
+            confirmed_version: number;
+            /** Confirmed Hash */
+            confirmed_hash: string;
+            /** Classification Hash */
+            classification_hash: string;
+            /**
+             * Fields
+             * @default []
+             */
+            fields: components["schemas"]["FieldExplanation-Output"][];
+            /**
+             * Changes
+             * @default []
+             */
+            changes: components["schemas"]["ConfirmationChange"][];
+            /**
+             * Dispositions Json
+             * @default {}
+             */
+            dispositions_json: string;
+            /**
+             * History Truncated
+             * @default false
+             */
+            history_truncated: boolean;
+            /**
+             * History Complete
+             * @default true
+             */
+            history_complete: boolean;
+        };
         /** IntakeSnapshot */
         IntakeSnapshot: {
             /**
@@ -2218,6 +2423,7 @@ export interface components {
              * @default false
              */
             confirmed: boolean;
+            explanation: components["schemas"]["FieldExplanation-Output"] | null;
         };
         /** ReviewObservation */
         ReviewObservation: {
@@ -2489,6 +2695,32 @@ export interface components {
              * @enum {string}
              */
             state: "partial" | "not_applicable" | "needs_review";
+        };
+        /** SourceReference */
+        "SourceReference-Input": {
+            /** Extraction Id */
+            extraction_id: string;
+            evidence: components["schemas"]["Evidence-Input"];
+            /** Location Checked */
+            location_checked: boolean;
+            /**
+             * Context Only
+             * @default true
+             */
+            context_only: boolean;
+        };
+        /** SourceReference */
+        "SourceReference-Output": {
+            /** Extraction Id */
+            extraction_id: string;
+            evidence: components["schemas"]["Evidence-Output"];
+            /** Location Checked */
+            location_checked: boolean;
+            /**
+             * Context Only
+             * @default true
+             */
+            context_only: boolean;
         };
         /** SourceUnit */
         "SourceUnit-Input": {

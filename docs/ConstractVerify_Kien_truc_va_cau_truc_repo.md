@@ -417,3 +417,8 @@ unaccounted_amounts để Confirm buộc xử lý. Tín hiệu scope bị loại
 tự áp luật dân sự; aggregate giữ partial thay SAFE. Không đổi ConfirmedLoanInfo
 hay hash/tính toán. Metadata này không chứng minh dữ liệu đã được người duyệt.
 Chi tiết: [FIX-007](Hung/FIX007_EXTRACTION_RECOVERY_2026-12-01.md).
+
+
+## XAI đầu vào — triển khai đợt 1 (2026-12-02)
+
+Giữ nguyên luồng pipeline. Hưng dựng metadata truy nguồn trong module confirm, lưu cùng ConfirmedLoanInfo và trình bày ở ConfirmScreen. Không thêm request LLM, worker, endpoint hoặc storage riêng. Metadata có version/hash và không làm thay đổi hash tính toán. Lộc nối tiếp trace tính toán/luật/báo cáo trong đợt riêng; xem `Hung/XAI_INTAKE_V1.md` để biết giới hạn và hợp đồng bàn giao.

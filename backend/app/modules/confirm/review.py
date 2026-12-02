@@ -1,6 +1,7 @@
 from app.contracts.confirmation import ConfirmView, ReviewItem
 
 from .linking import valid_link
+from .provenance import field_explanation, selected
 
 CORE = ("principal_stated", "amount_received", "disbursement_date", "interest", "repayment")
 
@@ -10,17 +11,15 @@ def build(extraction, edits, previous, overrides):
     for name in CORE:
         original = getattr(extraction.fields, name)
         path = f"fields.{name}"
-        prev = getattr(previous, {"interest": "stated_interest"}.get(name, name), None)
-        value = overrides.get(name, prev.value if prev is not None else original.value)
+        value, source = selected(extraction, previous, overrides, name)
         fields.append(
             ReviewItem(
                 path=path,
                 value=value,
                 status=original.status,
                 data_state=original.data_state,
-                source="user_edited"
-                if name in overrides
-                else (prev.source if prev else "extracted"),
+                source=source,
+                explanation=field_explanation(extraction, name, value, source),
                 page=original.evidence.page if original.evidence else None,
                 quote=original.evidence.quote if original.evidence else original.raw_text,
                 confidence=original.confidence,
@@ -38,7 +37,7 @@ def build(extraction, edits, previous, overrides):
         elif d and d.action == "part_of_field":
             name = (d.field or "").removeprefix("fields.")
             valid = name in type(extraction.fields).model_fields and valid_link(
-                u, d.field, overrides.get(name, getattr(extraction.fields, name).value)
+                u, d.field, selected(extraction, previous, overrides, name)[0]
             )
         elif d and d.money_item:
             items[f"m_from_{u.id}"] = d.money_item
@@ -59,10 +58,15 @@ def build(extraction, edits, previous, overrides):
         )
         if not valid:
             pending.append(path)
+    additional = [
+        field_explanation(extraction, name, *selected(extraction, previous, overrides, name))
+        for name in type(extraction.fields).model_fields if name not in CORE
+    ]
     return ConfirmView(
         extraction_id=extraction.extraction_id,
         based_on_version=previous.version if previous else None,
         pending_count=len(pending),
         pending=pending,
         fields=fields,
+        additional_explanations=additional,
     )

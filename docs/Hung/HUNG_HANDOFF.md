@@ -175,3 +175,8 @@ người dùng. Tập test cuối chưa được chạy; giữ riêng để trá
 - Người duyệt pháp lý bật verified; mapping T01–T14 và các luật ưu tiên.
 
 Các phụ thuộc này không được thay bằng response thành công giả trong app chính.
+
+
+## XAI intake-v1 (2026-12-02)
+
+Phần Hưng bổ sung `ConfirmView.fields[].explanation`, `additional_explanations`, `scope_explanations` và `ConfirmedLoanInfo.intake_explanation`. Không đổi chữ ký module hoặc quy tắc. Lộc cần đọc metadata theo cả confirmed_version và confirmed_hash, không diễn giải context_only thành xác minh pháp lý. Snapshot giải thích hết vòng đời cùng phiên. Chi tiết, giới hạn, ca test và phần việc tiếp theo: [XAI_INTAKE_V1.md](XAI_INTAKE_V1.md).

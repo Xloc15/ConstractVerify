@@ -163,3 +163,14 @@ Sửa số–chữ do dấu câu, chặn liên kết khoản tiền sai, bao ph�
 - Imported provider timeout/max_tokens options, non-third-party payee field normalization, dotenv inline comments, tests and Loc problem notes. Removed trailing whitespace only in the imported notes.
 - Validation: backend 414 passed (2 pre-existing serializer warnings), frontend 39 passed (React Router future warnings), TypeScript/Vite build passed, Ruff passed. No real API calls.
 - Merge completed locally; not pushed to GitHub. Generated evaluation JSON files retained locally.
+
+
+## 2026-12-02 — XAI đầu vào đợt 1 (Hưng)
+
+- Nội dung: nguồn gốc từng trường, tách giá trị gốc/đã sửa, lịch sử xác nhận có giới hạn, giải thích phạm vi, UI mở câu nguồn và trang.
+- Lý do: người dùng cần phân biệt dữ liệu có trong hợp đồng với giá trị tự sửa/suy ra; tránh hiểu nguồn cũ là bằng chứng cho giá trị mới.
+- Khắc phục: dùng chung selected() cho preview/confirm, không gửi lại confirmed thành overrides khi mở lại; metadata gắn đúng phiên bản/hash và không tham gia tính toán.
+- Giới hạn: context cấp trường, chưa xác minh riêng từng component; trace tính toán/pháp lý và ReportScreen thuộc Lộc. Không gọi API thật. Chi tiết file, cách test và các phần chưa triển khai: XAI_INTAKE_V1.md.
+
+- Kiểm chứng XAI: backend 429 passed; frontend toàn bộ 42 passed trước test cuối, hai suite liên quan 19 passed sau thay đổi cuối; TypeScript/Vite build và Ruff passed; 5 quy tắc import kiến trúc đạt, 0 vi phạm; git diff --check đạt.
+- Sửa bổ sung: khi đổi loại bên cho vay, ẩn lý do phân loại cũ trong lúc chờ preview mới; test mở lại phiên xác nhận giữ giá trị đã lưu và không gửi overrides giả. Không gọi API thật; chưa commit/push XAI.

@@ -64,5 +64,6 @@ def run(
         rule_set=None if scope == "out_of_scope" else "civil_loan",
         conflict=conflict,
         reason_codes=(code,),
+        reason_explanations=(kb.intake.templates[code],),
         input_hash=f"sha256:{digest}",
     )

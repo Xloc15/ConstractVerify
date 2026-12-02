@@ -6,6 +6,8 @@ import IntakeLayout from "../components/common/IntakeLayout";
 import DocumentViewer from "../components/common/DocumentViewer";
 import SplitPane from "../components/common/SplitPane";
 import { ui } from "../i18n/intake";
+import FieldExplanation from "../components/confirm/FieldExplanation";
+import ConfirmationHistory from "../components/confirm/ConfirmationHistory";
 import FieldEditor from "../components/confirm/FieldEditor";
 import MoneyItemEditor, { decisionFor, Select } from "../components/confirm/MoneyItemEditor";
 import TermsEditor from "../components/confirm/TermsEditor";
@@ -18,12 +20,7 @@ import { vi } from "../i18n/vi";
 function initialEdits(data: Snapshot): Edits {
   const extraction = data.extraction!;
   const previous = data.confirmed;
-  const overrides: Record<string, unknown> = {};
-  if (previous) {
-    for (const name of ["principal_stated", "amount_received", "disbursement_date", "term", "late_interest", "breach_penalty", "prepayment", "signature_blocks"] as const) overrides[`fields.${name}`] = previous[name].value;
-    overrides["fields.interest"] = previous.stated_interest.value;
-    overrides["fields.repayment"] = { schedule: previous.repayment_schedule.items, rule: null };
-  }
+  const overrides: Record<string, unknown> = {}; // Reopening is not an edit.
   return { schema_version: "1.0", extraction_id: extraction.extraction_id, based_on_version: previous?.version ?? null,
     lender_kind: data.classification?.lender_kind_user ?? "unknown", field_overrides: overrides,
     money_item_decisions: extraction.money_items.map(item => {
@@ -50,7 +47,7 @@ export default function ConfirmScreen() {
   const [reload, setReload] = useState(0);
   useEffect(() => {
     let active = true; let timer: ReturnType<typeof setTimeout>;
-    setData(undefined); setEdits(undefined); setError(undefined); setSaved(false);
+    setData(undefined); setEdits(undefined); setView(undefined); setError(undefined); setSaved(false);
     async function load() {
       try {
         const result = await snapshot(sessionId);
@@ -86,7 +83,14 @@ export default function ConfirmScreen() {
   const extraction = data?.extraction;
   function value(name: keyof Extraction["fields"]): unknown {
     const key = `fields.${name}`;
-    return edits?.field_overrides && key in edits.field_overrides ? edits.field_overrides[key] : extraction?.fields[name].value;
+    if (edits?.field_overrides && key in edits.field_overrides) return edits.field_overrides[key];
+    const previous = data?.confirmed;
+    if (previous) {
+      if (name === "repayment") return previous.repayment_schedule.items.length ? { schedule: previous.repayment_schedule.items, rule: null } : null;
+      if (name === "interest") return previous.stated_interest.value;
+      if (name !== "principal_in_words") return previous[name].value;
+    }
+    return extraction?.fields[name].value;
   }
   async function save(next = edits) {
     if (!next) return;
@@ -117,11 +121,15 @@ export default function ConfirmScreen() {
           <strong>{ui.fieldLabels[f.path]}</strong><p>{typeof f.value === "number" ? f.value.toLocaleString("vi-VN") : typeof f.value === "string" ? f.value : f.value == null ? ui.noValue : summarize(f.value)}</p><span>{f.confirmed ? ui.confirmed : ui.status[f.data_state ?? f.status] ?? f.status}</span>
           <button disabled={busy || hasDraft || f.confirmed} onClick={() => acknowledge(f.path)}>{f.value == null ? ui.acceptMissing : ui.accept}</button>
           {f.page && <button onClick={() => setActivePage(f.page!)}>{ui.page(f.page)}</button>}
-          {f.quote && <blockquote>{f.quote}</blockquote>}
+          {f.quote && <><p className="muted">Nguồn trích xuất ban đầu — không tự chứng minh giá trị bạn đã sửa.</p><blockquote>{f.quote}</blockquote></>}
+          {f.explanation && <FieldExplanation explanation={f.explanation} onPage={setActivePage} />}
         </article>)}
         {!!extraction.inconsistencies.length && <div className="notice"><h3>{ui.inconsistencies}</h3>{extraction.inconsistencies.map((item, i) => <p key={i}>{item.detail_code === "WORDS_DIGITS_MISMATCH" ? `Số và chữ khác nhau: ${value("principal_stated")} đồng; bằng chữ: ${value("principal_in_words")}. Hãy đối chiếu bản gốc.` : item.detail_code === "RECEIVED_DIFFERS" ? "Tiền thực nhận khác tiền gốc ghi giấy. Hãy kiểm tra các khoản khấu trừ." : "Số liệu cần đối chiếu với bản gốc."}</p>)}</div>}
       </section>
+      {!!view?.additional_explanations?.length && <details className="panel"><summary>Nguồn của các điều kiện khác</summary>{view.additional_explanations.map(item => <FieldExplanation key={item.path} explanation={item} onPage={setActivePage} />)}</details>}
+      {data?.confirmed?.intake_explanation && <ConfirmationHistory explanation={data.confirmed.intake_explanation} />}
       <section className="panel"><h1>{vi.confirm.heading}</h1><p className="muted">{vi.confirm.help}</p>
+        <details><summary>Vì sao có phạm vi rà soát này?</summary>{!view && !saved ? <p>Đang kiểm tra phạm vi theo lựa chọn hiện tại…</p> : (view?.scope_explanations ?? data?.classification?.reason_explanations ?? []).map((text, i) => <p key={i}>{text}</p>)}<p>Đây là phân loại phạm vi xử lý, không phải xác minh danh tính bên cho vay hay kết luận hợp đồng hợp pháp.</p></details>
         {data?.classification?.scope === "needs_verification" && <p className="notice">{vi.confirm.warningScope}</p>}
         {data?.classification?.scope === "needs_verification" && data.classification.lender_kind !== "unknown" && <p className="notice">Tài liệu khai báo loại bên cho vay: {({ individual: "cá nhân", pawn_shop: "tiệm cầm đồ", app_lender: "app vay", credit_institution: "tổ chức tín dụng" } as Record<string, string>)[data.classification.lender_kind] ?? data.classification.lender_kind}. Hãy đối chiếu và chọn loại bên cho vay để xác nhận phạm vi; đây không phải xác minh danh tính thực tế.</p>}
         {!!extraction.source_facts?.length && <details className="panel"><summary>Thông tin một phần cần đối chiếu</summary><p>Giữ nguyên phần đã đọc; chưa dùng các đoạn này để tự tạo ngày hoặc dòng tiền.</p>{extraction.source_facts.map((fact, i) => <blockquote key={i}><p>{({term: "Thời hạn vay", signing_date: "Ngày giao kết", disbursement_plan: "Kế hoạch giao tiền"} as Record<string,string>)[fact.field] ?? fact.field} · Trang {fact.evidence.page}</p><p>{fact.evidence.quote}</p><button type="button" onClick={() => setActivePage(fact.evidence.page)}>Xem trang gốc</button></blockquote>)}</details>}
