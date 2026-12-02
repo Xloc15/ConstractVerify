@@ -4,7 +4,9 @@ import json
 import logging
 import re
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
+from datetime import UTC, datetime
 
 _PII = [
     (re.compile(r"(?<!\d)\d{12}(?!\d)"), "[CCCD]"),
@@ -44,17 +46,31 @@ def setup(level: str = "INFO") -> None:
     root.propagate = False
 
 
+TimingSink = Callable[[str, datetime, float, str | None], None]
+"""(step, started_at UTC, duration_ms, error_code | None). error_code=None nghĩa là thành công."""
+
+
 @contextmanager
-def timed(logger: logging.Logger, module: str, session_id: str | None = None):
+def timed(
+    logger: logging.Logger,
+    module: str,
+    session_id: str | None = None,
+    sink: TimingSink | None = None,
+):
+    started_at = datetime.now(UTC)
     start = time.perf_counter()
+    error: str | None = None
     try:
         yield
+    except BaseException as exc:
+        # Chỉ ghi mã lỗi (AppError.code) hoặc tên lớp exception; không ghi thông điệp/nội dung.
+        error = getattr(exc, "code", None) or type(exc).__name__
+        raise
     finally:
-        logger.info(
-            "module done",
-            extra={
-                "step": module,
-                "session_id": session_id,
-                "duration_ms": round((time.perf_counter() - start) * 1000, 1),
-            },
-        )
+        duration = round((time.perf_counter() - start) * 1000, 1)
+        extra = {"step": module, "session_id": session_id, "duration_ms": duration}
+        if error:
+            extra["code"] = error
+        logger.info("module done" if error is None else "module failed", extra=extra)
+        if sink is not None:
+            sink(module, started_at, duration, error)

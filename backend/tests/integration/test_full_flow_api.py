@@ -310,3 +310,58 @@ def test_unexpected_provider_error_does_not_leave_session_busy(client):
     response = client.post(path, json={"lender_kind": "individual"})
     assert response.status_code == 500 and "sensitive-input" not in response.text
     assert client.get(path).json()["status"] == "failed"
+
+
+def test_session_timings_cover_each_step(client):
+    """A2: mỗi bước của pipeline ghi thời gian vào phiên; không có nội dung hợp đồng."""
+    sid, _ = scan(client, "case02_deduction", "individual")
+    assert client.post(
+        f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")
+    ).is_success
+    assert client.get(f"/api/sessions/{sid}/report").is_success
+
+    body = client.get(f"/api/sessions/{sid}/timings").json()
+    steps = [s["step"] for s in body["steps"]]
+    for step in (
+        "ingest",
+        "extraction",
+        "classify",
+        "confirm",
+        "clause_analysis",
+        "clause_wait",
+        "rule_engine",
+        "aggregate",
+        "explain",
+        "output_guard",
+        "report",
+    ):
+        assert step in steps, step
+    assert all(s["ok"] and s["duration_ms"] >= 0 for s in body["steps"])
+    assert set(body["steps"][0]) == {
+        "step",
+        "started_at",
+        "duration_ms",
+        "ok",
+        "error_code",
+        "generation",
+    }
+
+
+def test_failed_step_records_error_code(client):
+    sid, _ = scan(client, "case02_deduction", "individual")
+    bad = {**edits_for("case02_deduction"), "confirmed_derived": []}
+    assert client.post(f"/api/sessions/{sid}/confirm", json=bad).status_code == 422
+    confirm = [
+        s
+        for s in client.get(f"/api/sessions/{sid}/timings").json()["steps"]
+        if s["step"] == "confirm"
+    ]
+    assert confirm[-1]["ok"] is False
+    assert confirm[-1]["error_code"] == "CONFIRM_DERIVED_REQUIRED"
+
+
+def test_timings_are_deleted_with_session(client):
+    sid, _ = scan(client, "case01_clean", "individual")
+    assert client.delete(f"/api/sessions/{sid}").status_code == 204
+    r = client.get(f"/api/sessions/{sid}/timings")
+    assert r.status_code == 404

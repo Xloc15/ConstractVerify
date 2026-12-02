@@ -21,6 +21,9 @@ from app.contracts.extraction import ExtractionResult
 from app.contracts.ingest import PageSet
 from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
 from app.contracts.report import Report
+from app.contracts.session_api import StepTiming
+
+TIMINGS_LIMIT = 200
 
 
 @dataclass
@@ -50,6 +53,29 @@ class Session:
     report: Report | None = None
     report_key: tuple | None = None
     error: dict | None = None
+    timings: list[StepTiming] = field(default_factory=list)
+    """Thời gian từng bước (A2). Giới hạn TIMINGS_LIMIT bản ghi, xóa cùng phiên."""
+    timings_truncated: bool = False
+
+    def record_timing(
+        self, step: str, started_at: datetime, duration_ms: float, error: str | None
+    ) -> None:
+        with self.lock:
+            if self.deleted:
+                return
+            self.timings.append(
+                StepTiming(
+                    step=step,
+                    started_at=started_at,
+                    duration_ms=duration_ms,
+                    ok=error is None,
+                    error_code=error,
+                    generation=self.generation,
+                )
+            )
+            if len(self.timings) > TIMINGS_LIMIT:
+                del self.timings[: len(self.timings) - TIMINGS_LIMIT]
+                self.timings_truncated = True
 
 
 class SessionStore:

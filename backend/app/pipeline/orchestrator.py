@@ -26,7 +26,7 @@ from app.contracts.intake_api import IntakeSnapshot, UploadPayload
 from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
 from app.contracts.report import AggregatedResult, Report
 from app.contracts.review import ClauseReviewResult
-from app.contracts.session_api import DevAnalyzeRequest, DevAnalyzeResponse
+from app.contracts.session_api import DevAnalyzeRequest, DevAnalyzeResponse, SessionTimings
 from app.modules.aggregate import service as aggregate
 from app.modules.classify import service as classify
 from app.modules.clause_analysis import service as clause_analysis
@@ -38,7 +38,7 @@ from app.modules.output_guard import service as output_guard
 from app.modules.rule_engine import service as rule_engine
 from app.platform.knowledge.models import KnowledgeBase
 from app.platform.llm.fake import FakeLLM
-from app.platform.observability.logging import timed
+from app.platform.observability.logging import TimingSink, timed
 from app.platform.storage.sessions import Session, SessionStore
 
 from .fixtures import FixtureCatalog
@@ -101,7 +101,7 @@ class Pipeline:
                 uploaded.append(UploadedFile(path=str(path), name=payload.filename))
                 digests.append(_digest(payload.content))
             try:
-                with timed(log, "ingest", session.id):
+                with timed(log, "ingest", session.id, session.record_timing):
                     page_set = ingest.run(uploaded, order)
             except AppError as exc:
                 session.status, session.error = "failed", {"code": exc.code}
@@ -126,7 +126,7 @@ class Pipeline:
             session.status = "extracting"
         case = None
         try:
-            with timed(log, "extraction", session.id):
+            with timed(log, "extraction", session.id, session.record_timing):
                 if self.extraction_mode == "fixture":
                     case = self.catalog.match(digests)
                     extraction = ExtractionResult.model_validate(
@@ -139,7 +139,8 @@ class Pipeline:
                             "Chưa cấu hình dịch vụ đọc ảnh (VISION_LLM và API key trong .env).",
                         )
                     extraction = extraction_module.run(pages, self.vision_llm, self.kb)
-            classification = classify.run(extraction, lender_kind, self.kb)
+            with timed(log, "classify", session.id, session.record_timing):
+                classification = classify.run(extraction, lender_kind, self.kb)
         except AppError as exc:
             with session.lock:
                 if generation == session.generation:
@@ -203,7 +204,7 @@ class Pipeline:
                     self._start_clause(session)
                     return self._snapshot(session)
             # Kiểm version trong khóa phiên = compare-and-swap (HUNG_HANDOFF §4).
-            with timed(log, "confirm", session.id):
+            with timed(log, "confirm", session.id, session.record_timing):
                 confirmed = confirm.run(
                     session.extraction, classification, edits, session.confirmed
                 )
@@ -232,8 +233,17 @@ class Pipeline:
             key = (classification.input_hash, confirmed.hash if confirmed else None, clause_gen)
             if session.report is not None and session.report_key == key:
                 return session.report
-        findings, status = (None, BranchStatus.SKIPPED) if out_of_scope else self._clause(task)
-        _, _, report = self.analyze(extraction, classification, confirmed, findings, status)
+        sink = session.record_timing
+        with timed(log, "report", session.id, sink):
+            if out_of_scope:
+                findings, status = None, BranchStatus.SKIPPED
+            else:
+                # Thời gian người dùng thực sự phải chờ nhánh nền (đã chạy song song lúc confirm).
+                with timed(log, "clause_wait", session.id, sink):
+                    findings, status = self._clause(task)
+            _, _, report = self.analyze(
+                extraction, classification, confirmed, findings, status, session.id, sink
+            )
         with session.lock:
             # Chỉ lưu nếu dữ liệu chưa đổi trong lúc chờ nhánh nền; timeout thì không lưu.
             current = (
@@ -262,25 +272,39 @@ class Pipeline:
         clause_findings: ClauseReviewResult | list[Finding] | None,
         clause_status: BranchStatus,
         session_id: str | None = None,
+        sink: TimingSink | None = None,
     ) -> tuple[CalculationResult | None, AggregatedResult, Report]:
         if classification.scope is Scope.OUT_OF_SCOPE:
             aggregated = aggregate.run([], None, None, classification, extraction, self.kb)
             draft = explain.run(aggregated, None, self.kb, None)
             return None, aggregated, output_guard.run(draft, aggregated, None, None, self.kb)
-        with timed(log, "rule_engine", session_id):
+        with timed(log, "rule_engine", session_id, sink):
             calc, rule_findings = rule_engine.run(confirmed, classification, self.kb)
-        aggregated = aggregate.run(
-            rule_findings,
-            clause_findings,
-            calc,
-            classification,
-            extraction,
-            self.kb,
-            clause_status=clause_status,
-        )
-        draft = explain.run(aggregated, calc, self.kb, self.explain_llm)
-        report = output_guard.run(draft, aggregated, calc, confirmed, self.kb)
+        with timed(log, "aggregate", session_id, sink):
+            aggregated = aggregate.run(
+                rule_findings,
+                clause_findings,
+                calc,
+                classification,
+                extraction,
+                self.kb,
+                clause_status=clause_status,
+            )
+        with timed(log, "explain", session_id, sink):
+            draft = explain.run(aggregated, calc, self.kb, self.explain_llm)
+        with timed(log, "output_guard", session_id, sink):
+            report = output_guard.run(draft, aggregated, calc, confirmed, self.kb)
         return calc, aggregated, report
+
+    def timings(self, session_id: str) -> SessionTimings:
+        session = self.store.get(session_id)
+        with session.lock:
+            return SessionTimings(
+                session_id=session.id,
+                status=session.status,
+                steps=list(session.timings),
+                truncated=session.timings_truncated,
+            )
 
     def page_image(self, session_id: str, page_no: int) -> Path:
         session = self.store.get(session_id)
@@ -359,6 +383,8 @@ class Pipeline:
     def _reset(self, session: Session, keep_pages: bool = False) -> None:
         if not keep_pages:
             session.page_set, session.upload_hashes = None, []
+            # Hồ sơ mới: số liệu thời gian cũ không còn mô tả tài liệu đang xử lý.
+            session.timings, session.timings_truncated = [], False
         session.extraction = session.classification = session.confirmed = None
         session.edits = session.report = session.report_key = session.error = None
         session.fixture_case = None
@@ -405,7 +431,7 @@ class Pipeline:
                     raise AppError("SESSION_STALE", "Phiên đã thay đổi hoặc bị xóa.")
             if llm is None:
                 raise AppError("LLM_NOT_CONFIGURED", "Chưa cấu hình LLM phân tích điều khoản.")
-            with timed(log, "clause_analysis", sid):
+            with timed(log, "clause_analysis", sid, session.record_timing):
                 return clause_analysis.run_detailed(
                     clauses, classification, llm, self.kb, use_cache=False
                 )

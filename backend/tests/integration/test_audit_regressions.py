@@ -180,6 +180,8 @@ def test_retry_old_result_cannot_overwrite_new():
         report=None,
         report_key=None,
         clause_key=None,
+        id="synthetic",
+        record_timing=lambda *args: None,
     )
     p.store = NS(get=lambda sid: session)
     started = threading.Event()
@@ -192,7 +194,7 @@ def test_retry_old_result_cannot_overwrite_new():
         return task, BranchStatus.OK
 
     p._clause = clause
-    p.analyze = lambda e, c, co, f, s: (None, None, NS(marker=f))
+    p.analyze = lambda e, c, co, f, *rest: (None, None, NS(marker=f))
 
     def start_clause(s):
         s.clause_task = "new"
