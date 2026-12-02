@@ -1,0 +1,3234 @@
+{
+ "generated_at": "2026-12-02T05:57:30+00:00",
+ "provider": "fake",
+ "extraction": "fixture",
+ "runs_per_case": 3,
+ "cases": [
+  "case01_clean",
+  "case02_deduction",
+  "case03_daily",
+  "case04_missing",
+  "case05_outside",
+  "case06_near_cap_above",
+  "case07_refundable_unclear",
+  "case08_third_party_fee",
+  "case09_unfavorable_terms",
+  "case10_app_daily_fraud",
+  "case11_needs_verification",
+  "case12_unaccounted"
+ ],
+ "failed_runs": [
+  {
+   "case": "case10_app_daily_fraud",
+   "run": 1,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED"
+  },
+  {
+   "case": "case12_unaccounted",
+   "run": 1,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED"
+  },
+  {
+   "case": "case10_app_daily_fraud",
+   "run": 2,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED"
+  },
+  {
+   "case": "case12_unaccounted",
+   "run": 2,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED"
+  },
+  {
+   "case": "case10_app_daily_fraud",
+   "run": 3,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED"
+  },
+  {
+   "case": "case12_unaccounted",
+   "run": 3,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED"
+  }
+ ],
+ "summary": {
+  "ingest": {
+   "n": 36,
+   "errors": 0,
+   "p50_ms": 58.6,
+   "p95_ms": 74.9,
+   "max_ms": 90.0,
+   "mean_ms": 60.2
+  },
+  "extraction": {
+   "n": 36,
+   "errors": 0,
+   "p50_ms": 0.5,
+   "p95_ms": 1.0,
+   "max_ms": 1.0,
+   "mean_ms": 0.6
+  },
+  "classify": {
+   "n": 36,
+   "errors": 0,
+   "p50_ms": 0.1,
+   "p95_ms": 0.8,
+   "max_ms": 0.9,
+   "mean_ms": 0.1
+  },
+  "clause_analysis": {
+   "n": 33,
+   "errors": 0,
+   "p50_ms": 2.3,
+   "p95_ms": 4.0,
+   "max_ms": 4.1,
+   "mean_ms": 2.5
+  },
+  "confirm": {
+   "n": 39,
+   "errors": 12,
+   "p50_ms": 0.3,
+   "p95_ms": 1.0,
+   "max_ms": 1.1,
+   "mean_ms": 0.3
+  },
+  "clause_wait": {
+   "n": 27,
+   "errors": 0,
+   "p50_ms": 0.0,
+   "p95_ms": 0.0,
+   "max_ms": 0.0,
+   "mean_ms": 0.0
+  },
+  "rule_engine": {
+   "n": 27,
+   "errors": 0,
+   "p50_ms": 0.9,
+   "p95_ms": 27.2,
+   "max_ms": 28.5,
+   "mean_ms": 4.0
+  },
+  "aggregate": {
+   "n": 27,
+   "errors": 0,
+   "p50_ms": 0.1,
+   "p95_ms": 0.2,
+   "max_ms": 0.2,
+   "mean_ms": 0.1
+  },
+  "explain": {
+   "n": 27,
+   "errors": 0,
+   "p50_ms": 0.1,
+   "p95_ms": 0.1,
+   "max_ms": 0.2,
+   "mean_ms": 0.1
+  },
+  "output_guard": {
+   "n": 27,
+   "errors": 0,
+   "p50_ms": 0.3,
+   "p95_ms": 0.8,
+   "max_ms": 0.9,
+   "mean_ms": 0.4
+  },
+  "report": {
+   "n": 30,
+   "errors": 0,
+   "p50_ms": 1.4,
+   "p95_ms": 28.4,
+   "max_ms": 29.8,
+   "mean_ms": 4.2
+  }
+ },
+ "runs": [
+  {
+   "case": "case01_clean",
+   "ok": true,
+   "stage": "done",
+   "verdict": "safe",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.080073Z",
+     "duration_ms": 90.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.174931Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.175400Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:27.176084Z",
+     "duration_ms": 3.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.182544Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:27.186388Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:27.186418Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:27.187244Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:27.187316Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:27.187377Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:27.186386Z",
+     "duration_ms": 1.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case02_deduction",
+   "ok": true,
+   "stage": "done",
+   "verdict": "high_risk",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.197561Z",
+     "duration_ms": 57.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.258393Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.258885Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:27.259301Z",
+     "duration_ms": 2.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.263700Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:27.266171Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:27.266199Z",
+     "duration_ms": 1.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:27.267184Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:27.267412Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:27.267533Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:27.266168Z",
+     "duration_ms": 1.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case03_daily",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.279190Z",
+     "duration_ms": 56.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.338010Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.338479Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:27.338800Z",
+     "duration_ms": 1.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.342512Z",
+     "duration_ms": 1.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:27.346032Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:27.346064Z",
+     "duration_ms": 28.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:27.374583Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:27.374744Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:27.374862Z",
+     "duration_ms": 0.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:27.346029Z",
+     "duration_ms": 29.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case04_missing",
+   "ok": true,
+   "stage": "done",
+   "verdict": "insufficient",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.388658Z",
+     "duration_ms": 59.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.450532Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.451015Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:27.451341Z",
+     "duration_ms": 2.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.454819Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:27.456996Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:27.457020Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:27.457121Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:27.457195Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:27.457230Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:27.456993Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case05_outside",
+   "ok": true,
+   "stage": "done",
+   "verdict": "insufficient",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.466922Z",
+     "duration_ms": 56.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.526171Z",
+     "duration_ms": 0.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.526886Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:27.529164Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case06_near_cap_above",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.539758Z",
+     "duration_ms": 53.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.595993Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.596457Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:27.596762Z",
+     "duration_ms": 2.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.600170Z",
+     "duration_ms": 1.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:27.603123Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:27.603147Z",
+     "duration_ms": 0.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:27.604042Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:27.604121Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:27.604199Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:27.603120Z",
+     "duration_ms": 1.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case07_refundable_unclear",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.614296Z",
+     "duration_ms": 56.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.673377Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.673946Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:27.674273Z",
+     "duration_ms": 2.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.678015Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:27.680337Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:27.680362Z",
+     "duration_ms": 1.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:27.682091Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:27.682194Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:27.682285Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:27.680334Z",
+     "duration_ms": 2.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case08_third_party_fee",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.692830Z",
+     "duration_ms": 55.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.751314Z",
+     "duration_ms": 0.6,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.751950Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:27.752291Z",
+     "duration_ms": 2.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.756710Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:27.759476Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:27.759507Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:27.760364Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:27.760509Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:27.760582Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:27.759474Z",
+     "duration_ms": 1.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case09_unfavorable_terms",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.771302Z",
+     "duration_ms": 54.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.828876Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.829426Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:27.829763Z",
+     "duration_ms": 3.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.834592Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:27.837060Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:27.837084Z",
+     "duration_ms": 1.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:27.838502Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:27.838642Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:27.838752Z",
+     "duration_ms": 0.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:27.837057Z",
+     "duration_ms": 2.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case10_app_daily_fraud",
+   "ok": false,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.849001Z",
+     "duration_ms": 52.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.904251Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.904788Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:27.905215Z",
+     "duration_ms": 2.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.909115Z",
+     "duration_ms": 0.2,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.911377Z",
+     "duration_ms": 0.1,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case11_needs_verification",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.921461Z",
+     "duration_ms": 54.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:27.978265Z",
+     "duration_ms": 0.6,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:27.978933Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:27.979369Z",
+     "duration_ms": 1.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:27.983011Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:27.985301Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:27.985325Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:27.986141Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:27.986222Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:27.986301Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:27.985298Z",
+     "duration_ms": 1.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case12_unaccounted",
+   "ok": false,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:27.998046Z",
+     "duration_ms": 55.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.057104Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.057968Z",
+     "duration_ms": 0.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.059320Z",
+     "duration_ms": 2.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.062887Z",
+     "duration_ms": 0.1,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.064859Z",
+     "duration_ms": 0.1,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    }
+   ],
+   "run": 1
+  },
+  {
+   "case": "case01_clean",
+   "ok": true,
+   "stage": "done",
+   "verdict": "safe",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.076039Z",
+     "duration_ms": 55.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.135338Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.135807Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.136140Z",
+     "duration_ms": 1.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.139632Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:28.142231Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:28.142259Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:28.143029Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:28.143097Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:28.143141Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:28.142228Z",
+     "duration_ms": 1.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case02_deduction",
+   "ok": true,
+   "stage": "done",
+   "verdict": "high_risk",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.152705Z",
+     "duration_ms": 61.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.217723Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.218183Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.218512Z",
+     "duration_ms": 1.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.222423Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:28.225039Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:28.225070Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:28.225920Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:28.226070Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:28.226175Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:28.225036Z",
+     "duration_ms": 1.6,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case03_daily",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.238346Z",
+     "duration_ms": 56.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.297529Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.297929Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.298968Z",
+     "duration_ms": 1.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.302678Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:28.305516Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:28.305545Z",
+     "duration_ms": 27.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:28.332807Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:28.332976Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:28.333104Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:28.305513Z",
+     "duration_ms": 28.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case04_missing",
+   "ok": true,
+   "stage": "done",
+   "verdict": "insufficient",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.346199Z",
+     "duration_ms": 56.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.405532Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.406000Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.406275Z",
+     "duration_ms": 1.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.409604Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:28.411563Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:28.411586Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:28.411683Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:28.411757Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:28.411792Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:28.411561Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case05_outside",
+   "ok": true,
+   "stage": "done",
+   "verdict": "insufficient",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.421123Z",
+     "duration_ms": 66.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.489510Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.489955Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:28.492217Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case06_near_cap_above",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.505809Z",
+     "duration_ms": 56.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.565545Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.565982Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.566396Z",
+     "duration_ms": 3.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.571376Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:28.573653Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:28.573677Z",
+     "duration_ms": 0.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:28.574571Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:28.574646Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:28.574724Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:28.573650Z",
+     "duration_ms": 1.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case07_refundable_unclear",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.584662Z",
+     "duration_ms": 56.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.645911Z",
+     "duration_ms": 0.6,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.646555Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.646987Z",
+     "duration_ms": 2.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.652350Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:28.655687Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:28.655713Z",
+     "duration_ms": 1.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:28.657467Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:28.657581Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:28.657678Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:28.655684Z",
+     "duration_ms": 2.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case08_third_party_fee",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.668615Z",
+     "duration_ms": 61.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.732674Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.733157Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.733457Z",
+     "duration_ms": 4.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.739256Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:28.741507Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:28.741530Z",
+     "duration_ms": 0.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:28.742420Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:28.742548Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:28.742618Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:28.741505Z",
+     "duration_ms": 1.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case09_unfavorable_terms",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.755875Z",
+     "duration_ms": 58.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.817466Z",
+     "duration_ms": 1.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.818458Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.818773Z",
+     "duration_ms": 2.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.822530Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:28.825127Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:28.825152Z",
+     "duration_ms": 1.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:28.826580Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:28.826714Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:28.826832Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:28.825124Z",
+     "duration_ms": 2.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case10_app_daily_fraud",
+   "ok": false,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.838128Z",
+     "duration_ms": 58.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.899469Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.899959Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.900286Z",
+     "duration_ms": 2.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.904807Z",
+     "duration_ms": 0.1,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.906979Z",
+     "duration_ms": 0.1,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case11_needs_verification",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:28.916651Z",
+     "duration_ms": 65.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:28.986881Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:28.987422Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:28.987766Z",
+     "duration_ms": 2.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:28.993193Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:28.996924Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:28.996968Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:28.997821Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:28.997911Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:28.998001Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:28.996919Z",
+     "duration_ms": 1.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case12_unaccounted",
+   "ok": false,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.013908Z",
+     "duration_ms": 67.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:29.085373Z",
+     "duration_ms": 1.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:29.086361Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:29.086875Z",
+     "duration_ms": 4.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:29.094285Z",
+     "duration_ms": 0.1,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:29.096795Z",
+     "duration_ms": 0.1,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    }
+   ],
+   "run": 2
+  },
+  {
+   "case": "case01_clean",
+   "ok": true,
+   "stage": "done",
+   "verdict": "safe",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.110082Z",
+     "duration_ms": 61.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:29.175278Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:29.176120Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:29.176733Z",
+     "duration_ms": 3.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:29.182855Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:29.186611Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:29.186655Z",
+     "duration_ms": 1.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:29.187969Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:29.188077Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:29.188191Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:29.186605Z",
+     "duration_ms": 1.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case02_deduction",
+   "ok": true,
+   "stage": "done",
+   "verdict": "high_risk",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.204807Z",
+     "duration_ms": 74.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:29.282426Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:29.282894Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:29.283211Z",
+     "duration_ms": 3.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:29.288977Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:29.291475Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:29.291499Z",
+     "duration_ms": 0.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:29.292410Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:29.292568Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:29.292702Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:29.291472Z",
+     "duration_ms": 1.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case03_daily",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.305277Z",
+     "duration_ms": 58.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:29.367683Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:29.368116Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:29.368910Z",
+     "duration_ms": 2.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:29.372937Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:29.378204Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:29.378269Z",
+     "duration_ms": 26.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:29.405217Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:29.405362Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:29.405475Z",
+     "duration_ms": 0.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:29.378196Z",
+     "duration_ms": 28.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case04_missing",
+   "ok": true,
+   "stage": "done",
+   "verdict": "insufficient",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.420366Z",
+     "duration_ms": 62.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:29.485817Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:29.486286Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:29.486626Z",
+     "duration_ms": 2.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:29.491419Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:29.494253Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:29.494281Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:29.494378Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:29.494458Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:29.494494Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:29.494250Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case05_outside",
+   "ok": true,
+   "stage": "done",
+   "verdict": "insufficient",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.504840Z",
+     "duration_ms": 57.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:29.566648Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:29.567218Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:29.571351Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case06_near_cap_above",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.582233Z",
+     "duration_ms": 64.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:29.650381Z",
+     "duration_ms": 0.6,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:29.651058Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:29.651455Z",
+     "duration_ms": 2.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:29.657372Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:29.659998Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:29.660065Z",
+     "duration_ms": 1.6,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:29.661665Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:29.661788Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:29.662004Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:29.659989Z",
+     "duration_ms": 2.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case07_refundable_unclear",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.674032Z",
+     "duration_ms": 58.6,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:29.735180Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:29.735648Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:29.735967Z",
+     "duration_ms": 2.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:29.739809Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:29.742316Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:29.742342Z",
+     "duration_ms": 1.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:29.744090Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:29.744199Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:29.744293Z",
+     "duration_ms": 0.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:29.742314Z",
+     "duration_ms": 2.4,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case08_third_party_fee",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.756171Z",
+     "duration_ms": 58.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:29.817762Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:29.818244Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:29.818564Z",
+     "duration_ms": 1.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:29.822195Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:29.824776Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:29.824802Z",
+     "duration_ms": 0.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:29.825762Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:29.825892Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:29.825964Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:29.824773Z",
+     "duration_ms": 1.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case09_unfavorable_terms",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.837192Z",
+     "duration_ms": 62.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:29.902701Z",
+     "duration_ms": 0.6,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:29.903323Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:29.903708Z",
+     "duration_ms": 3.9,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:29.968983Z",
+     "duration_ms": 0.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:29.974747Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:29.974800Z",
+     "duration_ms": 2.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:29.976983Z",
+     "duration_ms": 0.2,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:29.977153Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:29.977267Z",
+     "duration_ms": 0.5,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:29.974742Z",
+     "duration_ms": 3.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case10_app_daily_fraud",
+   "ok": false,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:29.993784Z",
+     "duration_ms": 65.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:30.062799Z",
+     "duration_ms": 0.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:30.063581Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:30.064179Z",
+     "duration_ms": 4.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:30.070251Z",
+     "duration_ms": 0.1,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:30.072909Z",
+     "duration_ms": 0.1,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case11_needs_verification",
+   "ok": true,
+   "stage": "done",
+   "verdict": "caution",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:30.085962Z",
+     "duration_ms": 63.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:30.152612Z",
+     "duration_ms": 1.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:30.153642Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:30.153977Z",
+     "duration_ms": 1.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:30.157690Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_wait",
+     "started_at": "2026-12-02T05:57:30.160759Z",
+     "duration_ms": 0.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "rule_engine",
+     "started_at": "2026-12-02T05:57:30.160786Z",
+     "duration_ms": 0.8,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "aggregate",
+     "started_at": "2026-12-02T05:57:30.161602Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "explain",
+     "started_at": "2026-12-02T05:57:30.161683Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "output_guard",
+     "started_at": "2026-12-02T05:57:30.161765Z",
+     "duration_ms": 0.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "report",
+     "started_at": "2026-12-02T05:57:30.160756Z",
+     "duration_ms": 1.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    }
+   ],
+   "run": 3
+  },
+  {
+   "case": "case12_unaccounted",
+   "ok": false,
+   "stage": "confirm",
+   "error_code": "CONFIRM_REVIEW_REQUIRED",
+   "steps": [
+    {
+     "step": "ingest",
+     "started_at": "2026-12-02T05:57:30.175573Z",
+     "duration_ms": 57.3,
+     "ok": true,
+     "error_code": null,
+     "generation": 1
+    },
+    {
+     "step": "extraction",
+     "started_at": "2026-12-02T05:57:30.235721Z",
+     "duration_ms": 1.0,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "classify",
+     "started_at": "2026-12-02T05:57:30.236749Z",
+     "duration_ms": 0.1,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "clause_analysis",
+     "started_at": "2026-12-02T05:57:30.237092Z",
+     "duration_ms": 2.7,
+     "ok": true,
+     "error_code": null,
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:30.242250Z",
+     "duration_ms": 0.2,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    },
+    {
+     "step": "confirm",
+     "started_at": "2026-12-02T05:57:30.245414Z",
+     "duration_ms": 0.1,
+     "ok": false,
+     "error_code": "CONFIRM_REVIEW_REQUIRED",
+     "generation": 2
+    }
+   ],
+   "run": 3
+  }
+ ]
+}
