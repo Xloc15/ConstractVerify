@@ -93,6 +93,7 @@ class PenaltyKind(StrEnum):
 
 
 class PrepaymentFeeKind(StrEnum):
+    UNKNOWN = "unknown"
     NONE = "none"
     RATE = "rate"
     FIXED_AMOUNT = "fixed_amount"

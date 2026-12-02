@@ -84,7 +84,8 @@ def test_llm_headline_is_checked(pipeline_fixture, kb):
     result = analyzed(pipeline_fixture)
     llm = FakeLLM({"HeadlineOutput": {"headline": "Lãi thực tới 300%/năm, rất nguy hiểm."}})
     draft = explain(result.aggregated, result.calculation, kb, llm)
-    assert "300%" in draft.headline
+    assert "300%" not in draft.headline
+    assert llm.calls  # Optional provider remains wired; semantic rewrites are rejected.
     from app.contracts.loan import ConfirmedLoanInfo
 
     confirmed = ConfirmedLoanInfo.model_validate(

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { vi } from "../../i18n/vi";
 import { ui } from "../../i18n/intake";
 
-type Source = { status: string; confidence?: number | null; raw_text?: string | null; evidence?: { quote?: string | null } | null };
+type Source = { data_state?: string | null; status: string; confidence?: number | null; raw_text?: string | null; evidence?: { quote?: string | null } | null };
 export default function FieldEditor({ label, value, type = "number", source, onChange, onEditing }: {
   label: string; value: string | number | null; type?: string; source: Source;
   onEditing?: (active: boolean) => void;
@@ -20,7 +20,7 @@ export default function FieldEditor({ label, value, type = "number", source, onC
       value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === "Escape") { setEditing(false); onEditing?.(false); } if (e.key === "Enter") save(); }} /></label>
       <button type="button" onClick={save}>{ui.save}</button><button type="button" onClick={() => { setEditing(false); onEditing?.(false); }}>{ui.cancel}</button></> : <><p>{value == null ? "—" : typeof value === "number" ? value.toLocaleString("vi-VN") : value}</p>
       <button type="button" aria-label={ui.edit(label)} onClick={() => { setDraft(value == null ? "" : String(value)); setEditing(true); onEditing?.(true); }}>{ui.editLabel}</button></>}
-    {source.status !== "found" && <span className="badge">{ui.status[source.status] ?? vi.confirm.missing}</span>}
+    {source.status !== "found" && <span className="badge">{ui.status[source.data_state ?? source.status] ?? vi.confirm.missing}</span>}
     {(source.evidence?.quote || source.raw_text) && <blockquote className="evidence">{source.evidence?.quote || source.raw_text}</blockquote>}
   </div>;
 }

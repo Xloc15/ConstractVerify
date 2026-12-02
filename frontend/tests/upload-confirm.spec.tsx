@@ -14,7 +14,7 @@ vi.mock("../src/api/intake", () => api);
 
 beforeEach(() => { vi.clearAllMocks(); URL.createObjectURL = vi.fn(() => "blob:test"); URL.revokeObjectURL = vi.fn(); });
 
-function confirmation() {
+function confirmation(recovery_issues: {field:string; issue_codes:string[]; page:number}[] = []) {
   api.review.mockImplementation(async (_id, edits) => {
     const paths = ["principal_stated", "amount_received", "disbursement_date", "interest", "repayment"].map(n => `fields.${n}`);
     const pending = paths.filter(p => !edits.confirmed_fields?.includes(p));
@@ -22,7 +22,7 @@ function confirmation() {
       fields: paths.map(path => ({ path, value: 1, status: "found", confirmed: !pending.includes(path) })) };
   });
   const empty = { value: null, status: "not_stated", raw_text: null, confidence: null, evidence: null };
-  const extraction = { ...raw, fields: { ...raw.fields, term: empty } };
+  const extraction = { ...raw, recovery_issues, fields: { ...raw.fields, term: empty } };
   api.snapshot.mockResolvedValue({ session_id: "s1", status: "ready", extraction,
     classification: { scope: "in_scope", lender_kind_user: "individual", lender_kind: "individual" }, confirmed: null });
   render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen />} /></Routes></MemoryRouter>);
@@ -184,4 +184,26 @@ it("starts a fresh session after expiry while keeping the selected files", async
   expect(api.scan).toHaveBeenCalledTimes(2);
   expect(api.retryExtraction).toHaveBeenCalledTimes(1);
   expect(screen.getByText(/1. retained.png/)).toBeInTheDocument();
+});
+
+
+it("shows recovered extraction warnings without accepting missing values automatically", async () => {
+  confirmation([{field:"fields.interest",issue_codes:["value_error"],page:2}]);
+  await screen.findByText("Một số trường AI trả về chưa hợp lệ.");
+  expect(screen.getByText(/Giá trị lỗi được để trống/)).toBeInTheDocument();
+  expect(screen.getByRole("button", {name:text.confirm.submit})).toBeDisabled();
+  expect(api.confirm).not.toHaveBeenCalled();
+});
+
+
+it("shows retained partial source facts on confirmation", async () => {
+  api.review.mockResolvedValue({ fields: [], pending: [], pending_count: 0 });
+  api.snapshot.mockResolvedValue({ session_id: "s1", status: "ready", extraction: {
+    ...raw, source_facts: [{ field: "term", state: "partial", evidence: {
+      page: 2, clause_id: "c2", quote: "Thời hạn vay: .... (một) năm" } }]
+  }, classification: { scope: "needs_verification", lender_kind_user: "unknown", lender_kind: "individual" }, confirmed: null });
+  render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen />} /></Routes></MemoryRouter>);
+  expect(await screen.findByText("Thông tin một phần cần đối chiếu")).toBeInTheDocument();
+  expect(screen.getByText("Thời hạn vay: .... (một) năm")).toBeInTheDocument();
+  expect(screen.getByText(/Tài liệu khai báo loại bên cho vay/)).toBeInTheDocument();
 });

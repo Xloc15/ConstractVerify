@@ -70,10 +70,10 @@ def test_session_ttl_and_delete(tmp_path):
         store.get(b.id)
 
 
-def test_store_cleans_orphan_dirs(tmp_path):
+def test_store_preserves_unowned_directories(tmp_path):
     (tmp_path / "s/old").mkdir(parents=True)
     SessionStore(tmp_path / "s", 30)
-    assert not (tmp_path / "s/old").exists()
+    assert (tmp_path / "s/old").exists()
 
 
 def test_replay_roundtrip(tmp_path):

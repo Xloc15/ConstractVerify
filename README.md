@@ -16,6 +16,28 @@ Dự án cho MoMo Challenge — chủ đề **Chống lừa đảo** (chính), *
 ---
 
 
+## Sửa luồng đọc hợp đồng nhiều trang (01/12/2026)
+
+Luồng mặc định trong `.env.example`: `EXTRACTION_TRANSPORT=ocr`. PDF ưu tiên lớp chữ đạt kiểm tra theo trang; ảnh dùng OCR cục bộ
+(Tesseract LSTM `vie fast`, có checksum model) giữ văn bản theo trang; Vision LLM
+trả dữ kiện và dẫn chứng ngắn, không phải chép lại toàn bộ hợp đồng. Ảnh và văn bản
+vẫn được gửi đến provider đã cấu hình khi người dùng đồng ý phân tích.
+
+Máy mới: cài dependency bằng `cd backend; uv sync`, rồi từ gốc repo chạy
+`backend\.venv\Scripts\python.exe scripts\prepare_ocr.py` một lần để tải model (cần mạng ở lần đầu).
+Nếu không có uv: tạo venv, chạy `python -m pip install -r requirements.txt`.
+Sau khi đổi `.env`, dừng backend bằng Ctrl+C rồi chạy lại `scripts\run_backend.ps1`.
+Log phải hiện `Extraction transport: ocr`. Không khởi động hai backend cùng cổng.
+
+Mẫu trống vẫn được rà soát điều khoản; ô tiền/ngày trống không bị điền đoán.
+Kết luận tổng có thể “chưa đủ căn cứ” dù nhánh điều khoản đã hoàn tất.
+Chi tiết đợt sửa đầu: [VN01_OCR_FIX.md](docs/VN01_OCR_FIX.md).
+Review mới nhất về mẫu trống, dẫn chứng và trạng thái rà soát: [VN01_REVIEW_2026-12-01.md](docs/Hung/VN01_REVIEW_2026-12-01.md).
+
+Chi tiết review mới nhất: [AGENT1_REVIEW_2026-12-01.md](docs/Hung/AGENT1_REVIEW_2026-12-01.md).
+
+Bản sửa schema/bằng chứng đa mẫu mới nhất: [FIX-007](docs/Hung/FIX007_EXTRACTION_RECOVERY_2026-12-01.md).
+
 ## Bản tích hợp main + Hưng (30/11/2026)
 
 Luồng đã nối: upload tối đa **10 trang / 10 MiB** → trích xuất compact v2 →
@@ -30,7 +52,7 @@ LLM_PROVIDER=real
 EXTRACTION_MODE=real
 VISION_LLM=gemini_native:gemini-3.5-flash-lite
 TEXT_LLM=gemini_native:gemini-3.5-flash-lite
-EXTRACTION_TRANSPORT=compact
+EXTRACTION_TRANSPORT=ocr
 GEMINI_API_KEY=
 ```
 
@@ -257,7 +279,7 @@ Frontend tự chuyển mọi request `/api/*` sang backend cổng 8000, nên **p
 
 1. Mở **http://localhost:5173** trên trình duyệt máy tính.
 2. Bấm vào nút bắt đầu ở trang chủ để sang màn **Tải lên** (`/upload`).
-3. Chọn **1–5 tệp** ảnh (JPG, PNG, HEIC) hoặc PDF (tối đa 5 trang), sắp đúng thứ tự trang, chọn **loại bên cho vay**.
+3. Chọn ảnh (JPG, PNG, HEIC) hoặc PDF, tổng tối đa **10 trang / 10 MiB**, sắp đúng thứ tự trang, chọn **loại bên cho vay**.
    Chưa có hợp đồng? Dùng ảnh mẫu trong `backend/tests/fixtures/cases/*/images/`.
 4. Chờ hệ thống đọc (vài giây đến khoảng 1 phút tuỳ nhà cung cấp LLM).
 5. Ở màn **Xác nhận**: đối chiếu số liệu với ảnh gốc bên trái, sửa các trường được tô màu (thiếu / tin cậy thấp / suy ra).

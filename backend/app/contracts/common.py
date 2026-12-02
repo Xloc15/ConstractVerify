@@ -4,7 +4,7 @@ import hashlib
 import json
 from datetime import date
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -82,6 +82,11 @@ class Evidence(FrozenContractModel):
 # ── §2.2 FieldValue[T] ──
 
 
+DataState = Literal[
+    "extracted", "blank", "not_found", "partial", "unreadable", "conflicting", "not_applicable"
+]
+
+
 class FieldValue[T](ContractModel):
     """Một trường do LLM đọc. Luôn có đủ 5 key (không có giá trị mặc định)."""
 
@@ -90,10 +95,24 @@ class FieldValue[T](ContractModel):
     raw_text: str | None
     confidence: Confidence | None
     evidence: Evidence | None
+    data_state: DataState | None = None
+    """Detailed read state; old status remains compatible with calculation gates."""
 
     @model_validator(mode="after")
     def _check_status(self) -> "FieldValue[T]":
         s = self.status
+        if (
+            self.data_state in {"blank", "not_found", "not_applicable", "unreadable", "conflicting"}
+            and self.value is not None
+        ):
+            raise ValueError("Unknown/non-applicable/conflicting fields must remain null")
+        if self.data_state == "extracted" and s is not FieldStatus.FOUND:
+            raise ValueError("extracted requires found")
+        if (
+            self.data_state in {"blank", "partial", "conflicting", "not_applicable"}
+            and self.evidence is None
+        ):
+            raise ValueError("Detailed state requires supporting evidence")
         if s is FieldStatus.FOUND:
             missing = [k for k in ("value", "raw_text", "evidence") if getattr(self, k) is None]
             if missing:

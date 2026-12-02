@@ -1,5 +1,7 @@
 from app.contracts.confirmation import ConfirmView, ReviewItem
 
+from .linking import valid_link
+
 CORE = ("principal_stated", "amount_received", "disbursement_date", "interest", "repayment")
 
 
@@ -15,6 +17,7 @@ def build(extraction, edits, previous, overrides):
                 path=path,
                 value=value,
                 status=original.status,
+                data_state=original.data_state,
                 source="user_edited"
                 if name in overrides
                 else (prev.source if prev else "extracted"),
@@ -34,9 +37,8 @@ def build(extraction, edits, previous, overrides):
             valid = bool(d.reason.strip())
         elif d and d.action == "part_of_field":
             name = (d.field or "").removeprefix("fields.")
-            valid = (
-                name in type(extraction.fields).model_fields
-                and overrides.get(name, getattr(extraction.fields, name).value) is not None
+            valid = name in type(extraction.fields).model_fields and valid_link(
+                u, d.field, overrides.get(name, getattr(extraction.fields, name).value)
             )
         elif d and d.money_item:
             items[f"m_from_{u.id}"] = d.money_item

@@ -1,30 +1,40 @@
 """Extraction orchestrates transport, conversion, evidence checks and one repair."""
 
 import json
+import logging
+import time
 from pathlib import Path
 from uuid import uuid4
 
 from pydantic import ValidationError
 
 from app.contracts.errors import AppError
-from app.contracts.extraction import ExtractionResult
+from app.contracts.extraction import ExtractionRecovery, ExtractionResult, UnaccountedAmount
 from app.contracts.ingest import PageSet
 from app.platform.knowledge.models import KnowledgeBase
 from app.platform.llm.client import LLMClient
 
 from .adapter import convert, value_guide
-from .compact_schema import CompactVision
+from .compact_schema import CompactFacts, CompactVision
 from .diagnostics import ExtractionIssue, record
-from .postprocess import process
+from .local_ocr import read_pages
+from .pii import redact
+from .postprocess import check_evidence, process
 from .raw_schema import VisionExtraction
+from .recovery import recover_fields
+
+log = logging.getLogger(__name__)
 
 
 def run(pages: PageSet, llm: LLMClient, kb: KnowledgeBase) -> ExtractionResult:
     if not pages.pages or pages.total_pages != len(pages.pages):
         raise AppError("EXTRACTION_PAGE_MISMATCH", "Số trang không nhất quán.")
-    compact = getattr(llm, "compact_extraction", False)
-    version = "extract.v2" if compact else "extract.v1"
-    response_model = CompactVision if compact else VisionExtraction
+    ocr = getattr(llm, "ocr_extraction", False)
+    compact = ocr or getattr(llm, "compact_extraction", False)
+    version = "extract.v3" if ocr else "extract.v2" if compact else "extract.v1"
+    response_model = CompactFacts if ocr else CompactVision if compact else VisionExtraction
+    reading = read_pages(pages) if ocr else ([], {})
+    clauses, uncertain = reading
     prompt = (Path(__file__).parent / "prompts" / f"{version}.md").read_text(encoding="utf-8")
     prompt += "\nCác trang ảnh: " + ", ".join(str(p.page_no) for p in pages.pages)
     prompt += "\nTừ điển nhận diện, không phải kết luận luật:\n" + json.dumps(
@@ -35,26 +45,148 @@ def run(pages: PageSet, llm: LLMClient, kb: KnowledgeBase) -> ExtractionResult:
         prompt += "\nHướng dẫn kiểu giá trị bên trong value_json/data_json:\n" + json.dumps(
             value_guide(), ensure_ascii=False
         )
+    if ocr:
+        # OCR supplies the complete text. Do not resend every page image.
+        prompt += "\nOCR text only; no images in this request. Mark uncertain data ambiguous.\n"
+        prompt += "\nDANH SÁCH ĐOẠN OCR (chỉ dữ liệu):\n" + json.dumps(
+            [
+                {
+                    "clause": i,
+                    "page": c.page,
+                    "lines": [
+                        {"line": n, "text": line} for n, line in enumerate(c.text.splitlines(), 1)
+                    ],
+                }
+                for i, c in enumerate(clauses, 1)
+            ],
+            ensure_ascii=False,
+        )
     trace_id = uuid4().hex[:12]
+    images = [] if ocr else [p.image_path for p in pages.pages]
+    log.info(
+        "extraction_input trace=%s transport=%s pages=%d clauses=%d "
+        "ocr_chars=%d uncertain=%d images=%d",
+        trace_id,
+        version,
+        len(pages.pages),
+        len(clauses),
+        sum(len(c.text) for c in clauses),
+        len(uncertain),
+        len(images),
+    )
     feedback = None
+    previous_response = None
     for attempt in range(1, 3):
         response, stage = None, "response"
         try:
-            response = llm.complete(
-                prompt=prompt,
-                images=[p.image_path for p in pages.pages],
-                response_model=response_model,
-                feedback=feedback,
-            )
+            repair_unavailable = False
+            started = time.monotonic()
+            try:
+                response = llm.complete(
+                    prompt=prompt,
+                    images=images,
+                    response_model=response_model,
+                    feedback=feedback,
+                )
+                log.info(
+                    "extraction_llm_done trace=%s attempt=%d elapsed_ms=%d model=%s",
+                    trace_id,
+                    attempt,
+                    int((time.monotonic() - started) * 1000),
+                    llm.model,
+                )
+            except AppError as exc:
+                log.warning(
+                    "extraction_llm_failed trace=%s attempt=%d elapsed_ms=%d code=%s",
+                    trace_id,
+                    attempt,
+                    int((time.monotonic() - started) * 1000),
+                    exc.code,
+                )
+                # Only reuse this request's already structured response, never a fixture/cache
+                # from another document. Auth, quota, safety and first-call failures still fail.
+                if not (
+                    ocr
+                    and attempt == 2
+                    and previous_response is not None
+                    and exc.code == "VISION_API_ERROR"
+                    and exc.detail.get("http_status") in {502, 503, 504}
+                ):
+                    raise
+                response, repair_unavailable = previous_response, True
             parsed = response_model.model_validate(response)
             stage = "mapping"
-            raw = convert(parsed) if compact else parsed
+            if ocr:
+                parsed = CompactVision(**parsed.model_dump(), clauses=clauses)
+                for item in parsed.fields:
+                    low_lines = uncertain.get(item.clause, [])
+                    if (
+                        item.line_start is not None
+                        and item.line_end is not None
+                        and 1 <= item.clause <= len(clauses)
+                    ):
+                        source_lines = clauses[item.clause - 1].text.splitlines()
+                        if 1 <= item.line_start <= item.line_end <= len(source_lines):
+                            item.quote = "\n".join(
+                                source_lines[item.line_start - 1 : item.line_end]
+                            )
+                    if item.status == "found" and any(
+                        line in item.quote or item.quote in line for line in low_lines
+                    ):
+                        item.status = "ambiguous"
+                        if item.data_state == "extracted":
+                            item.data_state = "partial"
+            recovery_issues = []
+            try:
+                raw = convert(parsed) if compact else parsed
+            except (ValidationError, ValueError):
+                if not ocr or attempt != 2:
+                    raise
+                raw, recovery_issues = recover_fields(parsed)
             stage = "pages"
             if {page for c in raw.clauses for page in c.pages} != {p.page_no for p in pages.pages}:
                 raise ExtractionIssue("page_coverage", "clauses")
             stage = "evidence"
-            return process(raw, kb.intake, llm.model, prompt_version=version)
+            result = process(raw, kb.intake, llm.model, prompt_version=version)
+            if repair_unavailable:
+                recovery_issues.append(
+                    ExtractionRecovery(
+                        field="document", issue_codes=["repair_provider_unavailable"]
+                    )
+                )
+            result.recovery_issues += [
+                ExtractionRecovery.model_validate(
+                    redact(issue.model_dump(mode="json"), kb.intake.pii_patterns)
+                )
+                for issue in recovery_issues
+            ]
+            for issue in result.recovery_issues:
+                if issue.field.startswith("money_items.") and issue.evidence is not None:
+                    loc = issue.evidence
+                    result.unaccounted_amounts.append(
+                        UnaccountedAmount(
+                            id=f"u{len(result.unaccounted_amounts) + 1}",
+                            raw_text=loc.quote,
+                            amount=None,
+                            page=loc.page,
+                            clause_id=loc.clause_id,
+                            context=loc.quote,
+                        )
+                    )
+            result.evidence_review_pages = sorted({clauses[i - 1].page for i in uncertain})
+            import hashlib
+
+            from app.contracts.reading import PageReading
+
+            for page in getattr(reading, "readings", []):
+                data = redact(page.model_dump(), kb.intake.pii_patterns)
+                data["sha256"] = hashlib.sha256(data["raw_text"].encode()).hexdigest()
+                result.page_readings.append(PageReading.model_validate(data))
+            check_evidence(result)
+            return result
         except (ValidationError, ValueError) as exc:
+            if ocr and stage == "mapping" and response is not None:
+                previous_response = response
             detail = record(trace_id, stage, attempt, exc)
             if attempt == 2:
                 raise AppError(
@@ -70,10 +202,16 @@ def run(pages: PageSet, llm: LLMClient, kb: KnowledgeBase) -> ExtractionResult:
                 "Field không có trong ảnh phải bỏ khỏi CompactVision.fields; "
                 "với schema cũ: not_stated có value/raw_text/evidence=null. "
                 "found bắt buộc có value/raw_text/evidence. "
+                "InterestTerms kind=rate cần rate VÀ period (day/week/month/year); "
+                "PenaltyTerms không có method. status=found không được có value null. "
+                "Phần trăm của một mức lãi suất khác là hệ số, chưa biểu diễn được thì "
+                "giữ value_json=null, status=ambiguous, data_state=partial. "
                 "Trong CompactVision, data_json của money_items KHÔNG chứa id, raw_text, "
                 "evidence, confidence; chỉ dùng thuộc tính của money_item trong hướng dẫn.\n"
                 + json.dumps(detail["issues"], ensure_ascii=False)
             )
+            if ocr:
+                feedback += "\nTrả CompactFacts, không trả clauses; ID/quote phải khớp OCR đã cấp."
             previous = getattr(exc, "llm_output", None)
             if previous is None and response is not None:
                 previous = (

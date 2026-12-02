@@ -1,7 +1,6 @@
 """Composition root: dựng KnowledgeBase, storage, LLM client và Pipeline từ Settings."""
 
 import logging
-from concurrent.futures import ThreadPoolExecutor
 
 from app.config import Settings
 from app.contracts.errors import AppError
@@ -10,6 +9,7 @@ from app.platform.llm.fallback import FallbackLLM
 from app.platform.llm.providers.build import build_client, parse_chain
 from app.platform.llm.replay import RecordingLLM, ReplayLLM
 from app.platform.storage.sessions import SessionStore
+from app.platform.tasks import BoundedThreadPoolExecutor
 
 from .fixtures import FixtureCatalog
 from .orchestrator import Pipeline
@@ -31,8 +31,10 @@ def llm_chain(settings: Settings, role: str) -> FallbackLLM | None:
     entries = parse_chain(role, spec, env)
     if len(entries) > 3:
         raise AppError("LLM_CHAIN_TOO_LONG", "Mỗi nhóm chỉ cấu hình tối đa 3 model dự phòng.")
-    if settings.extraction_transport not in {"compact", "legacy"}:
-        raise AppError("LLM_NOT_CONFIGURED", "EXTRACTION_TRANSPORT phải là compact hoặc legacy.")
+    if settings.extraction_transport not in {"ocr", "compact", "legacy"}:
+        raise AppError(
+            "LLM_NOT_CONFIGURED", "EXTRACTION_TRANSPORT phải là ocr, compact hoặc legacy."
+        )
     if not 0 <= settings.llm_max_retries <= 2:
         raise AppError("LLM_NOT_CONFIGURED", "LLM_MAX_RETRIES phải trong khoảng 0–2.")
     # Nhiều bên: không retry trong từng bên, chuyển ngay sang bên sau cho nhanh.
@@ -57,6 +59,9 @@ def llm_chain(settings: Settings, role: str) -> FallbackLLM | None:
     log.info("LLM %s theo thứ tự: %s", role, ", ".join(c.label for c in clients))
     chain = FallbackLLM(clients)
     chain.compact_extraction = role == "vision" and settings.extraction_transport == "compact"
+    chain.ocr_extraction = role == "vision" and settings.extraction_transport == "ocr"
+    if role == "vision":
+        log.info("Extraction transport: %s", settings.extraction_transport)
     return chain
 
 
@@ -81,7 +86,9 @@ def build_pipeline(settings: Settings) -> Pipeline:
     return Pipeline(
         kb=kb,
         store=SessionStore(settings.session_dir, settings.session_ttl_min),
-        executor=ThreadPoolExecutor(max_workers=4, thread_name_prefix="clause"),
+        executor=BoundedThreadPoolExecutor(
+            max_workers=4, max_pending=32, thread_name_prefix="clause"
+        ),
         catalog=FixtureCatalog(settings.fixture_dir),
         extraction_mode=settings.extraction_mode,
         provider=provider,

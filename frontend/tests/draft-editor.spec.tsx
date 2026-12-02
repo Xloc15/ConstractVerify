@@ -18,3 +18,11 @@ describe("Complex field drafts", () => {
     expect(save).toHaveBeenCalledWith({rate:"0.3"});
   });
 });
+
+
+it("formats contractual rates and term names for confirmation", async () => {
+  const { summarize } = await import("../src/components/common/DraftEditor");
+  expect(summarize({ rate: "0.12", period: "year" })).toContain("12%");
+  expect(summarize({ fee_rate: "0" })).toContain("0%");
+  expect(summarize({ term: { count: 365 }, prepayment: { fee_amount: 0 } })).toContain("Trả trước hạn");
+});

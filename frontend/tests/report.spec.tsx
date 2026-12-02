@@ -56,3 +56,37 @@ it("requires confirmation before deleting only the current session", async()=>{
   await screen.findByText("Trang tải hợp đồng");
   expect(api.apiRequest).toHaveBeenCalledWith("/sessions/s1",{method:"DELETE"});
 });
+
+it("retains sourced observations with null numbers and distinguishes partial review", async()=>{
+  api.apiRequest.mockImplementation(async(path:string)=>path.endsWith("/extraction")?snapshot:
+    {...report,numbers:null,findings:[],clause_review:{status:"partial",reviewed_clauses:4,total_clauses:6,evidence_needs_review:true,scope_needs_verification:true},observations:[{kind:"repayment_rule",explanation:"Quy tắc vẫn được giữ.",evidence:[{page:3,clause_id:"c3",quote:"Trả tài sản khi đến hạn."}],applicability:[{page:3,clause_id:"c3",quote:"Nếu chọn vay vật"}]}]});
+  mount(); await screen.findByText("Quy tắc vẫn được giữ.");
+  expect(screen.getByText("Trả tài sản khi đến hạn.")).toBeInTheDocument();
+  expect(screen.getByText("Nếu chọn vay vật")).toBeInTheDocument();
+  expect(screen.getByText(/Rà soát chưa đầy đủ/)).toBeInTheDocument();
+  expect(screen.queryByText(/Phần rà soát điều khoản đã hoàn tất/)).toBeNull();
+  expect(screen.queryByText("Tiền thực nhận")).toBeNull();
+});
+it.each(["error","timeout","skipped","pending"])("does not claim success for backend %s",async(status)=>{
+  api.apiRequest.mockImplementation(async(path:string)=>path.endsWith("/extraction")?snapshot:
+    {...report,branch_status:{rule_engine:"ok",clause_analysis:status},clause_review:{status:"completed_no_findings"}});
+  mount(); await screen.findByText("Cần làm rõ phí");
+  expect(screen.queryByText(/Đã xử lý các đoạn trong phạm vi/)).toBeNull();
+});
+
+it("does not render punctuation-only evidence or empty observations",async()=>{
+  api.apiRequest.mockImplementation(async(path:string)=>path.endsWith("/extraction")?snapshot:
+    {...report,findings:[{...report.findings[0],quote:{text:">",page:1}}],observations:[{kind:"template_blank",explanation:"Should be hidden",evidence:[{page:1,clause_id:"c1",quote:">"}]}]});
+  mount(); await screen.findByText("Cần làm rõ phí");
+  expect(screen.queryByText("Should be hidden")).toBeNull();
+  expect(document.querySelector("blockquote")).toBeNull();
+});
+
+it("groups administrative missing fields by party without losing either source",async()=>{
+  const missing=(who:string,page:number) => ({kind:"template_blank",subject:"Ngày cấp",owner:who,group:"parties",explanation:"Chưa có ngày cấp giấy tờ",evidence:[{page,clause_id:`c${page}`,quote:`Ngày cấp: [...] của bên ${who}`}],applicability:[]});
+  api.apiRequest.mockImplementation(async(path:string)=>path.endsWith("/extraction")?snapshot:{...report,observations:[missing("lender",1),missing("borrower",2)]});
+  mount(); await screen.findByText(/Thông tin các bên · Bên cho vay/);
+  expect(screen.getByText(/Thông tin các bên · Bên đi vay/)).toBeInTheDocument();
+  expect(screen.getByText("Ngày cấp: [...] của bên lender")).toBeInTheDocument();
+  expect(screen.getByText("Ngày cấp: [...] của bên borrower")).toBeInTheDocument();
+});

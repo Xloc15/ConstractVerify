@@ -2,11 +2,13 @@
 
 import base64
 import json
+import logging
 import math
 import random
 import re
 import time
 from pathlib import Path
+from uuid import uuid4
 
 import httpx
 from pydantic import ValidationError
@@ -152,16 +154,25 @@ class GeminiClient:
             f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
         )
         headers = {"x-goog-api-key": self._api_key}
+        started = time.monotonic()
+        request_bytes = len(json.dumps(body).encode("utf-8"))
         try:
             if self._client is not None:
                 response = self._send_with_schema_fallback(self._client, url, headers, body)
             else:
                 with httpx.Client(follow_redirects=False) as client:
                     response = self._send_with_schema_fallback(client, url, headers, body)
-        except httpx.TimeoutException:
-            # A timeout is ambiguous: do not silently generate a second billable request.
+        except httpx.TimeoutException as exc:
+            # Log metadata only. A timeout does not prove the request was not billed.
+            kind = type(exc).__name__
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            detail = {"timeout_kind": kind, "elapsed_ms": elapsed_ms}
+            logging.getLogger(__name__).warning(
+                "gemini_timeout kind=%s elapsed_ms=%d images=%d request_bytes=%d",
+                kind, elapsed_ms, len(images), request_bytes,
+            )
             raise AppError(
-                "VISION_TIMEOUT", "Gemini phản hồi quá thời gian chờ. Hãy thử lại sau."
+                "VISION_TIMEOUT", "Gemini phản hồi quá thời gian chờ. Hãy thử lại sau.", detail
             ) from None
         except httpx.RequestError:
             raise AppError("VISION_API_ERROR", "Không kết nối được Gemini. Hãy thử lại.") from None
@@ -187,13 +198,50 @@ class GeminiClient:
             )
         except (ValueError, TypeError, AttributeError, KeyError, IndexError):
             raise AppError("VISION_NO_OUTPUT", "Gemini trả phản hồi không hợp lệ.") from None
-        if candidate.get("finishReason") == "MAX_TOKENS":
+        reason = candidate.get("finishReason")
+        feedback_data = payload.get("promptFeedback")
+        block = feedback_data.get("blockReason") if isinstance(feedback_data, dict) else None
+        reason = reason if isinstance(reason, str) else "UNKNOWN"
+        if reason != "STOP" or not text.strip():
+            allowed = {
+                "STOP",
+                "MAX_TOKENS",
+                "RECITATION",
+                "SAFETY",
+                "BLOCKLIST",
+                "PROHIBITED_CONTENT",
+                "SPII",
+                "OTHER",
+                "MALFORMED_RESPONSE",
+            }
+            detail = {
+                "trace_id": uuid4().hex[:12],
+                "finish_reason": reason if reason in allowed else "UNKNOWN",
+                "prompt_blocked": bool(block),
+                "text_chars": len(text),
+            }
+            logging.getLogger(__name__).warning("gemini_output_failed %s", json.dumps(detail))
+            if reason == "RECITATION":
+                raise AppError(
+                    "VISION_RECITATION",
+                    "Gemini đã dừng vì giới hạn sao chép nội dung. Không có kết quả để xác nhận.",
+                    detail,
+                )
+            if block or reason in {"SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"}:
+                raise AppError(
+                    "VISION_CONTENT_BLOCKED",
+                    "Gemini không cho phép xử lý nội dung này. Chưa có kết quả phân tích.",
+                    detail,
+                )
+        if reason == "MAX_TOKENS":
             raise AppError(
                 "VISION_OUTPUT_LIMIT",
                 "Gemini trả dữ liệu chưa đủ do giới hạn đầu ra. Hãy thử hồ sơ ít trang hơn.",
             )
         if candidate.get("finishReason") != "STOP" or not text.strip():
-            raise AppError("VISION_NO_OUTPUT", "Gemini không trả JSON hoàn chỉnh. Hãy thử lại.")
+            raise AppError(
+                "VISION_NO_OUTPUT", "Gemini không trả nội dung đầu ra hợp lệ. Hãy thử lại.", detail
+            )
         # ValidationError deliberately reaches the existing extraction repair loop.
         try:
             return response_model.model_validate_json(text)

@@ -9,6 +9,7 @@ class ReviewItem(ContractModel):
     path: str
     value: Any = None
     status: str = "found"
+    data_state: str | None = None
     source: str = "extracted"
     page: int | None = None
     quote: str | None = None

@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, apiRequest } from "../api/client";
 import type { Snapshot } from "../api/intake";
 import type { components } from "../api/types.gen";
+import ReportObservations from "../components/common/ReportObservations";
 import AppShell from "../components/common/AppShell";
+import { reviewText } from "../i18n/review";
 
 type Report = components["schemas"]["Report"];
 const verdicts: Record<Report["verdict"], string> = {
@@ -11,11 +13,12 @@ const verdicts: Record<Report["verdict"], string> = {
   high_risk: "Rủi ro cao", insufficient: "Chưa đủ căn cứ",
 };
 const kinds: Record<string, string> = {
-  legal_risk: "Rủi ro pháp lý", unfavorable_clause: "Điều khoản bất lợi",
+  legal_risk: "Rủi ro pháp lý", unfavorable: "Điều khoản bất lợi",
   fraud_signal: "Dấu hiệu cần cảnh giác", insufficient_basis: "Chưa đủ căn cứ",
 };
 const money = (n: number) => `${n.toLocaleString("vi-VN")} đ`;
 const percent = (n: string | null) => n === null ? "Chưa tính được" : `${(Number(n) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%/năm`;
+const meaningful = (text: string | null | undefined) => (text?.match(/\p{L}/gu)?.length ?? 0) >= 3;
 const safeUrl = (url: string) => /^https?:\/\//i.test(url);
 
 // Integration view: Report is the only source for verdicts, numbers and findings (ADR 0003).
@@ -67,6 +70,8 @@ export default function ReportScreen() {
     } finally { setDeleting(false); }
   }
   const incomplete = report && ["error", "timeout", "pending"].includes(report.branch_status.clause_analysis);
+  const reviewStatus = report && report.branch_status.clause_analysis !== "ok"
+    ? report.branch_status.clause_analysis : report?.clause_review?.status;
   const expired = error instanceof ApiError && ["SESSION_EXPIRED", "SESSION_NOT_FOUND"].includes(error.code);
   return <AppShell step={3}>
     <h1>Kết quả kiểm tra hợp đồng</h1>
@@ -81,6 +86,21 @@ export default function ReportScreen() {
         {incomplete && <div className="notice"><p>Phân tích điều khoản chưa hoàn tất. Kết quả hiện tại chưa bao phủ toàn bộ hồ sơ.</p>
           <button disabled={busy} onClick={() => setRequest(r => ({ serial: r.serial + 1, retry: true }))}>Thử lại phân tích điều khoản</button>
         </div>}
+        {!report.numbers && report.branch_status.clause_analysis !== "skipped" && <p>{reviewText.missingMoney}</p>}
+        <h3>{reviewText.heading}</h3>
+        <p>{reviewStatus ? reviewText.states[reviewStatus] : reviewText.legacy}</p>
+        {report.clause_review && <>
+          <p>{reviewText.coverage(report.clause_review.reviewed_clauses ?? 0, report.clause_review.total_clauses ?? 0)}</p>
+          {!!report.clause_review.source_pages?.length && <details><summary>Trang đã thu nhận và gửi phân tích</summary>
+            <p>Thu nhận: {report.clause_review.pages_read?.join(", ") || "chưa rõ"}. Gửi phân tích: {report.clause_review.pages_sent?.join(", ") || "chưa rõ"}. Model báo đã xem các trang: {report.clause_review.pages_reviewed?.join(", ") || "chưa rõ"}.</p>
+            <p>Các số này không chứng minh đã hiểu đúng hoặc phát hiện hết vấn đề pháp lý.</p>
+            <ul>{report.clause_review.source_pages.map(p => <li key={p.page}>Trang {p.page}: {p.method === "pdf_text" ? "lớp chữ PDF đạt kiểm tra kỹ thuật" : "OCR ảnh"}; {p.characters} ký tự; {p.clause_ids?.length ?? 0} đoạn.
+              {!!p.article_labels?.length && <> Tiêu đề Điều đọc được: {p.article_labels.join(", ")}.</>}
+              {!!p.quality_issues?.length && <> Cần đối chiếu nguồn: {p.quality_issues.map(code => reviewText.sourceIssues[code] || code).join("; ")}.</>}
+            </li>)}</ul></details>}
+          {report.clause_review.scope_needs_verification && <p>{reviewText.unknownScope}</p>}
+          {report.clause_review.evidence_needs_review && <p className="notice">{reviewText.uncertain}</p>}
+        </>}
         {report.numbers && <dl>
           <dt>Tiền thực nhận</dt><dd>{money(report.numbers.amount_received)}</dd>
           <dt>Tổng tiền trả theo dữ liệu đã xác nhận</dt><dd>{money(report.numbers.total_paid)}</dd>
@@ -94,12 +114,13 @@ export default function ReportScreen() {
           <h3>{f.title}</h3><p>{kinds[f.type] ?? f.type}</p><p>{f.impact}</p>
           <details><summary>Xem giải thích, điều khoản và căn cứ</summary>
             <p>{f.explanation}</p>{f.calc_text && <p>{f.calc_text}</p>}
-            {f.quote && <blockquote><p>{f.quote.text}</p><cite>Trang {f.quote.page}{f.quote.clause_label ? ` · ${f.quote.clause_label}` : ""}</cite></blockquote>}
+            {f.quote && meaningful(f.quote.text) && <blockquote><p>{f.quote.text}</p><cite>Trang {f.quote.page}{f.quote.clause_label ? ` · ${f.quote.clause_label}` : ""}</cite></blockquote>}
             <ul>{f.citations.map(c => <li key={c.chunk_id}>{safeUrl(c.url) ? <a href={c.url} target="_blank" rel="noopener noreferrer">{c.label}</a> : c.label}</li>)}</ul>
             {!!f.questions_for_lender.length && <ul>{f.questions_for_lender.map((q, i) => <li key={i}>{q}</li>)}</ul>}
           </details>
         </article>)}
       </section>
+      {!!report.observations?.length && <ReportObservations notes={report.observations}/>}
       {report.breakdown && <details className="panel"><summary>Dòng tiền và các khoản chi phí</summary>
         <table><thead><tr><th>Ngày</th><th>Nội dung</th><th>Số tiền</th></tr></thead><tbody>{report.breakdown.cashflows.map((f, i) => <tr key={i}><td>{f.date}</td><td>{f.label}</td><td>{money(f.amount)}</td></tr>)}</tbody></table>
         <p>Dấu âm/dương theo chiều dòng tiền của bên cho vay.</p>

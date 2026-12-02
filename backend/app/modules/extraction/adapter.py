@@ -1,12 +1,15 @@
 """Build code-owned wrappers and IDs; never derive loan amounts or fabricate evidence."""
 
 import json
+import re
+import unicodedata
 
 from app.contracts.extraction import Fields, MoneyItemData
 
 from .compact_schema import CompactVision
 from .diagnostics import ExtractionIssue
 from .raw_schema import VisionExtraction
+from .value_safety import normalize_rate
 
 
 def _json(value, path):
@@ -26,6 +29,35 @@ def _json(value, path):
         return json.loads(value, object_pairs_hook=pairs, parse_constant=constant)
     except (ValueError, TypeError):
         raise ExtractionIssue("invalid_value_json", path) from None
+
+
+def evidence(raw, item, path):
+    if item.clause > len(raw.clauses):
+        raise ExtractionIssue("clause_reference", path)
+    clause = raw.clauses[item.clause - 1]
+    start, end = getattr(item, "line_start", None), getattr(item, "line_end", None)
+    if start is not None or end is not None:
+        lines = clause.text.splitlines()
+        if start is None or end is None or not 1 <= start <= end <= len(lines):
+            raise ExtractionIssue("line_reference", path)
+        # Keep continuation lines of a sentence; never jump over a new numbered clause.
+        while (
+            end < len(lines)
+            and end - start < 5
+            and not lines[end - 1].rstrip().endswith((".", ";", ":", ")", "]"))
+            and not re.match(r"^\s*(?:\d+[.)]|\[)", lines[end])
+        ):
+            end += 1
+        # Model selects existing lines; code, not model, supplies the exact quote.
+        item.quote = "\n".join(lines[start - 1 : end])
+    if item.quote not in clause.text:
+        raise ExtractionIssue("quote_not_substring", path)
+    return {
+        "page": clause.page,
+        "clause_id": f"c{item.clause}",
+        "quote": item.quote,
+        "bbox": None,
+    }
 
 
 def convert(raw: CompactVision) -> VisionExtraction:
@@ -57,19 +89,6 @@ def convert(raw: CompactVision) -> VisionExtraction:
         "contract_type_signals": [],
     }
 
-    def evidence(item, path):
-        if item.clause > len(raw.clauses):
-            raise ExtractionIssue("clause_reference", path)
-        clause = raw.clauses[item.clause - 1]
-        if item.quote not in clause.text:
-            raise ExtractionIssue("quote_not_substring", path)
-        return {
-            "page": clause.page,
-            "clause_id": f"c{item.clause}",
-            "quote": item.quote,
-            "bbox": None,
-        }
-
     seen = set()
     for item in raw.fields:
         if item.path in seen:
@@ -79,12 +98,130 @@ def convert(raw: CompactVision) -> VisionExtraction:
         keys = item.path.split(".")
         for key in keys[:-1]:
             target = target[key]
+        loc = evidence(raw, item, item.path)
+        if item.path == "fields.principal_stated" and "giá trị tài sản" in item.quote.lower():
+            # Preserve the asset type adjacent to an asset valuation. The
+            # same phrase may describe gold/collateral in another contract.
+            clause = raw.clauses[item.clause - 1]
+            start = clause.text.find(item.quote)
+            prefix = clause.text[:start]
+            type_line = re.search(r"(?im)^.*loại tài sản[^\n]*\n$", prefix)
+            if type_line:
+                item.quote = clause.text[type_line.start():start + len(item.quote)]
+                loc["quote"] = item.quote
+        value = _json(item.value_json, item.path)
+        if item.data_state in {"blank", "not_found", "not_applicable", "unreadable", "conflicting"}:
+            # Preserve the explicit unknown state even if provider wraps null in a typed object.
+            value = None
+            item.status = "unreadable" if item.data_state == "unreadable" else "ambiguous"
+        quote_fold = "".join(
+            c
+            for c in unicodedata.normalize("NFD", item.quote.lower().replace("đ", "d"))
+            if not unicodedata.combining(c)
+        )
+        marker = re.search(r"\[[.\s…_]+\]?|[._]{3,}|…", quote_fold)
+        if item.data_state == "blank" and not marker:
+            item.data_state = "partial"
+        # The signing date and stated asset value are not evidence of actual receipt.
+        receipt_words = r"thuc nhan|thc nhn|nhan du|nhn du|giai ngan|gii ngan|tien nhan|tin nhn"
+        transfer_words = r"giao|nhan|nhn|chuyen|chuyn|giai ngan|gii ngan"
+        if (
+            item.path == "fields.amount_received"
+            and value is None
+            and not re.search(receipt_words, quote_fold)
+        ) or (
+            item.path == "fields.disbursement_date"
+            and value is None
+            and not re.search(transfer_words, quote_fold)
+        ):
+            continue
+        if item.path == "fields.prepayment" and isinstance(value, dict):
+            from app.contracts.prepayment import normalize_prepayment
+
+            prior_fee = value.get("fee_kind")
+            value = normalize_prepayment(value, item.quote)
+            if prior_fee == "none" and value.get("fee_kind") == "unknown":
+                item.status, item.data_state = "ambiguous", "partial"
+            if (
+                value.get("allowed") != "no"
+                and value.get("fee_kind") == "none"
+                and not re.search(
+                    r"(?:khong|mien)\s+(?:thu\s+)?phi|"
+                    r"phi[^.;]{0,70}(?:bang|la|:)\s*0\s*(?:dong|d\b|%)",
+                    quote_fold,
+                )
+                and value.get("fee_amount") != 0
+                and str(value.get("fee_rate")) not in {"0", "0.0"}
+            ):
+                value["fee_kind"] = "unknown"
+                item.status, item.data_state = "ambiguous", "partial"
+            notice = re.search(r"(?:truoc|truc)\s+(\d{1,3})\s+ngay", quote_fold)
+            if notice and value.get("notice_days") is None:
+                value["notice_days"] = int(notice.group(1))
+        # A numeric value cannot come from a visibly empty slot or a legal ceiling note.
+        if item.path in {
+            "fields.principal_stated",
+            "fields.interest",
+            "fields.term",
+            "fields.disbursement_date",
+        }:
+            empty_slot = re.search(
+                r"(?:lai suat|gia tri|so tien|thoi han|ngay nhan|ngay giai ngan)"
+                r"[^\n:]{0,35}:\s*(?:\[[.\s…_]+\]|[._]{3,}|…)",
+                quote_fold,
+            )
+            legal_ceiling = item.path == "fields.interest" and re.search(
+                r"khong\s+(?:duoc\s+)?vuot qua", quote_fold
+            )
+            if legal_ceiling and isinstance(value, dict) and value.get("rate") is not None:
+                # An independently stated agreement is not erased by adjacent legal guidance.
+                from decimal import Decimal
+
+                agreed = re.findall(
+                    r"lai suat(?: vay)?\s*(?:la|:)\s*(\d+(?:[.,]\d+)?)\s*%", quote_fold
+                )
+                if any(
+                    Decimal(n.replace(",", ".")) / 100 == Decimal(str(value["rate"]))
+                    for n in agreed
+                ):
+                    legal_ceiling = False
+            if value is not None and (empty_slot or legal_ceiling):
+                value = None
+                item.status = "ambiguous"
+                item.data_state = "blank" if empty_slot else "partial"
+        if (
+            item.path in {"fields.principal_stated", "fields.amount_received"}
+            and type(value) is int
+        ):
+            from .vn_money import parse_money
+
+            candidates = re.findall(
+                r"(?<![\w.])\d+(?:\.\d{3})*(?:,\d+)?\s*(?:ty|trieu|tr|nghin|ngan|k|dong|vnd|d)(?!\w)",
+                quote_fold,
+            )
+            amounts = []
+            for candidate in candidates:
+                # Folded Vietnamese units are mapped literally before parsing.
+                literal = re.sub(r"\btrieu\b", "triệu", candidate)
+                literal = re.sub(r"\bnghin\b", "nghìn", literal)
+                literal = re.sub(r"\bngan\b", "ngàn", literal)
+                literal = re.sub(r"\bty\b", "tỷ", literal)
+                literal = re.sub(r"\bdong\b", "đồng", literal)
+                literal = re.sub(r"d$", "đ", literal)
+                try:
+                    amounts.append(parse_money(literal))
+                except ValueError:
+                    pass
+            if amounts and value not in amounts:
+                raise ExtractionIssue("money_value_conflict", item.path)
+        value = normalize_rate(value, item.path, quote_fold)
         target[keys[-1]] = {
-            "value": _json(item.value_json, item.path),
+            "value": value,
             "status": item.status,
             "raw_text": item.quote,
             "confidence": None,
-            "evidence": evidence(item, item.path),
+            "evidence": loc,
+            "data_state": item.data_state,
         }
     for i, item in enumerate(raw.money_items):
         path = f"money_items.{i}"
@@ -97,14 +234,14 @@ def convert(raw: CompactVision) -> VisionExtraction:
             {
                 **value,
                 "raw_text": item.quote,
-                "evidence": evidence(item, path),
+                "evidence": evidence(raw, item, path),
                 "confidence": item.confidence,
             }
         )
         data["money_items"].append({**checked.model_dump(mode="json"), "id": f"m{i + 1}"})
     for i, item in enumerate(raw.signals):
         data["contract_type_signals"].append(
-            {"code": item.code, "evidence": evidence(item, f"contract_type_signals.{i}")}
+            {"code": item.code, "evidence": evidence(raw, item, f"contract_type_signals.{i}")}
         )
     return VisionExtraction.model_validate(data, context={"repair_status": False})
 

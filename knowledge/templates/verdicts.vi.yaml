@@ -4,6 +4,7 @@ headlines:
   RATE_CRIMINAL_LEVEL: "Không nên ký: lãi thực khoảng {legal_rate}/năm, gấp {cap_multiple_x} lần mức tối đa pháp luật cho phép."
   FRAUD_SIGNAL: "Không nên ký khi chưa làm rõ: hợp đồng có dấu hiệu tín dụng đen."
   BRANCH_ERROR: Chưa phân tích xong hợp đồng do lỗi hệ thống. Số liệu bạn đã xác nhận vẫn được giữ.
+  REVIEW_PARTIAL: Chưa đủ căn cứ kết luận toàn bộ hợp đồng. Một phần nội dung hoặc dẫn chứng cần kiểm tra lại.
   RATE_UNKNOWN: Chưa đủ số liệu để tính lãi thực. Hãy bổ sung thông tin còn thiếu.
   RATE_NEAR_CRIMINAL: "Cần cân nhắc kỹ: lãi thực khoảng {legal_rate}/năm, rất cao so với mức tối đa."
   RATE_ABOVE_CAP: "Cần cân nhắc: lãi thực khoảng {legal_rate}/năm, vượt mức tối đa {cap_rate}/năm."

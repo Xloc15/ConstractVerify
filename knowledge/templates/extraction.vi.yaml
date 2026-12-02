@@ -11,3 +11,52 @@ DOCUMENT_UNCLEAR: Chưa xác định rõ đây có phải hợp đồng vay khô
 USER_CHOICE: Phân loại dựa trên lựa chọn đã cung cấp và bằng chứng hiện có.
 LENDER_HINT_ONLY: Loại bên cho vay mới là gợi ý; cần xác nhận.
 SCOPE_UNKNOWN: Chưa đủ dữ liệu để xác định phạm vi.
+
+OBS_TEMPLATE_BLANK: Có mục chưa điền. Cần hoàn thiện trước khi xác định nghĩa vụ; thiếu dữ liệu không tự chứng minh vi phạm pháp luật.
+OBS_UNSELECTED_OPTION: Tài liệu còn các lựa chọn. Cần xác định nhánh thực sự áp dụng; không cộng gộp nghĩa vụ từ các nhánh khác nhau.
+OBS_REPAYMENT_RULE: Đã đọc được quy tắc trả nợ dưới đây. Quy tắc này được giữ để đối chiếu dù chưa đủ số tiền/ngày để lập lịch trả và tính lãi.
+OBS_PREPAYMENT_RULE: Cần đọc cùng điều kiện báo trước, nghĩa vụ hoàn trả và cách tính lãi trong đoạn gốc. Không mặc định đây là điều khoản bất lợi.
+OBS_CONDITIONAL_COST: Khoản chi này phụ thuộc sự kiện ghi trong hợp đồng, không đưa vào dòng tiền vay thông thường. Cần hỏi rõ phạm vi, người chịu và chứng từ chi phí.
+OBS_UNCLEAR_PARTY: Chủ thể nhận tiền hoặc thực hiện nghĩa vụ cần đối chiếu giữa các đoạn dưới đây. Có thể là câu chữ chưa nhất quán; cần yêu cầu làm rõ trước khi ký.
+OBS_REFERENCE_CHECK: Có dẫn chiếu pháp luật cần kiểm tra hiệu lực theo ngày áp dụng. Hệ thống chưa xác minh hiệu lực dẫn chiếu này; không suy ra toàn bộ hợp đồng vô hiệu.
+OBS_RECALL_CONDITION: Cần làm rõ điều kiện thu hồi trước hạn và đối chiếu đầy đủ thỏa thuận, sự đồng ý hoặc bước thông báo/nhắc nhở. Chưa kết luận quyền đơn phương hay vi phạm pháp luật.
+OBS_MISSING_TERM: Thời hạn hoặc phạm vi nghĩa vụ chưa rõ trong đoạn dưới đây. Cần yêu cầu bổ sung và xác định bên chịu nghĩa vụ.
+
+# Specific interpretations: source values are inserted by code, never generated numbers.
+OBS_DETAIL_blank_field: Mục được trích còn chỗ chưa điền; chưa xác định được nội dung các bên thực sự thỏa thuận.
+OBS_DETAIL_blank_term: Thời hạn trong đoạn trích còn để trống; người vay chưa biết thời gian thực hiện hoặc khắc phục nghĩa vụ.
+OBS_DETAIL_prepayment_notice: "Nếu trả trước hạn theo điều khoản này, người vay phải báo bằng văn bản trước {notice_days} ngày."
+OBS_DETAIL_prepayment_terms: Điều khoản đặt ra điều kiện cho việc trả nợ trước hạn; cần xác nhận các điều kiện trong đoạn trích trước khi thanh toán sớm.
+OBS_DETAIL_prepayment_forbidden: Đoạn này không cho phép người vay trả trước hạn; điều đó hạn chế lựa chọn kết thúc khoản vay sớm.
+OBS_DETAIL_recall_consent: Đoạn này yêu cầu sự đồng ý của bên vay khi bên cho vay muốn nhận lại tài sản trước hạn; không thể đọc riêng đoạn này thành quyền tự ý đòi trước hạn.
+OBS_DETAIL_recall_purpose: Đoạn này cho phép yêu cầu hoàn trả sớm do sử dụng tài sản không đúng mục đích, khác với trường hợp thu hồi có sự đồng ý.
+OBS_DETAIL_litigation_cost: Nếu thua kiện, người vay có thể phải gánh chi phí giải quyết tranh chấp, trong đó có chi phí luật sư theo đoạn trích; đây là chi phí có điều kiện.
+OBS_DETAIL_return_party: Câu này giao nghĩa vụ hoàn trả cho “bên vi phạm” mà chưa phân biệt vai trò người vay/người cho vay ngay trong đoạn; cần làm rõ nghĩa vụ trong từng tình huống.
+OBS_DETAIL_recipient_is_borrower: "Trong nhánh được trích, bên nhận tiền là {recipient}, cũng là bên vay theo phần định nghĩa. Cần kiểm tra lại người thụ hưởng khoản hoàn trả."
+OBS_DETAIL_legal_reference: Đoạn này viện dẫn văn bản pháp luật; việc áp dụng cần đối chiếu thời điểm và phạm vi, không thể kết luận chỉ từ số hiệu văn bản.
+OBS_INTEREST_UNTIL_PAYMENT: Phần lãi được mô tả là tính đến thời điểm trả theo thông báo; cần đối chiếu số ngày và khoản tiền cụ thể trước khi trả.
+OBS_IMPACT_blank_field: Thông tin chưa được chốt có thể làm thay đổi quyền và nghĩa vụ khi điền vào mẫu.
+OBS_IMPACT_blank_term: Không nên tự suy ra số ngày hoặc dùng số 0 thay chỗ trống.
+OBS_IMPACT_prepayment_notice: Việc trả sớm phụ thuộc thủ tục báo trước. Đoạn này chưa tự chứng minh có hay không có phí trả trước hạn.
+OBS_IMPACT_recall_consent: Cần giữ điều kiện đồng ý cùng nghĩa vụ báo trước; không bỏ phần điều kiện khi giải thích quyền thu hồi.
+OBS_IMPACT_recall_purpose: Người vay có nguy cơ phải hoàn trả trước lịch thông thường nếu điều kiện thu hồi được áp dụng.
+OBS_IMPACT_litigation_cost: Không cộng chi phí tranh chấp chưa phát sinh vào dòng tiền tính lãi thông thường; cần làm rõ phạm vi và chứng từ chi phí.
+OBS_IMPACT_recipient_is_borrower: Chỉ cần làm rõ trong nhánh này nếu các bên chọn áp dụng; không gộp nghĩa vụ từ nhánh thay thế.
+OBS_QUESTION_blank_field: Các bên sẽ điền nội dung cụ thể nào vào mục này trước khi ký?
+OBS_QUESTION_blank_term: Thời hạn cụ thể là bao nhiêu ngày và bắt đầu tính từ sự kiện nào?
+OBS_QUESTION_prepayment_notice: Thông báo gửi bằng cách nào; lãi và phí khi trả sớm được xác nhận ra sao?
+OBS_QUESTION_recall_consent: Sự đồng ý của người vay được ghi nhận thế nào và thời hạn hoàn trả bắt đầu từ đâu?
+OBS_QUESTION_recall_purpose: Mục đích vay đã được chốt chưa? Có bước nhắc nhở và cơ hội khắc phục nào trước khi thu hồi?
+OBS_QUESTION_litigation_cost: Những khoản chi phí nào phải trả, có giới hạn và chứng từ chứng minh không?
+OBS_QUESTION_return_party: Bên nào phải hoàn trả tài sản trong từng trường hợp vi phạm?
+OBS_QUESTION_recipient_is_borrower: Tên bên nhận tiền/tài khoản ở đây có bị ghi nhầm không?
+OBS_QUESTION_legal_reference: Ngày ký, ngày đăng ký biện pháp bảo đảm và quy định chuyển tiếp nào áp dụng?
+
+OBS_DETAIL_blank_id_date: Chưa điền ngày cấp giấy tờ trong trường được trích. Đây là thông tin nhận dạng, không phải thời hạn thực hiện nghĩa vụ.
+OBS_DETAIL_blank_signing_date: Chưa điền ngày giao kết hợp đồng. Cần xác định ngày lịch thực tế trước khi ký.
+OBS_DETAIL_blank_loan_term: Chưa điền độ dài kỳ hạn. Giữ mốc bắt đầu và đơn vị nếu đã có trong đoạn nguồn; không tự quy đổi thành ngày.
+OBS_DETAIL_blank_cure_term: Chưa điền thời gian được phép khắc phục vi phạm trong điều khoản này; cần chốt độ dài thời hạn trước khi áp dụng hậu quả vi phạm.
+OBS_QUESTION_blank_id_date: Ngày cấp ghi trên giấy tờ là ngày nào?
+OBS_QUESTION_blank_signing_date: Các bên sẽ giao kết vào ngày, tháng, năm nào?
+OBS_QUESTION_blank_loan_term: Độ dài kỳ hạn và đơn vị là gì? Đối chiếu mốc bắt đầu đã ghi trong đoạn nguồn.
+OBS_QUESTION_blank_cure_term: Thời gian được phép khắc phục là bao lâu, tính theo mốc đã ghi trong điều khoản?

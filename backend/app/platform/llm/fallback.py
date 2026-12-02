@@ -73,6 +73,8 @@ class FallbackLLM:
                     prompt=prompt, response_model=response_model, images=images, feedback=feedback
                 )
             except AppError as exc:
+                if exc.code in {"VISION_RECITATION", "VISION_CONTENT_BLOCKED"}:
+                    raise  # A content refusal is not a transient outage.
                 self._cool(index, exc.code)
                 log.warning("LLM %s lỗi %s → thử bên tiếp theo", client.label, exc.code)
                 last_error = exc

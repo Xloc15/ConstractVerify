@@ -11,7 +11,7 @@ from app.contracts.ingest import Page, PageSet, UploadedFile
 from app.contracts.upload_limits import MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MAX_UPLOAD_PAGES
 
 from .images import read_image
-from .pdf import render
+from .pdf import RenderedPage, read_document
 from .quality import measure
 
 
@@ -29,8 +29,13 @@ def run(files: list[UploadedFile], order: list[int]) -> PageSet:
             path = paths[index]
             with path.open("rb") as stream:
                 is_pdf = stream.read(5) == b"%PDF-"
-            images = render(path, MAX_UPLOAD_PAGES - len(pages)) if is_pdf else [read_image(path)]
-            for img in images:
+            sources = (
+                read_document(path, MAX_UPLOAD_PAGES - len(pages))
+                if is_pdf
+                else [RenderedPage(read_image(path), "", [])]
+            )
+            for source in sources:
+                img = source.image
                 if len(pages) >= MAX_UPLOAD_PAGES:
                     raise AppError("INGEST_TOO_MANY_PAGES", f"Tối đa {MAX_UPLOAD_PAGES} trang.")
                 quality = measure(img)
@@ -47,6 +52,8 @@ def run(files: list[UploadedFile], order: list[int]) -> PageSet:
                         width=img.width,
                         height=img.height,
                         quality=quality,
+                        pdf_text=source.text if is_pdf else None,
+                        pdf_text_issues=source.issues,
                     )
                 )
         return PageSet(pages=pages, total_pages=len(pages))

@@ -12,6 +12,7 @@ from pydantic import Field, model_validator
 
 from app.contracts.base import SCHEMA_VERSION, ContractModel, FrozenContractModel, SchemaVersion
 from app.contracts.common import Confidence, Date, Evidence, FieldValue, Money, Path, Rate
+from app.contracts.document_structure import SourceFact, SourceUnit
 from app.contracts.enums import (
     AmountBase,
     ClauseKind,
@@ -33,6 +34,7 @@ from app.contracts.enums import (
     SignatureBlock,
     TriState,
 )
+from app.contracts.reading import PageReading
 
 
 def _require(obj: object, names: tuple[str, ...], when: str) -> None:
@@ -291,6 +293,14 @@ class ExtractionMeta(ContractModel):
     created_at: datetime
 
 
+class ExtractionRecovery(ContractModel):
+    evidence: Evidence | None = None
+    field: str
+    issue_codes: list[str]
+    page: int | None = None
+    """Only safe diagnostic metadata; failed values are never exposed as facts."""
+
+
 class ExtractionResult(ContractModel):
     schema_version: SchemaVersion = SCHEMA_VERSION
     extraction_id: str
@@ -304,6 +314,13 @@ class ExtractionResult(ContractModel):
     inconsistencies: list[Inconsistency] = []
     unaccounted_amounts: list[UnaccountedAmount] = []
     contract_type_signals: list[Signal] = []
+    page_readings: list[PageReading] = []
+    recovery_issues: list[ExtractionRecovery] = []
+    """Fields rejected after bounded repair; source text and valid fields remain available."""
+    source_units: list[SourceUnit] = []
+    source_facts: list[SourceFact] = []
+    evidence_review_pages: list[int] = []
+    """Pages with uncertain OCR lines, not proof of a legal defect."""
 
     @model_validator(mode="after")
     def _check_ids(self) -> "ExtractionResult":

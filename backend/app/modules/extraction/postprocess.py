@@ -1,9 +1,15 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from app.contracts.extraction import ExtractionResult, Inconsistency, MissingItem
+from app.contracts.extraction import (
+    ExtractionRecovery,
+    ExtractionResult,
+    Inconsistency,
+    MissingItem,
+)
 from app.contracts.intake import IntakeKnowledge
 
+from .context import retain_repayment_context
 from .coverage import find_unaccounted
 from .diagnostics import ExtractionIssue
 from .pii import redact
@@ -49,7 +55,25 @@ def process(
         extraction_id=f"ex_{uuid4().hex}",
         meta={"model": model, "prompt_version": prompt_version, "created_at": datetime.now(UTC)},
     )
+    from .semantic_safety import apply
+
+    apply(result)
+    retain_repayment_context(result)
     check_evidence(result)
+    for field in list(result.fields.__dict__.values()) + [
+        result.document.kind,
+        result.document.currency,
+        result.parties.lender.name,
+        result.parties.lender.kind_hint,
+        result.parties.borrower.name,
+    ]:
+        if field.data_state is None:
+            field.data_state = {
+                "found": "extracted",
+                "not_stated": "not_found",
+                "unreadable": "unreadable",
+                "ambiguous": "partial",
+            }[field.status]
     for name in knowledge.required_for_calculation + knowledge.review_fields:
         field = getattr(result.fields, name)
         if field.status != "found":
@@ -68,8 +92,15 @@ def process(
         try:
             matches = parse_money(words) == principal
         except ValueError:
-            matches = False
-        if not matches:
+            matches = None
+            result.recovery_issues.append(
+                ExtractionRecovery(
+                    field="fields.principal_in_words",
+                    issue_codes=["money_words_unreadable"],
+                    evidence=result.fields.principal_in_words.evidence,
+                )
+            )
+        if matches is False:
             result.inconsistencies.append(
                 Inconsistency(
                     type="words_vs_digits",

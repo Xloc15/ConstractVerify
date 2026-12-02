@@ -27,9 +27,9 @@ export default function DraftEditor<T>({ label, value, onSave, onEditing, childr
   </section>;
 }
 
-function summarize(value: unknown): string {
+export function summarize(value: unknown): string {
   if (Array.isArray(value)) return value.length ? value.map(summarize).join("\n") : ui.noValue;
-  if (value != null && typeof value === "object") return Object.entries(value).filter(([, v]) => v != null).map(([key, v]) => `${ui.valueLabels[key] ?? key}: ${summarize(v)}`).join(" · ");
+  if (value != null && typeof value === "object") return Object.entries(value).filter(([, v]) => v != null).map(([key, v]) => `${ui.valueLabels[key] ?? key}: ${["rate", "fee_rate"].includes(key) && v !== "" && Number.isFinite(Number(v)) ? (Number(v) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 8 }) + "%" : summarize(v)}`).join(" · ");
   if (typeof value === "number") return value.toLocaleString("vi-VN");
   return ui.valueLabels[String(value)] ?? String(value);
 }

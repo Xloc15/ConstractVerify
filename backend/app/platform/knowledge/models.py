@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.contracts.common import Rate
 from app.contracts.enums import Action, FindingType, LenderKind, Severity
 from app.contracts.intake import IntakeKnowledge
+from app.contracts.review import ReviewSource
 
 
 class _Model(BaseModel):
@@ -171,6 +172,7 @@ class Templates(_Model):
 class KnowledgeBase(_Model):
     """Toàn bộ tri thức. `intake` là phần Hưng dùng (contracts/intake.py)."""
 
+    review_sources: dict[str, ReviewSource] = {}
     intake: IntakeKnowledge
     rules: Rules
     traps: dict[str, Trap]

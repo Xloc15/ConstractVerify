@@ -25,7 +25,7 @@ def norm(text: str) -> str:
 def _negation_cut(clause_text: str, quote: str, negations: list[str]) -> bool:
     """Đoạn trích có cắt mất từ phủ định đứng ngay trước nó không ("không được" → "được")."""
     start = clause_text.find(quote)
-    before = clause_text[:start].split()[-2:]
+    before = re.split(r"[.;!?]", clause_text[:start])[-1].split()
     words = {w.casefold().strip(",.;:()\"'") for w in before}
     return bool(words & {n.casefold() for n in negations})
 
@@ -53,7 +53,11 @@ def errors_for(
         if clause is None:
             errors.append(ValidationErrorCode.CLAUSE_NOT_FOUND)
             continue
+        if loc.page not in clause.pages:
+            errors.append(ValidationErrorCode.CLAUSE_NOT_FOUND)
         if loc.quote is None:
+            if FindingSource.CLAUSE_ANALYSIS in finding.sources:
+                errors.append(ValidationErrorCode.QUOTE_NOT_SUBSTRING)
             continue
         text, quote = norm(clause.text), norm(loc.quote)
         if not quote or quote not in text:

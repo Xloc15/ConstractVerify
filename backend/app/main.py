@@ -1,6 +1,7 @@
 """Điểm vào FastAPI. Router của từng phần được include tại đây (Phan_cong.md §4)."""
 
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 
@@ -21,9 +22,19 @@ def create_app(config: Settings = settings) -> FastAPI:
         app.state.settings = config
         app.state.pipeline = pipeline
         app.state.intake_pipeline = pipeline  # port cho route của Hưng (contracts/intake_api.py)
+
+        async def expire_sessions():
+            while True:
+                await asyncio.sleep(10)
+                await asyncio.to_thread(pipeline.store.purge_expired)
+
+        sweeper = asyncio.create_task(expire_sessions())
         try:
             yield
         finally:
+            sweeper.cancel()
+            with suppress(asyncio.CancelledError):
+                await sweeper
             pipeline.executor.shutdown(wait=False, cancel_futures=True)
             for session_id in list(pipeline.store._sessions):
                 pipeline.store.delete(session_id)

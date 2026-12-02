@@ -839,3 +839,43 @@ Mã `R-x.y` là mục trong `ConstractVerify_Review_Data_Contracts.md`.
 ## Bổ sung intake review — 30/11/2026
 
 ConfirmEdits thêm confirmed_fields, review_required, mặc định []/false cho fixture offline. HTTP confirm luôn ép review_required=true. POST confirm/review trả ConfirmView (fields gồm status/source/confidence/page/quote, pending và pending_count; derived khi cần). Thừa nhận trường thiếu giữ unresolved. Sửa dữ liệu trên UI hủy các xác nhận cũ. Xem HUNG_COMPLETION.md; cần Lộc review trước merge.
+
+
+## Bổ sung review mẫu trống — 01/12/2026
+
+Đây là mở rộng additive của luồng hiện có; `ConfirmedLoanInfo` và hash xác nhận không đổi.
+
+- `FieldValue.data_state` (optional để đọc dữ liệu cũ): `extracted`, `blank`, `not_found`, `partial`, `unreadable`, `conflicting`, `not_applicable`. Các trạng thái chưa biết/không áp dụng không mang giá trị 0 hoặc false. `blank/partial/conflicting/not_applicable` có bằng chứng. `status` cũ vẫn điều khiển bước xác nhận/tính toán.
+- `ExtractionResult.evidence_review_pages`: trang có dòng OCR độ tin cậy thấp, cần đối chiếu ảnh. Không phải xác suất chính xác pháp lý. Bản trích xuất giữ trạng thái chi tiết kể cả sau xác nhận.
+- `PrepaymentFeeKind.unknown`: chưa rõ phí trả trước hạn; không đồng nghĩa `none`. Nhánh cấm trả trước hạn cũ vẫn tương thích; rule phí chỉ xử lý `rate/fixed_amount`.
+- `ClauseReviewResult`: findings, observations, reviewed_clause_ids, total_clauses, invalid_items, partial. `run_detailed` dùng trong pipeline; `run` cũ vẫn trả danh sách Finding cho caller cũ.
+- `ReviewObservation` giữ loại nhận xét + evidence + applicability (dẫn chứng điều kiện/nhánh). Đây là nhận xét nội dung hợp đồng, không phải Finding pháp lý, không tự nâng mức ⚖️/🚨, không đưa chi phí có điều kiện vào dòng tiền.
+- Model tham chiếu dòng có số thứ tự. Code lấy quote nguyên văn OCR, kiểm tra page/clause/range; aggregate kiểm tra lại quote. So khớp chuỗi không chứng minh model hiểu đúng nội dung; OCR không chắc làm trạng thái partial.
+- `Report.clause_review`: pending, completed_with_findings, completed_no_findings, partial, error, timeout, skipped; kèm số điều khoản được model báo đã đọc, số nhận xét và mục bị loại. `completed_with_findings` bao gồm trường hợp có observation nhưng không có Finding pháp lý; frontend diễn đạt là có nội dung cần xem. Số điều khoản là đoạn OCR, không nhất thiết là số Điều của hợp đồng, và không phải thước đo recall.
+- `Report.observations`: explanation từ template trong knowledge, evidence và applicability. Khác `findings[].citations` là căn cứ luật. `scope_needs_verification` luôn hiển thị riêng.
+- Báo cáo đọc từ phiên cũ thiếu dữ liệu review giữ `pending`; không suy từ branch `ok` thành đã rà soát toàn bộ. Ngoài phạm vi đặt skipped. Rà soát một phần không nâng thành SAFE trong luồng detailed.
+
+Các điểm nối thuộc phần dùng chung/Lộc cần Lộc review trước merge. Xem [báo cáo kiểm chứng](Hung/VN01_REVIEW_2026-12-01.md).
+
+
+## Cập nhật sau review agent 1 — 01/12/2026
+
+Ingest giữ `Page.pdf_text/pdf_text_issues` nội bộ. Extraction chọn layer đạt kiểm tra hoặc Tesseract vie fast theo trang, giữ `page_readings` gồm method/raw_text (PII masked)/hash/clause_ids/article_labels/quality_issues. Đọc thành công, gửi model và model báo đã xem là ba tín hiệu riêng; `ReviewSummary.pages_read/pages_sent/pages_reviewed/source_pages` không chứng minh độ đầy đủ pháp lý. Các field đều additive có default; dữ liệu cũ thiếu nguồn không được gọi là đã đọc đủ.
+
+Source observations có `subject/detail_code/params` do code lấy từ nguồn. Report thêm impact/questions/legal_context; nguồn nghiên cứu `approve_pending_human` tách khỏi Finding pháp lý, không tự bật verified. `source_notes` chỉ sinh điểm cần làm rõ, không thay rule luật hoặc công thức tính. [Báo cáo và file thay đổi](Hung/AGENT1_REVIEW_2026-12-01.md).
+
+
+## Bổ sung FIX-006 — ngữ cảnh cấu trúc và nhóm báo cáo
+
+Observations thêm `owner/group/block` optional để phân biệt bên/nhóm/điều, phạm vi lựa chọn được định vị từ nguồn và giữ qua trang đến ranh giới nhóm tiếp theo. Không dùng chunk làm scope của nhánh. Gộp trùng xét cùng vấn đề, vị trí và nhánh, giữ điều kiện thu hồi khác nhau riêng. ReportObservations nhóm ô thiếu, giữ toàn bộ dữ liệu chi tiết. ReviewSource thêm retrieval_status/retrieved_at/source_sha256/articles, tách việc tải/đối chiếu nguồn khỏi duyệt pháp lý. Các trường mới có default, không đổi hash xác nhận hay công thức tính. [Chi tiết FIX-006](Hung/REVIEW2_2026-12-01.md).
+
+
+### Bổ sung FIX-007 (01/12/2026): recovery ở biên extraction
+
+`ExtractionResult.recovery_issues[]` là trường additive mặc định rỗng, gồm field,
+issue_codes, page, evidence tùy chọn đã che PII. Sau một repair, trường sai giữ null
+và nguồn hợp lệ; phí có nguồn nhưng thiếu thuộc tính được chuyển thành
+unaccounted_amounts để Confirm buộc xử lý. Tín hiệu scope bị loại không cho phép
+tự áp luật dân sự; aggregate giữ partial thay SAFE. Không đổi ConfirmedLoanInfo
+hay hash/tính toán. Metadata này không chứng minh dữ liệu đã được người duyệt.
+Chi tiết: [FIX-007](Hung/FIX007_EXTRACTION_RECOVERY_2026-12-01.md).

@@ -30,3 +30,6 @@ uploads/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Downloaded local OCR model weights
+backend/.cache/
