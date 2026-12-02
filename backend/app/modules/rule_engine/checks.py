@@ -17,7 +17,7 @@ from app.contracts.enums import (
     Severity,
     TriState,
 )
-from app.contracts.finding import Finding
+from app.contracts.finding import Finding, TraceStep
 from app.contracts.loan import ConfirmedLoanInfo
 from app.platform.knowledge.models import RuleDef, RuleSetDef
 
@@ -70,11 +70,38 @@ class Emitter:
         calc_refs=(),
     ) -> None:
         rule = self.rule_set.rule(rule_id)
+        applied = allowed_type(rule, wanted, self.classification)
+        # Vết suy luận ghi ngay tại chỗ quyết định: quy tắc nào, đầu vào/ngưỡng nào (params do
+        # code tính), và vì sao loại phát hiện bị giới hạn.
+        trace = [
+            TraceStep(
+                code="RULE_TRIGGERED",
+                params={
+                    "rule_id": rule_id,
+                    "rule_verified": str(rule.verified).lower(),
+                    "rule_set": self.classification.rule_set.value,
+                    **_trace_params(params),
+                },
+            )
+        ]
+        if applied is not wanted:
+            trace.append(
+                TraceStep(
+                    code="TYPE_LIMITED",
+                    params={
+                        "wanted": wanted.value,
+                        "applied": applied.value,
+                        "reason": "rule_unverified"
+                        if not rule.verified
+                        else "scope_needs_verification",
+                    },
+                )
+            )
         self.findings.append(
             Finding(
                 id=f"fr{len(self.findings) + 1}",
                 sources=["rule_engine"],
-                type=allowed_type(rule, wanted, self.classification),
+                type=applied,
                 severity=severity,
                 trap_code=trap_code,
                 rule_id=rule_id,
@@ -82,8 +109,20 @@ class Emitter:
                 legal_basis=list(rule.source_chunk_ids),
                 action=action,
                 params=params,
+                trace=trace,
             )
         )
+
+
+def _trace_params(params: dict) -> dict[str, str]:
+    """Chỉ giữ giá trị vô hướng hoặc danh sách mã; tất cả thành chuỗi để không mất độ chính xác."""
+    out = {}
+    for key, value in params.items():
+        if isinstance(value, list | tuple):
+            out[key] = ",".join(str(v) for v in value)
+        elif value is not None and not isinstance(value, dict):
+            out[key] = str(value)
+    return out
 
 
 def rate_finding(em: Emitter, calc: CalculationResult, th: Thresholds, days: int) -> None:

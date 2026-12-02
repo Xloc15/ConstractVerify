@@ -17,7 +17,7 @@ from app.contracts.classification import Classification
 from app.contracts.common import Evidence
 from app.contracts.errors import AppError
 from app.contracts.extraction import Clause
-from app.contracts.finding import ClauseFindingRaw, Finding
+from app.contracts.finding import ClauseFindingRaw, Finding, TraceStep
 from app.contracts.review import ClauseReviewResult, RawReviewObservation
 from app.platform.knowledge.models import KnowledgeBase
 from app.platform.llm.client import LLMClient
@@ -110,7 +110,28 @@ def _convert(raw_items, clauses, traps, chunk_ids) -> list[Finding]:
             log.warning("clause_analysis: bỏ trap_code ngoài danh mục %s", raw.trap_code)
             continue
         kind = raw.type.value
+        trace = [
+            TraceStep(
+                code="LLM_CLAUSE_MATCH",
+                params={
+                    "trap_code": trap.code,
+                    "clause_id": raw.clause_id,
+                    "llm_type": kind,
+                    "prompt_version": PROMPT_VERSION,
+                },
+            )
+        ]
         if RANK[kind] > RANK[trap.max_type.value]:
+            trace.append(
+                TraceStep(
+                    code="TYPE_LIMITED",
+                    params={
+                        "wanted": kind,
+                        "applied": trap.max_type.value,
+                        "reason": "trap_max_type",
+                    },
+                )
+            )
             kind = trap.max_type.value  # không vượt max_type (§9.1)
         clause = by_clause.get(raw.clause_id)
         page = clause.pages[0] if clause else 1
@@ -127,6 +148,7 @@ def _convert(raw_items, clauses, traps, chunk_ids) -> list[Finding]:
                 legal_basis=[c for c in raw.legal_chunk_ids if c in chunk_ids],
                 confidence={"finding": raw.confidence},
                 action=trap.action,
+                trace=trace,
             )
         )
     return findings

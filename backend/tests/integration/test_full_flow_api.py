@@ -365,3 +365,29 @@ def test_timings_are_deleted_with_session(client):
     assert client.delete(f"/api/sessions/{sid}").status_code == 204
     r = client.get(f"/api/sessions/{sid}/timings")
     assert r.status_code == 404
+
+
+def test_report_exposes_evaluation_trace_and_provenance(client):
+    """XAI (A3): báo cáo có mọi câu trích, các bước đánh giá và dữ liệu nguồn đã dùng."""
+    sid, _ = scan(client, "case02_deduction", "individual")
+    r = client.post(f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction"))
+    confirmed = r.json()["confirmed"]
+    report = client.get(f"/api/sessions/{sid}/report").json()
+
+    provenance = report["provenance"]
+    assert provenance["confirmed_hash"] == confirmed["hash"] == report["input_hash"]
+    assert provenance["confirmed_version"] == confirmed["version"]
+    assert provenance["extraction_id"] == "case02_deduction"
+    assert provenance["rules_version"]
+
+    for finding in report["findings"]:
+        assert finding["trace"], finding["id"]
+        assert all(
+            step["text"] and not any(ch.isdigit() for ch in step["text"])
+            for step in finding["trace"]
+        )
+        if finding["quote"]:
+            assert finding["quotes"][0] == finding["quote"]
+    rule = next(f for f in report["findings"] if f["rule_id"])
+    assert rule["trace"][0]["code"] == "RULE_TRIGGERED"
+    assert "excluded_items" in report["breakdown"]

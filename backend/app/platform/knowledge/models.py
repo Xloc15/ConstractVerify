@@ -139,6 +139,9 @@ class ReportLabels(_Model):
     cost_reasons: dict[str, str]
     cost_labels: dict[str, str]
     field_labels: dict[str, str]
+    trace_steps: dict[str, str] = {}
+    """Finding.trace → câu "Xem cách đánh giá" (không chứa số)."""
+    validation_errors: dict[str, str] = {}
 
 
 class DisplayRules(_Model):

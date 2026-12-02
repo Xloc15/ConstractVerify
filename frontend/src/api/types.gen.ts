@@ -59,6 +59,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/timings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Session Timings
+         * @description Thời gian từng bước của phiên (ms). Chỉ có mã bước/mã lỗi, không có nội dung hợp đồng.
+         */
+        get: operations["session_timings_api_sessions__session_id__timings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/pages/{page_no}/image": {
         parameters: {
             query?: never;
@@ -406,6 +426,11 @@ export interface components {
              * @default []
              */
             cost_items: components["schemas"]["CostItem"][];
+            /**
+             * Excluded Items
+             * @default []
+             */
+            excluded_items: components["schemas"]["CostItem"][];
             /** Total Paid */
             total_paid: number;
             /** Total Cost */
@@ -1513,6 +1538,11 @@ export interface components {
             params: {
                 [key: string]: unknown;
             };
+            /**
+             * Trace
+             * @default []
+             */
+            trace: components["schemas"]["TraceStep"][];
         };
         /** FindingConfidence */
         FindingConfidence: {
@@ -2055,6 +2085,7 @@ export interface components {
              * @default []
              */
             glossary: components["schemas"]["GlossaryEntry"][];
+            provenance: components["schemas"]["ReportProvenance"] | null;
         };
         /**
          * ReportBreakdown
@@ -2071,6 +2102,11 @@ export interface components {
              * @default []
              */
             cost_items: components["schemas"]["ReportCostItem"][];
+            /**
+             * Excluded Items
+             * @default []
+             */
+            excluded_items: components["schemas"]["ReportCostItem"][];
         };
         /** ReportCashFlow */
         ReportCashFlow: {
@@ -2111,6 +2147,11 @@ export interface components {
             /** Explanation */
             explanation: string;
             quote: components["schemas"]["ReportQuote"] | null;
+            /**
+             * Quotes
+             * @default []
+             */
+            quotes: components["schemas"]["ReportQuote"][];
             /** Calc Text */
             calc_text: string | null;
             /**
@@ -2123,6 +2164,26 @@ export interface components {
              * @default []
              */
             questions_for_lender: string[];
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["FindingSource"][];
+            /** Rule Id */
+            rule_id: string | null;
+            /** Trap Code */
+            trap_code: string | null;
+            original_type: components["schemas"]["FindingType"] | null;
+            /**
+             * Validation Errors
+             * @default []
+             */
+            validation_errors: components["schemas"]["ValidationErrorCode"][];
+            /**
+             * Trace
+             * @default []
+             */
+            trace: components["schemas"]["ReportTraceStep"][];
         };
         /**
          * ReportNumbers
@@ -2173,6 +2234,24 @@ export interface components {
             /** Applicability */
             applicability: components["schemas"]["Evidence-Output"][];
         };
+        /**
+         * ReportProvenance
+         * @description Báo cáo này được dựng từ dữ liệu và tri thức nào (chống dùng nhầm phiên bản).
+         */
+        ReportProvenance: {
+            /** Extraction Id */
+            extraction_id: string | null;
+            /** Confirmed Version */
+            confirmed_version: number | null;
+            /** Confirmed Hash */
+            confirmed_hash: string | null;
+            /** Classification Hash */
+            classification_hash: string | null;
+            /** Rules Version */
+            rules_version: string;
+            /** Rules Review Status */
+            rules_review_status: string;
+        };
         /** ReportQuote */
         ReportQuote: {
             /** Text */
@@ -2188,6 +2267,23 @@ export interface components {
              * @default []
              */
             highlights: string[];
+        };
+        /**
+         * ReportTraceStep
+         * @description Một bước "Xem cách đánh giá" đã dựng thành câu từ template.
+         */
+        ReportTraceStep: {
+            /** Code */
+            code: string;
+            /** Text */
+            text: string;
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: string;
+            };
         };
         /** ReviewItem */
         ReviewItem: {
@@ -2426,6 +2522,26 @@ export interface components {
             report_ready: boolean;
         };
         /**
+         * SessionTimings
+         * @description Số liệu thời gian theo phiên (A2): phục vụ đo hiệu năng và màn hình tiến độ.
+         */
+        SessionTimings: {
+            /** Session Id */
+            session_id: string;
+            /** Status */
+            status: string;
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["StepTiming"][];
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+        };
+        /**
          * Severity
          * @enum {string}
          */
@@ -2542,6 +2658,27 @@ export interface components {
             /** References */
             references: string[];
         };
+        /**
+         * StepTiming
+         * @description Một lần chạy một bước của pipeline. Không chứa nội dung hợp đồng.
+         */
+        StepTiming: {
+            /** Step */
+            step: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Ok */
+            ok: boolean;
+            /** Error Code */
+            error_code: string | null;
+            /** Generation */
+            generation: number;
+        };
         /** Term */
         "Term-Input": {
             /** Count */
@@ -2557,6 +2694,24 @@ export interface components {
             unit: components["schemas"]["PeriodUnit"];
             /** End Date */
             end_date: string | null;
+        };
+        /**
+         * TraceStep
+         * @description Một bước của quá trình đánh giá, do code ghi ngay khi quyết định (XAI, A3).
+         *
+         *     Không phải lời giải thích do LLM kể lại. `params` chỉ chứa giá trị code đã có (mã, số dạng
+         *     chuỗi); câu chữ hiển thị do output_guard dựng từ template.
+         */
+        TraceStep: {
+            /** Code */
+            code: string;
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: string;
+            };
         };
         /**
          * TriState
@@ -2733,6 +2888,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    session_timings_api_sessions__session_id__timings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionTimings"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -16,9 +16,11 @@ from app.contracts.enums import (
     Action,
     BranchStatus,
     CashFlowKind,
+    FindingSource,
     FindingType,
     RateZone,
     Severity,
+    ValidationErrorCode,
     Verdict,
 )
 from app.contracts.extraction import Term
@@ -142,6 +144,8 @@ class ReportBreakdown(ContractModel):
 
     cashflows: list[ReportCashFlow] = []
     cost_items: list[ReportCostItem] = []
+    excluded_items: list[ReportCostItem] = []
+    """Khoản không tính vào chi phí vay, kèm lý do (XAI)."""
 
 
 class ReportQuote(ContractModel):
@@ -152,6 +156,15 @@ class ReportQuote(ContractModel):
     """"Điều 5"."""
     highlights: list[str] = []
     """Chuỗi con khớp nguyên văn trong `text`, frontend bọc <mark>."""
+
+
+class ReportTraceStep(ContractModel):
+    """Một bước "Xem cách đánh giá" đã dựng thành câu từ template."""
+
+    code: str
+    text: str
+    """Câu do template sinh; không chứa số (số nằm ở `params`, frontend tự định dạng)."""
+    params: dict[str, str] = {}
 
 
 class ReportFinding(ContractModel):
@@ -165,10 +178,32 @@ class ReportFinding(ContractModel):
     impact: str
     explanation: str
     quote: ReportQuote | None = None
+    """Câu trích đầu tiên; giữ để tương thích. Danh sách đầy đủ ở `quotes`."""
+    quotes: list[ReportQuote] = []
+    """Mọi vị trí bằng chứng (điều kiện có thể nằm ở trang/điều khác)."""
     calc_text: str | None = None
     """Dòng "Cách tính", do template sinh, số lấy từ CalculationResult."""
     citations: list[Citation] = []
     questions_for_lender: list[str] = []
+    sources: list[FindingSource] = []
+    rule_id: str | None = None
+    trap_code: str | None = None
+    original_type: FindingType | None = None
+    """Có khi phát hiện bị hạ xuống insufficient_basis."""
+    validation_errors: list[ValidationErrorCode] = []
+    trace: list[ReportTraceStep] = []
+    """Các bước đánh giá theo thứ tự (XAI)."""
+
+
+class ReportProvenance(ContractModel):
+    """Báo cáo này được dựng từ dữ liệu và tri thức nào (chống dùng nhầm phiên bản)."""
+
+    extraction_id: str | None = None
+    confirmed_version: int | None = None
+    confirmed_hash: str | None = None
+    classification_hash: str | None = None
+    rules_version: str
+    rules_review_status: str
 
 
 class Report(ContractModel):
@@ -190,3 +225,4 @@ class Report(ContractModel):
     questions_for_lender: list[str] = []
     """Backend gộp từ các finding và lọc trùng (Design.md §9.3)."""
     glossary: list[GlossaryEntry] = []
+    provenance: ReportProvenance | None = None

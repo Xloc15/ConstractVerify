@@ -881,3 +881,28 @@ unaccounted_amounts để Confirm buộc xử lý. Tín hiệu scope bị loại
 tự áp luật dân sự; aggregate giữ partial thay SAFE. Không đổi ConfirmedLoanInfo
 hay hash/tính toán. Metadata này không chứng minh dữ liệu đã được người duyệt.
 Chi tiết: [FIX-007](Hung/FIX007_EXTRACTION_RECOVERY_2026-12-01.md).
+
+## Bổ sung XAI phía tính toán và báo cáo — 02/12/2026 (Lộc)
+
+Mọi trường dưới đây là trường thêm, có giá trị mặc định; không đổi phép tính, kết luận hay hash.
+
+| Object | Trường mới | Nơi ghi | Ý nghĩa |
+|---|---|---|---|
+| `Finding` | `trace: list[TraceStep{code, params}]` | rule_engine, clause_analysis, aggregate | Các bước dẫn tới phát hiện, ghi ngay khi quyết định. `params` là chuỗi (mã, số) |
+| `CalculationResult` | `excluded_items: tuple[CostItem]` | rule_engine/costs | Khoản **không** tính vào chi phí vay, `reason_code` dạng `EXCLUDED_*` |
+| `ReportFinding` | `quotes`, `sources`, `rule_id`, `trap_code`, `original_type`, `validation_errors`, `trace: list[ReportTraceStep{code, text, params}]` | output_guard | `quote` cũ giữ để tương thích (= `quotes[0]`) |
+| `ReportBreakdown` | `excluded_items: list[ReportCostItem]` | output_guard | Bảng "khoản không tính" kèm lý do |
+| `Report` | `provenance: ReportProvenance` | output_guard | `extraction_id`, `confirmed_version`, `confirmed_hash`, `classification_hash`, `rules_version`, `rules_review_status` |
+
+Mã `TraceStep.code`:
+
+| Mã | Ghi ở | `params` chính |
+|---|---|---|
+| `RULE_TRIGGERED` | rule_engine | `rule_id`, `rule_verified`, `rule_set` + tham số code tính của finding (ngưỡng, giá trị so sánh) |
+| `TYPE_LIMITED` | rule_engine, clause_analysis | `wanted`, `applied`, `reason` = `rule_unverified` \| `scope_needs_verification` \| `trap_max_type` |
+| `LLM_CLAUSE_MATCH` | clause_analysis | `trap_code`, `clause_id`, `llm_type`, `prompt_version` |
+| `DOWNGRADED` | aggregate | `from`, `to`, `errors` (danh sách `ValidationErrorCode`) |
+| `MERGED` | aggregate | `with` (id finding bị gộp), `sources` |
+
+Câu hiển thị lấy từ `knowledge/templates/report.vi.yaml` (`trace_steps`, `validation_errors`,
+`cost_reasons`), không chứa số; frontend tự định dạng số trong `params`.

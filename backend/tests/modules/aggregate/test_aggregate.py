@@ -178,3 +178,17 @@ def test_recovered_extraction_cannot_be_certified_safe(kb):
     assert result.verdict == "insufficient"
     assert result.clause_review.status == "partial"
     assert result.clause_review.evidence_needs_review
+
+
+def test_downgrade_and_merge_are_traced(kb):
+    extraction, classification, calc = objects()
+    bad = clause_finding("fc1", "T09", "x", clause="c99")
+    (finding,) = run([], [bad], calc, classification, extraction, kb).findings
+    step = finding.trace[-1]
+    assert step.code == "DOWNGRADED"
+    assert step.params["from"] == "unfavorable" and step.params["errors"] == "clause_not_found"
+
+    a = clause_finding("fc1", "T09", "Bên A có quyền điều chỉnh lãi suất")
+    b = clause_finding("fc2", "T09", "mà không cần báo trước")
+    (merged,) = run([], [a, b], calc, classification, extraction, kb).findings
+    assert any(s.code == "MERGED" and s.params["with"] == "fc2" for s in merged.trace)
