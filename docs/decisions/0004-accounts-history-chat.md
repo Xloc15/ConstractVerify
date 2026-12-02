@@ -1,6 +1,6 @@
 # ADR 0004 — Tài khoản, lịch sử phân tích và chatbot theo hợp đồng
 
-Trạng thái: **Đề xuất** (02/12/2026, Lộc). Chưa triển khai. Cần nhóm chốt các mục ở §6.
+Trạng thái: **Đã chốt §6** (02/12/2026) theo các phương án đề xuất. Chưa triển khai.
 Nguồn: `docs/Loc/Problem.md` (mục 3), `docs/Loc/Problem_Analysis.md` (A4).
 
 ## 1. Bối cảnh
@@ -94,7 +94,27 @@ Bước 1 làm được ngay vì không đụng tới quyền riêng tư dài h�
   bị ảnh hưởng, nhưng phiên đang phân tích vẫn cần sticky session hoặc 1 worker.
 - **Chi phí chatbot:** mỗi câu hỏi gửi lại ngữ cảnh; cần giới hạn tần suất và độ dài hội thoại.
 
-## 6. Cần nhóm chốt
+## 6. Các điểm đã chốt (02/12/2026)
+
+Nhóm chốt cả 5 mục theo đề xuất:
+
+| # | Câu hỏi | Chốt |
+|---|---|---|
+| 1 | Nhà cung cấp đăng nhập | Google OAuth qua thư viện có sẵn |
+| 2 | CSDL khi chạy thật | Postgres (SQLite khi dev) |
+| 3 | Lưu ảnh gốc | Không, chỉ lưu kết quả đã che PII |
+| 4 | Thời hạn giữ lịch sử | 90 ngày rồi tự xóa; xuất PDF để sau |
+| 5 | Làm chatbot trước lịch sử | Có (bước 1 ở §4) |
+
+**Phạm vi chatbot (chốt cùng ngày):** một chatbot dùng chung code/giao diện, nhưng mỗi cuộc trò
+chuyện gắn với **đúng một hợp đồng** và chỉ trả lời từ dữ liệu của hợp đồng đó (báo cáo, số liệu
+đã xác nhận, điều khoản, căn cứ báo cáo đã dùng) cộng glossary. Không làm chatbot hỏi đáp pháp
+luật chung. So sánh nhiều hợp đồng để sau khi có lịch sử, người dùng chọn rõ hợp đồng cần so.
+
+Trả lời dạng JSON một lần, **không stream**: câu trả lời phải qua kiểm tra nguồn và con số bằng
+code trước khi hiển thị, nên không thể đẩy từng token ra giao diện (khác với dự kiến SSE ở §3.3).
+
+Nội dung gốc của các câu hỏi:
 
 1. **Nhà cung cấp đăng nhập:** Google OAuth (nhanh, quen thuộc) hay OTP qua email (không phụ
    thuộc Google, cần dịch vụ gửi thư), hay dịch vụ quản lý (Supabase Auth, Auth0, Clerk).
