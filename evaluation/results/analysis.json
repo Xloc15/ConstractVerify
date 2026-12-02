@@ -1,0 +1,230 @@
+{
+ "generated_at": "2026-12-02T05:57:25+00:00",
+ "dataset": "backend\\tests\\fixtures\\cases",
+ "summary": {
+  "cases": 12,
+  "verdict_accuracy": 1.0,
+  "trap_recall": 1.0,
+  "false_alarm_rate": 0.0,
+  "downgrade_match": 1.0,
+  "grounding_rate": 0.9,
+  "exact_match": 1.0,
+  "counts": {
+   "expected_traps": 13,
+   "found_traps": 13,
+   "missed_traps": 0,
+   "false_alarms": 0,
+   "clause_findings": 10
+  }
+ },
+ "cases": [
+  {
+   "case": "case01_clean",
+   "verdict": "safe",
+   "expected_verdict": "safe",
+   "verdict_ok": true,
+   "expected_traps": [],
+   "found_traps": [],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 0,
+   "grounded_findings": 0,
+   "mismatches": []
+  },
+  {
+   "case": "case02_deduction",
+   "verdict": "high_risk",
+   "expected_verdict": "high_risk",
+   "verdict_ok": true,
+   "expected_traps": [
+    "T02"
+   ],
+   "found_traps": [
+    "T02"
+   ],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 1,
+   "grounded_findings": 1,
+   "mismatches": []
+  },
+  {
+   "case": "case03_daily",
+   "verdict": "caution",
+   "expected_verdict": "caution",
+   "verdict_ok": true,
+   "expected_traps": [
+    "T05"
+   ],
+   "found_traps": [
+    "T05"
+   ],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 1,
+   "grounded_findings": 1,
+   "mismatches": []
+  },
+  {
+   "case": "case04_missing",
+   "verdict": "insufficient",
+   "expected_verdict": "insufficient",
+   "verdict_ok": true,
+   "expected_traps": [],
+   "found_traps": [],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 0,
+   "grounded_findings": 0,
+   "mismatches": []
+  },
+  {
+   "case": "case05_outside",
+   "verdict": "insufficient",
+   "expected_verdict": "insufficient",
+   "verdict_ok": true,
+   "expected_traps": [],
+   "found_traps": [],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 0,
+   "grounded_findings": 0,
+   "mismatches": []
+  },
+  {
+   "case": "case06_near_cap_above",
+   "verdict": "caution",
+   "expected_verdict": "caution",
+   "verdict_ok": true,
+   "expected_traps": [],
+   "found_traps": [],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 0,
+   "grounded_findings": 0,
+   "mismatches": []
+  },
+  {
+   "case": "case07_refundable_unclear",
+   "verdict": "caution",
+   "expected_verdict": "caution",
+   "verdict_ok": true,
+   "expected_traps": [
+    "T10"
+   ],
+   "found_traps": [
+    "T10"
+   ],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 1,
+   "grounded_findings": 1,
+   "mismatches": []
+  },
+  {
+   "case": "case08_third_party_fee",
+   "verdict": "caution",
+   "expected_verdict": "caution",
+   "verdict_ok": true,
+   "expected_traps": [
+    "T02"
+   ],
+   "found_traps": [
+    "T02"
+   ],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 1,
+   "grounded_findings": 1,
+   "mismatches": []
+  },
+  {
+   "case": "case09_unfavorable_terms",
+   "verdict": "caution",
+   "expected_verdict": "caution",
+   "verdict_ok": true,
+   "expected_traps": [
+    "T06",
+    "T07",
+    "T08",
+    "T09",
+    "T11"
+   ],
+   "found_traps": [
+    "T06",
+    "T07",
+    "T08",
+    "T09",
+    "T11"
+   ],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 2,
+   "grounded_findings": 2,
+   "mismatches": []
+  },
+  {
+   "case": "case10_app_daily_fraud",
+   "verdict": "high_risk",
+   "expected_verdict": "high_risk",
+   "verdict_ok": true,
+   "expected_traps": [
+    "T02",
+    "T05",
+    "T12"
+   ],
+   "found_traps": [
+    "T02",
+    "T05",
+    "T12"
+   ],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 3,
+   "grounded_findings": 2,
+   "mismatches": []
+  },
+  {
+   "case": "case11_needs_verification",
+   "verdict": "caution",
+   "expected_verdict": "caution",
+   "verdict_ok": true,
+   "expected_traps": [],
+   "found_traps": [],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 0,
+   "grounded_findings": 0,
+   "mismatches": []
+  },
+  {
+   "case": "case12_unaccounted",
+   "verdict": "insufficient",
+   "expected_verdict": "insufficient",
+   "verdict_ok": true,
+   "expected_traps": [
+    "T01"
+   ],
+   "found_traps": [
+    "T01"
+   ],
+   "missed_traps": [],
+   "false_alarms": [],
+   "downgrade_ok": true,
+   "clause_findings": 1,
+   "grounded_findings": 1,
+   "mismatches": []
+  }
+ ]
+}

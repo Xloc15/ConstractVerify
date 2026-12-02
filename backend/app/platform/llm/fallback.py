@@ -14,6 +14,8 @@ from pydantic import ValidationError
 
 from app.contracts.errors import AppError
 
+from .budget import consume_attempt, event, provider_attempt
+
 log = logging.getLogger(__name__)
 
 COOLDOWN_S = {
@@ -30,6 +32,10 @@ COOLDOWN_S = {
     "LLM_API_ERROR": 30,
 }
 """Giây bỏ qua một bên sau lỗi. Lỗi không có ở đây (vd. output sai schema) không bị cooldown."""
+
+
+def _ms(started: float) -> int:
+    return int((time.monotonic() - started) * 1000)
 
 
 class FallbackLLM:
@@ -67,19 +73,32 @@ class FallbackLLM:
     def complete(self, *, prompt, response_model, images=(), feedback=None):
         last_error: Exception | None = None
         for index in self._order():
+            consume_attempt()
             client = self.clients[index]
+            started = time.monotonic()
             try:
-                result = client.complete(
-                    prompt=prompt, response_model=response_model, images=images, feedback=feedback
-                )
+                with provider_attempt():
+                    result = client.complete(
+                        prompt=prompt,
+                        response_model=response_model,
+                        images=images,
+                        feedback=feedback,
+                    )
+                    event(client.label, "accepted", _ms(started), index)
             except AppError as exc:
-                if exc.code in {"VISION_RECITATION", "VISION_CONTENT_BLOCKED"}:
+                event(client.label, exc.code, _ms(started), index)
+                if exc.code in {
+                    "VISION_RECITATION",
+                    "VISION_CONTENT_BLOCKED",
+                    "VISION_BUDGET_EXHAUSTED",
+                }:
                     raise  # A content refusal is not a transient outage.
                 self._cool(index, exc.code)
                 log.warning("LLM %s lỗi %s → thử bên tiếp theo", client.label, exc.code)
                 last_error = exc
                 continue
             except ValidationError as exc:
+                event(client.label, "INVALID_SCHEMA", _ms(started), index)
                 log.warning("LLM %s trả sai schema → thử bên tiếp theo", client.label)
                 last_error = exc
                 continue

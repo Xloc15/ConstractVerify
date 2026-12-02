@@ -6,6 +6,7 @@ from app.contracts.calc import CalculationResult
 from app.contracts.classification import Classification
 from app.contracts.enums import (
     Action,
+    AmountBase,
     FindingType,
     InterestKind,
     PenaltyKind,
@@ -16,13 +17,19 @@ from app.contracts.enums import (
     Severity,
     TriState,
 )
-from app.contracts.finding import Finding
+from app.contracts.finding import Finding, TraceStep
 from app.contracts.loan import ConfirmedLoanInfo
 from app.platform.knowledge.models import RuleDef, RuleSetDef
 
 from .zones import Thresholds
 
-PER_YEAR = {PeriodUnit.DAY: 365, PeriodUnit.WEEK: 52, PeriodUnit.MONTH: 12, PeriodUnit.YEAR: 1}
+PER_YEAR = {
+    PeriodUnit.DAY: Decimal(365),
+    # Cùng quy ước actual/365 với rates.py: 365/7 ≈ 52,14 tuần, không làm tròn thành 52.
+    PeriodUnit.WEEK: Decimal(365) / 7,
+    PeriodUnit.MONTH: Decimal(12),
+    PeriodUnit.YEAR: Decimal(1),
+}
 RANK = {
     FindingType.INSUFFICIENT_BASIS: 0,
     FindingType.UNFAVORABLE: 1,
@@ -63,11 +70,38 @@ class Emitter:
         calc_refs=(),
     ) -> None:
         rule = self.rule_set.rule(rule_id)
+        applied = allowed_type(rule, wanted, self.classification)
+        # Vết suy luận ghi ngay tại chỗ quyết định: quy tắc nào, đầu vào/ngưỡng nào (params do
+        # code tính), và vì sao loại phát hiện bị giới hạn.
+        trace = [
+            TraceStep(
+                code="RULE_TRIGGERED",
+                params={
+                    "rule_id": rule_id,
+                    "rule_verified": str(rule.verified).lower(),
+                    "rule_set": self.classification.rule_set.value,
+                    **_trace_params(params),
+                },
+            )
+        ]
+        if applied is not wanted:
+            trace.append(
+                TraceStep(
+                    code="TYPE_LIMITED",
+                    params={
+                        "wanted": wanted.value,
+                        "applied": applied.value,
+                        "reason": "rule_unverified"
+                        if not rule.verified
+                        else "scope_needs_verification",
+                    },
+                )
+            )
         self.findings.append(
             Finding(
                 id=f"fr{len(self.findings) + 1}",
                 sources=["rule_engine"],
-                type=allowed_type(rule, wanted, self.classification),
+                type=applied,
                 severity=severity,
                 trap_code=trap_code,
                 rule_id=rule_id,
@@ -75,8 +109,20 @@ class Emitter:
                 legal_basis=list(rule.source_chunk_ids),
                 action=action,
                 params=params,
+                trace=trace,
             )
         )
+
+
+def _trace_params(params: dict) -> dict[str, str]:
+    """Chỉ giữ giá trị vô hướng hoặc danh sách mã; tất cả thành chuỗi để không mất độ chính xác."""
+    out = {}
+    for key, value in params.items():
+        if isinstance(value, list | tuple):
+            out[key] = ",".join(str(v) for v in value)
+        elif value is not None and not isinstance(value, dict):
+            out[key] = str(value)
+    return out
 
 
 def rate_finding(em: Emitter, calc: CalculationResult, th: Thresholds, days: int) -> None:
@@ -156,16 +202,24 @@ def principal_gap(em: Emitter, confirmed: ConfirmedLoanInfo) -> None:
     )
 
 
-def annual_in_term(confirmed: ConfirmedLoanInfo, calc: CalculationResult) -> Decimal | None:
+def annual_in_term(confirmed: ConfirmedLoanInfo) -> Decimal | None:
+    """Lãi trong hạn ghi trên hợp đồng, quy ra năm. None nếu hợp đồng không ghi rõ.
+
+    Không dùng `legal_rate` thay thế: lãi thực đã gồm phí nên sẽ đẩy ngưỡng lãi chậm trả lên
+    và bỏ sót vi phạm.
+    """
     terms = confirmed.stated_interest.value
-    if terms is not None and terms.period is not None:
-        if terms.kind is InterestKind.RATE and terms.rate is not None:
-            return terms.rate * PER_YEAR[terms.period]
-        if terms.kind is InterestKind.AMOUNT_PER_UNIT and terms.amount is not None:
-            return Decimal(terms.amount) / Decimal(terms.per_principal) * PER_YEAR[terms.period]
-    if terms is not None and terms.kind is InterestKind.NONE:
+    if terms is None:
+        return None
+    if terms.kind is InterestKind.NONE:
         return Decimal(0)
-    return calc.legal_rate.value
+    if terms.period is None:
+        return None
+    if terms.kind is InterestKind.RATE and terms.rate is not None:
+        return terms.rate * PER_YEAR[terms.period]
+    if terms.kind is InterestKind.AMOUNT_PER_UNIT and terms.amount is not None:
+        return Decimal(terms.amount) / Decimal(terms.per_principal) * PER_YEAR[terms.period]
+    return None
 
 
 def late_interest(em: Emitter, confirmed, calc, th: Thresholds) -> None:
@@ -174,7 +228,10 @@ def late_interest(em: Emitter, confirmed, calc, th: Thresholds) -> None:
         return
     late_annual = late.rate * PER_YEAR[late.period]
     multiple = em.rule_set.rule("R-LATE-INTEREST").param("overdue_principal_max_multiple")
-    in_term = annual_in_term(confirmed, calc)
+    in_term = annual_in_term(confirmed)
+    # Không có lãi trong hạn (không ghi, hoặc vay không lãi): chưa có tham số luật đã duyệt cho
+    # ca này (BLDS 2015 Đ466 k4 dẫn tới Đ468 k2), tạm so với trần lãi chung. Chờ người có
+    # chuyên môn duyệt rules.yaml trước khi đổi ngưỡng (ADR 0002).
     limit = in_term * multiple if in_term else th.cap
     if late_annual <= limit:
         return
@@ -200,7 +257,8 @@ def breach_penalty(em: Emitter, confirmed) -> None:
     variant = None
     if penalty.period is PeriodUnit.DAY:
         variant = "per_day"
-    elif late is not None and penalty.base == late.base:
+    elif late is not None and penalty.base == late.base and penalty.base != AmountBase.UNKNOWN:
+        # Hai bên đều "unknown" chỉ có nghĩa là chưa rõ cơ sở tính, không phải cùng một khoản.
         variant = "same_amount"
     if variant:
         em.emit(

@@ -15,6 +15,8 @@ from pydantic import ValidationError
 
 from app.contracts.errors import AppError
 
+from ..budget import http_attempt, record_usage, timeout_seconds
+
 
 def _request_error(response):
     """Expose only local messages and HTTP status, never Google's raw error text."""
@@ -192,6 +194,7 @@ class GeminiClient:
             raise _request_error(response)
         try:
             payload = response.json()
+            record_usage(payload.get("usageMetadata"))
             candidates = payload.get("candidates") or []
             candidate = candidates[0] if candidates else {}
             text = "".join(
@@ -275,12 +278,18 @@ class GeminiClient:
         )
         if len(json.dumps(fallback).encode("utf-8")) >= 20_000_000:
             raise AppError("VISION_REQUEST_TOO_LARGE", "Yêu cầu đọc ảnh quá lớn.")
-        return client.post(url, headers=headers, json=fallback, timeout=self.timeout)
+        http_attempt()
+        return client.post(
+            url, headers=headers, json=fallback, timeout=timeout_seconds(self.timeout)
+        )
 
     def _send(self, client, url, headers, body):
         # At most one retry, only after an explicit temporary service failure.
         # No model/vendor fallback and no retry for quota/auth/schema/timeout errors.
-        response = client.post(url, headers=headers, json=body, timeout=self.timeout)
+        http_attempt()
+        response = client.post(
+            url, headers=headers, json=body, timeout=timeout_seconds(self.timeout)
+        )
         if self.max_retries and response.status_code in {502, 503, 504}:
             delay = 1.0 + random.uniform(0, 0.25)
             try:
@@ -291,5 +300,8 @@ class GeminiClient:
             if retry_after > 3:
                 return response
             time.sleep(max(delay, retry_after))
-            response = client.post(url, headers=headers, json=body, timeout=self.timeout)
+            http_attempt()
+            response = client.post(
+                url, headers=headers, json=body, timeout=timeout_seconds(self.timeout)
+            )
         return response

@@ -291,6 +291,10 @@ class ExtractionMeta(ContractModel):
     model: str
     prompt_version: str
     created_at: datetime
+    llm_metrics: list[dict] = Field(default_factory=list)
+    """Mỗi lượt gọi LLM ở bước trích dữ kiện: step, model, fallback_index, outcome, phase, ms,
+    prompt/completion/reasoning tokens. Không có nội dung. Lượt đọc từng trang nằm ở
+    PageReading.reader_metrics."""
 
 
 class ExtractionRecovery(ContractModel):
@@ -320,7 +324,7 @@ class ExtractionResult(ContractModel):
     source_units: list[SourceUnit] = []
     source_facts: list[SourceFact] = []
     evidence_review_pages: list[int] = []
-    """Pages with uncertain OCR lines, not proof of a legal defect."""
+    """Pages with uncertain transcribed lines (Vision/PDF), not proof of a legal defect."""
 
     @model_validator(mode="after")
     def _check_ids(self) -> "ExtractionResult":

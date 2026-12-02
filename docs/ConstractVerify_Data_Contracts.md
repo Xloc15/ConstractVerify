@@ -764,7 +764,9 @@ Các trường bắt buộc của mỗi mã bẫy trong `traps.json`, được k
 | 1 | Có finding `fraud_signal` sau kiểm chứng | ❌ `high_risk` |
 | 2 | Một nhánh lỗi hoặc timeout, hoặc `rate_zone = unknown` | ❓ `insufficient` |
 | 3 | Có finding `legal_risk` hoặc `unfavorable` | ⚠️ `caution` |
-| 4 | Còn lại | ✅ `safe` |
+| 4 | Phân tích điều khoản chưa đầy đủ (`partial`: có mục bị loại khi kiểm chứng, trang cần đối chiếu, trường phải khôi phục) | ❓ `insufficient` (`REVIEW_PARTIAL`) |
+| 5 | Còn observation đã qua kiểm chứng nguồn (ô trống, lựa chọn chưa chốt, chi phí có điều kiện…) | ⚠️ `caution` (`NEEDS_CLARIFICATION`) |
+| 6 | Còn lại | ✅ `safe` |
 
 - Dòng 1 đứng trước dòng 2 để không bỏ sót ca ❌ khi thiếu dữ liệu. Finding chỉ đến từ LLM bị giới hạn bởi `max_type`, nên mã bẫy không được thiết kế để ra 🚨 thì không thể kéo kết luận lên ❌.
 - `out_of_scope` không chạy bước này: `pipeline` trả thẳng báo cáo ❓ với `verdict_reason_code = OUT_OF_SCOPE_*`.
@@ -879,3 +881,54 @@ unaccounted_amounts để Confirm buộc xử lý. Tín hiệu scope bị loại
 tự áp luật dân sự; aggregate giữ partial thay SAFE. Không đổi ConfirmedLoanInfo
 hay hash/tính toán. Metadata này không chứng minh dữ liệu đã được người duyệt.
 Chi tiết: [FIX-007](Hung/FIX007_EXTRACTION_RECOVERY_2026-12-01.md).
+
+## Bổ sung XAI phía tính toán và báo cáo — 02/12/2026 (Lộc)
+
+Mọi trường dưới đây là trường thêm, có giá trị mặc định; không đổi phép tính, kết luận hay hash.
+
+| Object | Trường mới | Nơi ghi | Ý nghĩa |
+|---|---|---|---|
+| `Finding` | `trace: list[TraceStep{code, params}]` | rule_engine, clause_analysis, aggregate | Các bước dẫn tới phát hiện, ghi ngay khi quyết định. `params` là chuỗi (mã, số) |
+| `CalculationResult` | `excluded_items: tuple[CostItem]` | rule_engine/costs | Khoản **không** tính vào chi phí vay, `reason_code` dạng `EXCLUDED_*` |
+| `ReportFinding` | `quotes`, `sources`, `rule_id`, `trap_code`, `original_type`, `validation_errors`, `trace: list[ReportTraceStep{code, text, params}]` | output_guard | `quote` cũ giữ để tương thích (= `quotes[0]`) |
+| `ReportBreakdown` | `excluded_items: list[ReportCostItem]` | output_guard | Bảng "khoản không tính" kèm lý do |
+| `Report` | `provenance: ReportProvenance` | output_guard | `extraction_id`, `confirmed_version`, `confirmed_hash`, `classification_hash`, `rules_version`, `rules_review_status` |
+
+Mã `TraceStep.code`:
+
+| Mã | Ghi ở | `params` chính |
+|---|---|---|
+| `RULE_TRIGGERED` | rule_engine | `rule_id`, `rule_verified`, `rule_set` + tham số code tính của finding (ngưỡng, giá trị so sánh) |
+| `TYPE_LIMITED` | rule_engine, clause_analysis | `wanted`, `applied`, `reason` = `rule_unverified` \| `scope_needs_verification` \| `trap_max_type` |
+| `LLM_CLAUSE_MATCH` | clause_analysis | `trap_code`, `clause_id`, `llm_type`, `prompt_version` |
+| `DOWNGRADED` | aggregate | `from`, `to`, `errors` (danh sách `ValidationErrorCode`) |
+| `MERGED` | aggregate | `with` (id finding bị gộp), `sources` |
+
+Câu hiển thị lấy từ `knowledge/templates/report.vi.yaml` (`trace_steps`, `validation_errors`,
+`cost_reasons`), không chứa số; frontend tự định dạng số trong `params`.
+
+## Bổ sung chatbot theo hợp đồng — 02/12/2026 (Lộc, ADR 0004)
+
+`contracts/chat.py`. Route: `POST /api/sessions/{id}/chat` (`ChatRequest{message}` → `ChatAnswer`),
+`GET /api/sessions/{id}/chat` (`ChatHistory`).
+
+| Object | Trường | Ý nghĩa |
+|---|---|---|
+| `ChatAnswer` | `answer`, `citations: list[ChatCitation]`, `outcome`, `questions_left`, `report_input_hash` | `outcome` = `answered` \| `out_of_scope` (câu từ chối cố định) \| `guarded` (câu của model không qua kiểm tra, đã thay bằng câu an toàn) |
+| `ChatCitation` | `kind` (`clause` \| `legal` \| `glossary`), `ref`, `label`, `text`, `page`, `url` | Nguồn để giao diện mở câu gốc/căn cứ. Văn bản điều khoản đã che CCCD/SĐT |
+| `ChatTurn` | `role`, `content`, `citations`, `outcome`, `created_at` | Lưu trong RAM của phiên, xóa cùng phiên; đổi báo cáo thì hội thoại cũ bị xóa |
+
+Kiểm tra bằng code trước khi trả lời (tối đa 2 lượt gọi, lượt 2 kèm lý do lỗi):
+`clause_id` ∈ điều khoản của phiên, `chunk_id` ∈ căn cứ báo cáo đã trích, khóa glossary có thật, mọi
+con số trong câu trả lời có trong ngữ cảnh hoặc trong câu hỏi. Lỗi mã: `REPORT_NOT_READY` (409),
+`CHAT_LIMIT_REACHED` (429, `CHAT_MAX_QUESTIONS`, mặc định 20), `LLM_NOT_CONFIGURED` (503).
+
+## Phần mở rộng XAI đầu vào (2026-12-02)
+
+Schema bổ sung ở `contracts/explanation.py`; xem `Hung/XAI_INTAKE_V1.md`.
+`ConfirmedLoanInfo.intake_explanation` mặc định null; metadata này không tham gia hash nghiệp vụ (`HASH_EXCLUDE` thêm `intake_explanation`). Bundle gắn extraction_id, confirmed_version/hash, classification_hash. Không thay đổi công thức, luật hoặc chữ ký bàn giao. `ConfirmView` bổ sung explanation cho từng trường, additional_explanations, classification_hash và scope_explanations. Classification bổ sung reason_explanations từ template đã được chọn.
+Nguồn đã khớp vị trí vẫn chỉ là ngữ cảnh, không chứng minh từng thành phần hay hiệu lực pháp lý. OpenAPI/types phải được sinh lại khi schema đổi.
+
+## Vision theo trang (2026-12-02)
+
+PageReadSummary.method thêm vision; reader_model/image_sha256/reader_prompt_version và reader_attempts có default. SourceReference thêm reading_method/reader_model/image_sha256 có default. Nguồn vẫn chỉ kiểm vị trí, không xác minh nghĩa/ảnh. Không đổi ConfirmedLoanInfo business hash. Xem Hung/VISION_XAI_PAGES.md.

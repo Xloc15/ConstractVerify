@@ -417,3 +417,17 @@ Makefile            lệnh tắt: install, dev-backend, dev-frontend, test, llm-
 | [`docs/Loc/`](docs/Loc/) | Phần phân tích: review |
 | [`docs/decisions/`](docs/decisions/) | ADR (bản ghi quyết định kiến trúc) |
 | [`knowledge/README.md`](knowledge/README.md) | Cấu trúc kho tri thức và nguồn luật |
+
+## Vision + XAI theo trang (tùy chọn)
+
+Nhánh `vision_pages` đọc ảnh qua API, không chạy OCR local. Xem [hướng dẫn và giới hạn](docs/Hung/VISION_XAI_PAGES.md). Kiểm tra offline: `backend\.venv\Scripts\python.exe scripts\check_vision_pages.py`; thêm `--live` chỉ khi muốn gọi probe ảnh nhỏ (có thể tiêu thụ quota/phí). Cài pip không OCR: `python -m pip install -r requirements-vision.txt`. Không đổi .env đang dùng trước khi kiểm tra model hỗ trợ ảnh.
+
+
+## Giao diện workspace (02/12/2026)
+
+Màn tải lên hai cột và báo cáo dạng ô chủ đề dùng tông nâu–trắng ngà–đen. Tiến độ thể hiện giai đoạn đã nhận callback; màn xác nhận có chỉ dẫn tới mục còn thiếu và giữ dữ liệu khi kiểm tra lại sau lỗi. Xem [báo cáo UI/UX và hướng dẫn kiểm thử](docs/Hung/BAO_CAO_UI_UX_2026-12-02.md). Chạy `npm.cmd test` và `npm.cmd run build` trong `frontend/`; bộ kiểm tra trình duyệt dùng fixture, không gọi AI thật.
+
+
+## Cập nhật sau review Vision PR #11
+
+Không cần OCR local. Mặc định compact đọc ảnh trực tiếp; vision_pages hỗ trợ PDF text, đọc song song giới hạn, cache từng phiên và facts qua TEXT_LLM. Xem [báo cáo sửa và giới hạn nghiệm thu](docs/Hung/BAO_CAO_VISION_HARDENING_2026-12-02.md) và [cấu hình Vision](docs/Hung/VISION_XAI_PAGES.md). Không dùng hướng dẫn prepare_ocr cũ. Ghi replay chỉ dành dữ liệu giả lập có cờ REPLAY_SYNTHETIC_ONLY riêng.

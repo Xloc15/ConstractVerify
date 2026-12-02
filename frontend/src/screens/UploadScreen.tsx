@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
+import { Upload, FileText, Calculator, ScanText, ShieldCheck, ArrowRight } from "lucide-react";
+import AnalysisProgress from "../components/upload/AnalysisProgress";
+import { errorMessage } from "../i18n/errors";
 import { ApiError } from "../api/client";
 import { useNavigate } from "react-router-dom";
 import { ACCEPT, checkFile, DEFAULT_LIMITS, loadLimits, type Limits } from "../api/config";
@@ -59,38 +62,57 @@ export default function UploadScreen() {
       if (err instanceof ApiError && ["SESSION_EXPIRED", "SESSION_NOT_FOUND"].includes(err.code)) {
         setUploaded(undefined); setPrepared(undefined); setQualityWarning(false);
       }
-      if (!(err instanceof DOMException && err.name === "AbortError")) setError(err instanceof Error ? err.message : vi.upload.failed);
+      if (!(err instanceof DOMException && err.name === "AbortError")) setError(errorMessage(err));
     } finally { setBusy(false); }
   }
 
   // Lý do tắt nút, xét theo thứ tự (Design.md §9.1 "Panel thiết lập phân tích").
   const blockReason = !files.length ? vi.upload.needFile : !lender ? vi.upload.needLender : !consent ? vi.upload.needConsent : "";
 
-  return <IntakeLayout step={1}><section className="panel" onDragOver={e => { e.preventDefault(); setDragging(true); }}
-      onDragLeave={() => setDragging(false)} onDrop={onDrop}>
-    <p className="muted">{vi.upload.eyebrow}</p>
-    <h1>{vi.upload.heading}</h1><p className="muted">{vi.upload.help(limits.max_pages, limits.max_upload_mb)}</p>
-    <fieldset disabled={busy} className="stack">
-      <div className={dragging ? "dropzone active" : "dropzone"}>
-        <p>{dragging ? vi.upload.dropActive : vi.upload.drop}</p>
-        <label>{vi.upload.choose}<input type="file" accept={ACCEPT} multiple onChange={e => { add(e.target.files); e.target.value = ""; }} /></label>
-      </div>
-      <p>{ui.capacity(files.length, files.reduce((n, f) => n + f.size, 0))}</p>
-      <progress aria-label={vi.upload.limits(limits.max_pages, limits.max_upload_mb)} max={limits.max_upload_mb * 1024 * 1024} value={files.reduce((n, f) => n + f.size, 0)} />
-      <PageList files={files} onChange={next => {
-        if (next.reduce((n, f) => n + f.size, 0) > limits.max_upload_mb * 1024 * 1024 || next.some(f => checkFile(f) !== "ok")) setError(vi.upload.limits(limits.max_pages, limits.max_upload_mb));
-        else { setFiles(next); setPrepared(undefined); setError(""); setUploaded(undefined); setQualityWarning(false); }
-      }} /><LenderTypePicker value={lender} onChange={setLender} />
-      <label><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{vi.upload.consent}</label>
-    </fieldset>
-    {prepared && <p role="status">{ui.compressed(prepared.originalBytes, prepared.preparedBytes)}{prepared.fallbackNames.length > 0 && ` ${ui.compressionFallback(prepared.fallbackNames.join(", "))}`}</p>}
-    {busy && <ol aria-live="polite">{ui.progress.map((step, i) => <li key={step} aria-current={i === (uploaded ? 1 : 0) ? "step" : undefined}>{step} — {i < (uploaded ? 1 : 0) ? "✓" : i === (uploaded ? 1 : 0) ? vi.upload.reading : "…"}</li>)}</ol>}
-    {uploaded?.page_quality?.map((q, i) => <p key={i}>{ui.page(i + 1)}: {q.is_blurry ? vi.confirm.low : q.warnings.length ? ui.glare : ui.clear}</p>)}
-    {error && <div role="alert" className="error">{error}</div>}
-    {qualityWarning && <div className="notice" role="status">{vi.upload.glare}</div>}
-    <div className="actions"><button className="primary" disabled={busy || !!blockReason} aria-describedby={blockReason ? "analyze-reason" : undefined} onClick={start}>{busy ? vi.upload.reading : vi.upload.start}</button>
-    {busy && <button onClick={() => controller.current?.abort()}>{vi.upload.cancel}</button>}</div>
-    {blockReason && !busy && <p id="analyze-reason" className="muted">{blockReason}</p>}
-    <p className="muted">{vi.upload.sessionNotice}</p>
-  </section></IntakeLayout>;
+  const bytes = files.reduce((sum, file) => sum + file.size, 0);
+  return <IntakeLayout step={1}>
+    <div className="page-heading"><p className="eyebrow">HỒ SƠ VAY · KIỂM TRA TRƯỚC KHI KÝ</p><h1>{vi.upload.heading}</h1><p className="muted">Đọc rõ điều khoản. Hiểu đúng chi phí. Quyết định có căn cứ.</p></div>
+    <div className="upload-workspace">
+      <section className="panel upload-panel" aria-label="Tài liệu và thiết lập" onDragOver={e => { e.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+        <fieldset disabled={busy} className="stack">
+          <label className={`dropzone ${dragging ? "active" : ""} ${files.length ? "has-files" : ""}`}>
+            <Upload size={36} strokeWidth={1.5} aria-hidden="true" />
+            <strong>{dragging ? vi.upload.dropActive : vi.upload.drop}</strong>
+            <span className="muted">JPG, PNG, HEIC hoặc PDF · Tối đa {limits.max_pages} trang / {limits.max_upload_mb} MB</span>
+            <span className="file-trigger">{vi.upload.choose}<ArrowRight size={16} aria-hidden="true" /></span>
+            <input className="drop-input" aria-label={vi.upload.choose} type="file" accept={ACCEPT} multiple onChange={e => { add(e.target.files); e.target.value = ""; }} />
+          </label>
+          {!!files.length && <div className="upload-files"><div className="section-heading"><h2>Tài liệu đã chọn</h2><span className="muted">{ui.capacity(files.length, bytes)}</span></div>
+            <progress aria-label={vi.upload.limits(limits.max_pages, limits.max_upload_mb)} max={limits.max_upload_mb * 1024 * 1024} value={bytes} />
+            <PageList files={files} onChange={next => {
+              if (next.reduce((n, f) => n + f.size, 0) > limits.max_upload_mb * 1024 * 1024 || next.some(f => checkFile(f) !== "ok")) setError(vi.upload.limits(limits.max_pages, limits.max_upload_mb));
+              else { setFiles(next); setPrepared(undefined); setError(""); setUploaded(undefined); setQualityWarning(false); }
+            }} />
+          </div>}
+          <LenderTypePicker value={lender} onChange={setLender} />
+          <label className="consent-line"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>{vi.upload.consent}</span></label>
+        </fieldset>
+        {error && <div role="alert" className="error"><strong>Chưa thể tiếp tục</strong><p>{error}</p><p className="muted">{files.length ? "Các tệp đã chọn vẫn được giữ. " : ""}Kiểm tra thông báo rồi thử lại.</p></div>}
+        {qualityWarning && <div className="notice" role="status">{vi.upload.glare}</div>}
+        {!!uploaded?.page_quality?.length && <details className="quality-details"><summary>Chất lượng {uploaded.page_quality.length} trang đã tải</summary><ul>{uploaded.page_quality.map((q, i) => <li key={i}>{ui.page(i + 1)}: {q.is_blurry ? vi.confirm.low : q.warnings.length ? ui.glare : ui.clear}</li>)}</ul></details>}
+        {prepared && <p className="muted preparation-note">{ui.compressed(prepared.originalBytes, prepared.preparedBytes)}{prepared.fallbackNames.length > 0 && ` ${ui.compressionFallback(prepared.fallbackNames.join(", "))}`}</p>}
+        <div className="upload-actions"><div className="actions"><button className="primary" disabled={busy || !!blockReason} aria-describedby={blockReason ? "analyze-reason" : undefined} onClick={start}>{busy ? vi.upload.reading : vi.upload.start}{!busy && <ArrowRight size={17} aria-hidden="true" />}</button>
+          {busy && <button onClick={() => controller.current?.abort()}>{vi.upload.cancel}</button>}</div>
+          {blockReason && !busy && <p id="analyze-reason" className="muted">{blockReason}</p>}
+          <p className="muted fine-print">{vi.upload.sessionNotice}</p>
+        </div>
+      </section>
+      <aside className="upload-aside">
+        {busy ? <div className="panel progress-panel"><AnalysisProgress stage={uploaded ? 2 : prepared ? 1 : 0} /></div> : <section className="benefits-panel"><p className="eyebrow">TỪ VĂN BẢN ĐẾN QUYẾT ĐỊNH</p><h2>Bạn nhận lại điều gì?</h2>
+          <ul>{[
+            { icon: ScanText, title: "Dữ liệu có nguồn", text: "Khoản vay, phí và lịch trả đi kèm câu trích để bạn kiểm tra." },
+            { icon: Calculator, title: "Chi phí vay thực tế", text: "Tính từ dòng tiền đã xác nhận, kể cả khoản khấu trừ." },
+            { icon: ShieldCheck, title: "Điều khoản cần chú ý", text: "Rà soát theo phạm vi phù hợp, nêu rõ căn cứ và giới hạn." },
+            { icon: FileText, title: "Giải thích dễ đối chiếu", text: "Kết luận, lý do và câu hỏi nên làm rõ với bên cho vay." },
+          ].map(({icon: Icon, title, text}) => <li key={title}><Icon size={21} strokeWidth={1.5} aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div></li>)}</ul>
+        </section>}
+        <section className="panel upload-tips"><h3>Chuẩn bị một hồ sơ dễ đọc</h3><ol><li>Gửi đủ trang của cùng một hợp đồng.</li><li>Sắp đúng thứ tự; giữ rõ chữ, số tiền và ngày.</li><li>Với PDF gốc, tải trực tiếp để giữ chất lượng.</li></ol><p className="muted">Bạn luôn được kiểm tra và sửa dữ liệu trước khi nhận kết quả. Mẫu chưa điền vẫn được đọc, nhưng có thể chưa đủ số liệu tính lãi.</p></section>
+      </aside>
+    </div>
+  </IntakeLayout>;
 }

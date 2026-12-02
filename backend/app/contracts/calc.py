@@ -74,6 +74,9 @@ class CalculationResult(FrozenContractModel):
     status: CalcStatus
     cashflows: tuple[CashFlow, ...] = ()
     cost_items: tuple[CostItem, ...] = ()
+    excluded_items: tuple[CostItem, ...] = ()
+    """Khoản tiền KHÔNG tính vào chi phí vay, kèm `reason_code` EXCLUDED_* (XAI, A3).
+    Không tham gia phép tính; chỉ để giải thích vì sao khoản đó bị loại."""
     total_paid: Money
     total_cost: Money
     legal_rate: LegalRate

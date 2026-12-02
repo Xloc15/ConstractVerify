@@ -139,6 +139,9 @@ class ReportLabels(_Model):
     cost_reasons: dict[str, str]
     cost_labels: dict[str, str]
     field_labels: dict[str, str]
+    trace_steps: dict[str, str] = {}
+    """Finding.trace → câu "Xem cách đánh giá" (không chứa số)."""
+    validation_errors: dict[str, str] = {}
 
 
 class DisplayRules(_Model):
@@ -159,11 +162,21 @@ class GlossaryTerm(_Model):
     example: str | None = None
 
 
+class ChatTemplates(_Model):
+    """Câu cố định của chatbot (templates/chat.vi.yaml)."""
+
+    out_of_scope: str
+    guarded: str
+    not_legal_advice: str
+    clause_label: str
+
+
 class Templates(_Model):
     findings: dict[str, FindingTemplate]
     verdicts: VerdictTemplates
     assumptions: dict[str, AssumptionTemplate]
     report: ReportLabels
+    chat: ChatTemplates
 
 
 # ── Tổng ──

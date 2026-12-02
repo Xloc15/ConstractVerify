@@ -18,7 +18,7 @@ from app.contracts.enums import (
     Verdict,
 )
 from app.contracts.extraction import ExtractionResult
-from app.contracts.finding import Finding
+from app.contracts.finding import Finding, TraceStep
 from app.contracts.report import AggregatedResult, BranchStatuses, Coverage, SkippedTrap
 from app.contracts.review import ClauseReviewResult, ReviewSummary
 from app.contracts.source_text import has_placeholder, meaningful
@@ -85,6 +85,14 @@ def _merge(findings: list[Finding], kb: KnowledgeBase) -> list[Finding]:
                 "legal_basis": list(dict.fromkeys(target.legal_basis + finding.legal_basis)),
                 "calc_refs": list(dict.fromkeys(target.calc_refs + finding.calc_refs)),
                 "params": {**finding.params, **target.params},
+                "trace": target.trace
+                + [
+                    TraceStep(
+                        code="MERGED",
+                        params={"with": finding.id, "sources": ",".join(finding.sources)},
+                    )
+                ]
+                + finding.trace,
                 # Một nguồn qua kiểm chứng thì finding gộp giữ loại đó (original_type chỉ có
                 # khi bị hạ, Data_Contracts §9.1).
                 "original_type": (target.original_type or finding.original_type)
@@ -288,6 +296,10 @@ def run(
     # their established result, but the public detailed pipeline supplies coverage.
     if (detail is not None or extraction.recovery_issues) and partial and verdict is Verdict.SAFE:
         verdict, reason, params = Verdict.INSUFFICIENT, "REVIEW_PARTIAL", {}
+    # Ghi chú đã qua kiểm chứng nguồn (ô trống, lựa chọn chưa chốt, chi phí có điều kiện…) là
+    # điểm người dùng phải hỏi lại trước khi ký: không được kết luận "an toàn" bên cạnh chúng.
+    if verdict is Verdict.SAFE and detail is not None and detail.observations:
+        verdict, reason, params = Verdict.CAUTION, "NEEDS_CLARIFICATION", {}
     return AggregatedResult(
         clause_review=review,
         observations=detail.observations if detail else [],

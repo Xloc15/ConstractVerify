@@ -6,7 +6,7 @@ import unicodedata
 from app.contracts.classification import Classification
 from app.contracts.enums import FindingSource, FindingType, Scope, ValidationErrorCode
 from app.contracts.extraction import ExtractionResult
-from app.contracts.finding import Finding
+from app.contracts.finding import Finding, TraceStep
 from app.platform.knowledge.models import KnowledgeBase
 
 RANK = {
@@ -90,14 +90,28 @@ def downgrade(finding: Finding, errors: list[ValidationErrorCode]) -> Finding:
     """Không qua kiểm chứng → hạ xuống insufficient_basis, giữ original_type. KHÔNG xóa."""
     if not errors:
         return finding
+    new_errors = [e for e in dict.fromkeys(errors) if e not in finding.validation_errors]
+    step = TraceStep(
+        code="DOWNGRADED",
+        params={
+            "from": finding.type.value,
+            "to": FindingType.INSUFFICIENT_BASIS.value,
+            "errors": ",".join(e.value for e in new_errors),
+        },
+    )
+    trace = finding.trace + [step] if new_errors else finding.trace
     if finding.type is FindingType.INSUFFICIENT_BASIS:
         return finding.model_copy(
-            update={"validation_errors": list(dict.fromkeys(finding.validation_errors + errors))}
+            update={
+                "validation_errors": list(dict.fromkeys(finding.validation_errors + errors)),
+                "trace": trace,
+            }
         )
     return finding.model_copy(
         update={
             "original_type": finding.type,
             "type": FindingType.INSUFFICIENT_BASIS,
             "validation_errors": list(dict.fromkeys(finding.validation_errors + errors)),
+            "trace": trace,
         }
     )

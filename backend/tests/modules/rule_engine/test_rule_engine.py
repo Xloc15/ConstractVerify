@@ -179,3 +179,55 @@ def test_calc_is_deterministic(kb):
     a, _ = run(confirmed, classification, kb)
     b, _ = run(confirmed, classification, kb)
     assert a == b and json.loads(a.model_dump_json())["legal_rate"]["value"] == "1.140625"
+
+
+def _with(confirmed, **fields):
+    """Thay `value` của các trường đã xác nhận (model frozen nên phải copy)."""
+    update = {}
+    for name, value in fields.items():
+        update[name] = getattr(confirmed, name).model_copy(update={"value": value})
+    return confirmed.model_copy(update=update)
+
+
+def _emitter(kb, classification):
+    from app.modules.rule_engine.checks import Emitter
+
+    return Emitter(classification, kb.rule_set(classification.rule_set.value))
+
+
+def test_week_period_uses_actual_365():
+    from app.modules.rule_engine.checks import PER_YEAR
+
+    assert PER_YEAR["week"] == Decimal(365) / 7
+
+
+def test_missing_in_term_interest_does_not_fall_back_to_legal_rate(kb):
+    """V9: lãi thực (gồm phí) không được dùng làm lãi trong hạn để nâng ngưỡng lãi chậm trả."""
+    from app.modules.rule_engine.checks import annual_in_term, late_interest
+
+    confirmed, classification = load("case09_unfavorable_terms")
+    no_interest = _with(confirmed, stated_interest=None)
+    assert annual_in_term(no_interest) is None
+    calc, _ = run(confirmed, classification, kb)
+    huge = calc.model_copy(
+        update={"legal_rate": calc.legal_rate.model_copy(update={"value": Decimal("5")})}
+    )
+    em = _emitter(kb, classification)
+    th = Thresholds(kb.rule_set(classification.rule_set.value))
+    late_interest(em, no_interest, huge, th)  # 0,5%/ngày ≈ 182,5%/năm > trần 20%
+    assert [f.rule_id for f in em.findings] == ["R-LATE-INTEREST"]
+
+
+def test_breach_penalty_unknown_bases_are_not_same_amount(kb):
+    """V10: hai cơ sở tính đều chưa rõ không có nghĩa là phạt trùng trên cùng khoản tiền."""
+    from app.modules.rule_engine.checks import breach_penalty
+
+    confirmed, classification = load("case09_unfavorable_terms")
+    late = confirmed.late_interest.value.model_copy(update={"base": "unknown"})
+    penalty = confirmed.breach_penalty.value.model_copy(update={"base": "unknown", "period": None})
+    em = _emitter(kb, classification)
+    breach_penalty(em, _with(confirmed, late_interest=late, breach_penalty=penalty))
+    assert em.findings == []
+    known = penalty.model_copy(update={"base": "overdue_amount"})
+    breach_penalty(em, _with(confirmed, breach_penalty=known))
+    assert [f.params["variant"] for f in em.findings] == ["same_amount"]

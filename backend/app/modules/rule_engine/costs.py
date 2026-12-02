@@ -27,13 +27,16 @@ class CostDecision:
 
 
 def decide(item: ConfirmedMoneyItem) -> CostDecision:
-    """§8.2. Không dùng `nature` (gợi ý của LLM) để quyết định."""
-    if (
-        item.payer is not Party.BORROWER
-        or item.refundable is TriState.YES
-        or item.timing is MoneyTiming.ON_EVENT
-    ):
-        return CostDecision(False)
+    """§8.2. Không dùng `nature` (gợi ý của LLM) để quyết định.
+
+    Khoản không tính cũng có `reason_code` (EXCLUDED_*) để giải thích vì sao bị loại.
+    """
+    if item.payer is not Party.BORROWER:
+        return CostDecision(False, "EXCLUDED_NOT_PAID_BY_BORROWER")
+    if item.refundable is TriState.YES:
+        return CostDecision(False, "EXCLUDED_REFUNDABLE")
+    if item.timing is MoneyTiming.ON_EVENT:
+        return CostDecision(False, "EXCLUDED_ON_EVENT")
     refund_unclear = item.refundable is TriState.UNCLEAR
     if item.payee is Party.LENDER:
         if refund_unclear:
@@ -46,7 +49,7 @@ def decide(item: ConfirmedMoneyItem) -> CostDecision:
     if item.payee is Party.THIRD_PARTY:
         flags = {item.mandatory, item.payee_designated_by_lender or TriState.UNCLEAR}
         if TriState.NO in flags:
-            return CostDecision(False)
+            return CostDecision(False, "EXCLUDED_THIRD_PARTY_OPTIONAL")
         if flags == {TriState.YES}:
             return CostDecision(
                 True,
@@ -56,7 +59,7 @@ def decide(item: ConfirmedMoneyItem) -> CostDecision:
         return CostDecision(
             True, "THIRD_PARTY_UNCERTAIN", KnownAssumption.THIRD_PARTY_FEE_UNCERTAIN
         )
-    return CostDecision(False)
+    return CostDecision(False, "EXCLUDED_PAYEE_NOT_LENDER")
 
 
 def total_amount(item: ConfirmedMoneyItem) -> int:
@@ -72,6 +75,8 @@ class Scenario:
     cashflows: list[CashFlow] = field(default_factory=list)
     payments: list[tuple[date, int]] = field(default_factory=list)
     cost_items: list[CostItem] = field(default_factory=list)
+    excluded_items: list[CostItem] = field(default_factory=list)
+    """Khoản không phải chi phí theo §8.2 (không gồm khoản chỉ bị loại trong kịch bản nhạy cảm)."""
     total_paid: int = 0
     total_cost: int = 0
 
@@ -92,6 +97,16 @@ def build(confirmed: ConfirmedLoanInfo, excluded: frozenset[str] = frozenset()) 
     if GAP_REF in excluded:
         effective += gap
     cost_items: list[CostItem] = []
+    excluded_items: list[CostItem] = []
+
+    def exclude(item: ConfirmedMoneyItem, decision: CostDecision) -> None:
+        if not decision.counted:
+            excluded_items.append(
+                CostItem(
+                    ref=ref(item), amount_total=total_amount(item), reason_code=decision.reason_code
+                )
+            )
+
     for item in deducted:
         decision = decide(item)
         if decision.counted and ref(item) not in excluded:
@@ -103,6 +118,7 @@ def build(confirmed: ConfirmedLoanInfo, excluded: frozenset[str] = frozenset()) 
                 )
             )
         else:
+            exclude(item, decision)
             effective += total_amount(item)
 
     scenario = Scenario(received=effective, start=start)
@@ -119,6 +135,7 @@ def build(confirmed: ConfirmedLoanInfo, excluded: frozenset[str] = frozenset()) 
     for item in others:
         decision = decide(item)
         if not decision.counted or ref(item) in excluded:
+            exclude(item, decision)
             continue
         for day in item.dates:
             scenario.payments.append((day, item.amount))
@@ -142,6 +159,7 @@ def build(confirmed: ConfirmedLoanInfo, excluded: frozenset[str] = frozenset()) 
     if gap > 0 and GAP_REF not in excluded:
         head.append(CostItem(ref=GAP_REF, amount_total=gap, reason_code="RECEIVED_GAP"))
     scenario.cost_items = head + cost_items
+    scenario.excluded_items = excluded_items
     scenario.total_paid = sum(amount for _, amount in scenario.payments)
     scenario.total_cost = scenario.total_paid - effective
     return scenario

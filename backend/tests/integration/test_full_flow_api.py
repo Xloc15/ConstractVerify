@@ -229,6 +229,9 @@ def test_real_provider_503_then_manual_retry_preserves_upload(client):
         httpx.Client(transport=httpx.MockTransport(handle)) as http,
         patch("app.platform.llm.providers.gemini.time.sleep"),
     ):
+        from app.modules.extraction.config import ExtractionConfig
+
+        pipeline.extraction_config = ExtractionConfig(transport="legacy")
         pipeline.vision_llm = GeminiClient(api_key="test", model="test", client=http)
         pipeline.vision_llm.compact_extraction = False
         sid = client.post("/api/sessions").json()["session_id"]
@@ -280,6 +283,9 @@ def test_duplicate_extraction_is_rejected_without_second_model_call(client):
 
     sid, _ = scan(client, "case01_clean", "individual")
     pipeline.extraction_mode = "real"
+    from app.modules.extraction.config import ExtractionConfig
+
+    pipeline.extraction_config = ExtractionConfig(transport="legacy")
     pipeline.vision_llm = BlockingClient()
     path = f"/api/sessions/{sid}/extraction"
     with ThreadPoolExecutor(1) as executor:
@@ -310,3 +316,153 @@ def test_unexpected_provider_error_does_not_leave_session_busy(client):
     response = client.post(path, json={"lender_kind": "individual"})
     assert response.status_code == 500 and "sensitive-input" not in response.text
     assert client.get(path).json()["status"] == "failed"
+
+
+def test_session_timings_cover_each_step(client):
+    """A2: mỗi bước của pipeline ghi thời gian vào phiên; không có nội dung hợp đồng."""
+    sid, _ = scan(client, "case02_deduction", "individual")
+    assert client.post(
+        f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")
+    ).is_success
+    assert client.get(f"/api/sessions/{sid}/report").is_success
+
+    body = client.get(f"/api/sessions/{sid}/timings").json()
+    steps = [s["step"] for s in body["steps"]]
+    for step in (
+        "ingest",
+        "extraction",
+        "classify",
+        "confirm",
+        "clause_analysis",
+        "clause_wait",
+        "rule_engine",
+        "aggregate",
+        "explain",
+        "output_guard",
+        "report",
+    ):
+        assert step in steps, step
+    assert all(s["ok"] and s["duration_ms"] >= 0 for s in body["steps"])
+    assert set(body["steps"][0]) == {
+        "step",
+        "started_at",
+        "duration_ms",
+        "ok",
+        "error_code",
+        "generation",
+    }
+
+
+def test_failed_step_records_error_code(client):
+    sid, _ = scan(client, "case02_deduction", "individual")
+    bad = {**edits_for("case02_deduction"), "confirmed_derived": []}
+    assert client.post(f"/api/sessions/{sid}/confirm", json=bad).status_code == 422
+    confirm = [
+        s
+        for s in client.get(f"/api/sessions/{sid}/timings").json()["steps"]
+        if s["step"] == "confirm"
+    ]
+    assert confirm[-1]["ok"] is False
+    assert confirm[-1]["error_code"] == "CONFIRM_DERIVED_REQUIRED"
+
+
+def test_timings_are_deleted_with_session(client):
+    sid, _ = scan(client, "case01_clean", "individual")
+    assert client.delete(f"/api/sessions/{sid}").status_code == 204
+    r = client.get(f"/api/sessions/{sid}/timings")
+    assert r.status_code == 404
+
+
+def test_report_exposes_evaluation_trace_and_provenance(client):
+    """XAI (A3): báo cáo có mọi câu trích, các bước đánh giá và dữ liệu nguồn đã dùng."""
+    sid, _ = scan(client, "case02_deduction", "individual")
+    r = client.post(f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction"))
+    confirmed = r.json()["confirmed"]
+    report = client.get(f"/api/sessions/{sid}/report").json()
+
+    provenance = report["provenance"]
+    assert provenance["confirmed_hash"] == confirmed["hash"] == report["input_hash"]
+    assert provenance["confirmed_version"] == confirmed["version"]
+    assert provenance["extraction_id"] == "case02_deduction"
+    assert provenance["rules_version"]
+
+    for finding in report["findings"]:
+        assert finding["trace"], finding["id"]
+        assert all(
+            step["text"] and not any(ch.isdigit() for ch in step["text"])
+            for step in finding["trace"]
+        )
+        if finding["quote"]:
+            assert finding["quotes"][0] == finding["quote"]
+    rule = next(f for f in report["findings"] if f["rule_id"])
+    assert rule["trace"][0]["code"] == "RULE_TRIGGERED"
+    assert "excluded_items" in report["breakdown"]
+
+
+def test_chat_requires_confirmed_report(client):
+    sid, _ = scan(client, "case02_deduction", "individual")
+    r = client.post(f"/api/sessions/{sid}/chat", json={"message": "Phí hồ sơ bao nhiêu?"})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "REPORT_NOT_READY"
+
+
+def test_chat_answers_and_keeps_history_per_session(client):
+    sid, _ = scan(client, "case02_deduction", "individual")
+    assert client.post(
+        f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")
+    ).is_success
+    before = client.get(f"/api/sessions/{sid}/chat").json()
+    r = client.post(f"/api/sessions/{sid}/chat", json={"message": "Phí hồ sơ bao nhiêu?"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["outcome"] == "answered"
+    assert body["questions_left"] == before["questions_left"] - 1
+    report = client.get(f"/api/sessions/{sid}/report").json()
+    assert body["report_input_hash"] == report["input_hash"]
+    turns = client.get(f"/api/sessions/{sid}/chat").json()["turns"]
+    assert [t["role"] for t in turns] == ["user", "assistant"]
+    assert "chat" in {s["step"] for s in client.get(f"/api/sessions/{sid}/timings").json()["steps"]}
+
+    # Sửa số liệu → báo cáo mới → hội thoại cũ không còn đúng, bị xóa ở câu hỏi sau.
+    edits = {**edits_for("case02_deduction"), "based_on_version": 1}
+    edits["field_overrides"] = {
+        **edits.get("field_overrides", {}),
+        "fields.principal_stated": 9_000_000,
+    }
+    r = client.post(f"/api/sessions/{sid}/confirm", json=edits)
+    if r.status_code == 422 and r.json()["detail"]["code"] == "CONFIRM_ACK_REQUIRED":
+        edits["acknowledged_warnings"] = [r.json()["detail"]["detail"]["warning"]]
+        r = client.post(f"/api/sessions/{sid}/confirm", json=edits)
+    assert r.is_success, r.text
+    new_report = client.get(f"/api/sessions/{sid}/report").json()
+    assert new_report["input_hash"] != report["input_hash"]
+    client.post(f"/api/sessions/{sid}/chat", json={"message": "Còn gì cần hỏi?"})
+    turns = client.get(f"/api/sessions/{sid}/chat").json()["turns"]
+    assert [t["content"] for t in turns if t["role"] == "user"] == ["Còn gì cần hỏi?"]
+
+    assert client.delete(f"/api/sessions/{sid}").status_code == 204
+    assert client.get(f"/api/sessions/{sid}/chat").status_code == 404
+
+
+def test_chat_question_limit(tmp_path):
+    config = replace(
+        settings,
+        app_env="prod",
+        llm_provider="fake",
+        extraction_mode="fixture",
+        demo_mode=False,
+        session_dir=tmp_path / "s",
+        clause_timeout_s=10,
+        chat_max_questions=1,
+    )
+    with TestClient(create_app(config)) as c:
+        sid, _ = scan(c, "case02_deduction", "individual")
+        assert c.post(f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")).is_success
+        assert c.post(f"/api/sessions/{sid}/chat", json={"message": "Câu một?"}).is_success
+        r = c.post(f"/api/sessions/{sid}/chat", json={"message": "Câu hai?"})
+        assert r.status_code == 429 and r.json()["detail"]["code"] == "CHAT_LIMIT_REACHED"
+
+
+def test_chat_rejects_empty_or_long_message(client):
+    sid, _ = scan(client, "case02_deduction", "individual")
+    assert client.post(f"/api/sessions/{sid}/chat", json={"message": ""}).status_code == 422
+    assert client.post(f"/api/sessions/{sid}/chat", json={"message": "x" * 1001}).status_code == 422

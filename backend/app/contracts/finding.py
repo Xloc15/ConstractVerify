@@ -18,6 +18,18 @@ from app.contracts.enums import (
 )
 
 
+class TraceStep(ContractModel):
+    """Một bước của quá trình đánh giá, do code ghi ngay khi quyết định (XAI, A3).
+
+    Không phải lời giải thích do LLM kể lại. `params` chỉ chứa giá trị code đã có (mã, số dạng
+    chuỗi); câu chữ hiển thị do output_guard dựng từ template.
+    """
+
+    code: str
+    """RULE_TRIGGERED | TYPE_LIMITED | LLM_CLAUSE_MATCH | DOWNGRADED | MERGED"""
+    params: dict[str, str] = {}
+
+
 class FindingConfidence(ContractModel):
     extraction: Confidence | None = None
     finding: Confidence | None = None
@@ -45,6 +57,8 @@ class Finding(ContractModel):
     params: dict[str, Any] = {}
     """Tham số do CODE tính để điền câu template ở `explain` (số tiền, tỷ lệ, `variant`…).
     Không chứa câu chữ. Quy ước hậu tố khóa: `*_vnd` tiền, `*_rate` tỷ lệ, `*_x` bội số."""
+    trace: list[TraceStep] = []
+    """Các bước đã dẫn tới finding này, theo thứ tự thời gian."""
 
     @model_validator(mode="after")
     def _check(self) -> "Finding":

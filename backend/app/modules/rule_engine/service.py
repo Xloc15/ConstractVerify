@@ -133,6 +133,7 @@ def run(
         status=CalcStatus.OK if rate is not None else CalcStatus.ERROR,
         cashflows=tuple(main.cashflows),
         cost_items=tuple(main.cost_items),
+        excluded_items=tuple(main.excluded_items),
         total_paid=main.total_paid,
         total_cost=max(main.total_cost, 0),
         legal_rate=formula.model_copy(update={"value": rate}),

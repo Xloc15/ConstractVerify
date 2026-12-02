@@ -11,6 +11,7 @@ import logging
 
 from app.contracts.calc import CalculationResult
 from app.contracts.enums import Verdict
+from app.contracts.finding import Finding, TraceStep
 from app.contracts.loan import ConfirmedLoanInfo
 from app.contracts.report import (
     AggregatedResult,
@@ -22,7 +23,9 @@ from app.contracts.report import (
     ReportDraft,
     ReportFinding,
     ReportNumbers,
+    ReportProvenance,
     ReportQuote,
+    ReportTraceStep,
 )
 from app.platform.knowledge.models import KnowledgeBase
 
@@ -62,6 +65,65 @@ def _citations(items: list[Citation], kb: KnowledgeBase) -> list[Citation]:
     return out
 
 
+def _quotes(finding: Finding) -> list[ReportQuote]:
+    """Mọi vị trí có câu trích, không trùng: điều kiện có thể nằm ở trang/điều khác."""
+    out: list[ReportQuote] = []
+    for loc in finding.locations:
+        if not loc.quote:
+            continue
+        quote = ReportQuote(
+            text=loc.quote, page=loc.page, clause_id=loc.clause_id, highlights=[loc.quote]
+        )
+        if quote not in out:
+            out.append(quote)
+    return out
+
+
+def _trace_text(step: TraceStep, kb: KnowledgeBase) -> str | None:
+    templates = kb.templates.report.trace_steps
+    params = step.params
+    if step.code == "RULE_TRIGGERED":
+        key = (
+            "RULE_TRIGGERED"
+            if params.get("rule_verified") == "true"
+            else "RULE_TRIGGERED_UNVERIFIED"
+        )
+        return templates[key].format(rule_id=params.get("rule_id", ""))
+    if step.code == "LLM_CLAUSE_MATCH":
+        trap = kb.traps.get(params.get("trap_code", ""))
+        return templates[step.code].format(trap_name=trap.name if trap else "")
+    if step.code == "TYPE_LIMITED":
+        return templates.get(f"TYPE_LIMITED_{params.get('reason')}")
+    if step.code == "DOWNGRADED":
+        labels = kb.templates.report.validation_errors
+        errors = [labels.get(e, e) for e in params.get("errors", "").split(",") if e]
+        return templates[step.code].format(errors="; ".join(errors))
+    return templates.get(step.code)
+
+
+def _trace(finding: Finding, kb: KnowledgeBase) -> list[ReportTraceStep]:
+    """Dựng câu từ template cố định; bước không có template thì bỏ và ghi log (không đoán)."""
+    out = []
+    for step in finding.trace:
+        text = _trace_text(step, kb)
+        if text is None:
+            log.warning("output_guard: thiếu template trace %s", step.code)
+            continue
+        out.append(ReportTraceStep(code=step.code, text=text, params=step.params))
+    return out
+
+
+def _provenance(confirmed: ConfirmedLoanInfo | None, kb: KnowledgeBase) -> ReportProvenance:
+    return ReportProvenance(
+        extraction_id=confirmed.extraction_id if confirmed else None,
+        confirmed_version=confirmed.version if confirmed else None,
+        confirmed_hash=confirmed.hash if confirmed else None,
+        classification_hash=confirmed.classification_hash if confirmed else None,
+        rules_version=kb.rules.version,
+        rules_review_status=kb.rules.review_status,
+    )
+
+
 def _breakdown(calc, confirmed, kb: KnowledgeBase) -> ReportBreakdown | None:
     if calc is None or not calc.cashflows:
         return None
@@ -79,15 +141,22 @@ def _breakdown(calc, confirmed, kb: KnowledgeBase) -> ReportBreakdown | None:
         flows.append(
             ReportCashFlow(date=flow.date, label=label, amount=flow.amount, kind=flow.kind)
         )
-    costs = [
-        ReportCostItem(
-            label=labels.cost_labels.get(item.ref) or money.get(item.ref, item.ref),
-            amount_total=item.amount_total,
-            reason=labels.cost_reasons[item.reason_code],
-        )
-        for item in calc.cost_items
-    ]
-    return ReportBreakdown(cashflows=flows, cost_items=costs)
+
+    def rows(items):
+        return [
+            ReportCostItem(
+                label=labels.cost_labels.get(item.ref) or money.get(item.ref, item.ref),
+                amount_total=item.amount_total,
+                reason=labels.cost_reasons[item.reason_code],
+            )
+            for item in items
+        ]
+
+    return ReportBreakdown(
+        cashflows=flows,
+        cost_items=rows(calc.cost_items),
+        excluded_items=rows(calc.excluded_items),
+    )
 
 
 def show_multiple(cap_multiple, kb: KnowledgeBase) -> bool:
@@ -139,14 +208,7 @@ def run(
                 if checker.ok(q, f"{finding.id}.q{i}")
             ]
             cites = _citations(d.citations, kb)
-        loc = next((x for x in finding.locations if x.quote), None)
-        quote = (
-            ReportQuote(
-                text=loc.quote, page=loc.page, clause_id=loc.clause_id, highlights=[loc.quote]
-            )
-            if loc
-            else None
-        )
+        quotes = _quotes(finding)
         findings.append(
             ReportFinding(
                 id=finding.id,
@@ -156,10 +218,17 @@ def run(
                 title=title,
                 impact=impact,
                 explanation=explanation,
-                quote=quote,
+                quote=quotes[0] if quotes else None,
+                quotes=quotes,
                 calc_text=calc_text,
                 citations=cites,
                 questions_for_lender=qs,
+                sources=finding.sources,
+                rule_id=finding.rule_id,
+                trap_code=finding.trap_code,
+                original_type=finding.original_type,
+                validation_errors=finding.validation_errors,
+                trace=_trace(finding, kb),
             )
         )
         questions += qs
@@ -197,4 +266,5 @@ def run(
         findings=findings,
         questions_for_lender=list(dict.fromkeys(questions)),
         glossary=draft.glossary,
+        provenance=_provenance(confirmed, kb),
     )

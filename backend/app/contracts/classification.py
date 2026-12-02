@@ -22,6 +22,8 @@ class Classification(FrozenContractModel):
     rule_set: RuleSet | None
     """Trường DUY NHẤT để chọn bộ quy tắc và lọc đoạn luật. null khi out_of_scope."""
     conflict: bool
+    reason_explanations: tuple[str, ...] = ()
+    """Code-owned display text from the selected classification reason templates."""
     reason_codes: tuple[str, ...]
     input_hash: str
     """hash(extraction_id, lender_kind_user)."""

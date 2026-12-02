@@ -4,7 +4,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import FileResponse
 
 from app.api.errors import call
-from app.contracts.session_api import AppConfig, SessionCreated, SessionInfo
+from app.contracts.session_api import AppConfig, SessionCreated, SessionInfo, SessionTimings
 
 router = APIRouter(prefix="/api", tags=["sessions"])
 
@@ -53,6 +53,12 @@ def session_info(request: Request, session_id: str):
             confirmed_version=confirmed.version if confirmed else None,
             report_ready=session.report is not None and session.report_key == key,
         )
+
+
+@router.get("/sessions/{session_id}/timings", response_model=SessionTimings)
+def session_timings(request: Request, session_id: str):
+    """Thời gian từng bước của phiên (ms). Chỉ có mã bước/mã lỗi, không có nội dung hợp đồng."""
+    return call(pipeline(request).timings, session_id)
 
 
 @router.delete("/sessions/{session_id}", status_code=204)

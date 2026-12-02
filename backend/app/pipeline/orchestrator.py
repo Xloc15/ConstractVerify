@@ -13,9 +13,11 @@ import logging
 import re
 from concurrent.futures import CancelledError, Executor, Future
 from concurrent.futures import TimeoutError as FutureTimeout
+from datetime import UTC, datetime
 from pathlib import Path
 
 from app.contracts.calc import CalculationResult
+from app.contracts.chat import ChatAnswer, ChatHistory, ChatTurn
 from app.contracts.classification import Classification
 from app.contracts.enums import BranchStatus, LenderKind, Scope
 from app.contracts.errors import AppError
@@ -26,8 +28,9 @@ from app.contracts.intake_api import IntakeSnapshot, UploadPayload
 from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
 from app.contracts.report import AggregatedResult, Report
 from app.contracts.review import ClauseReviewResult
-from app.contracts.session_api import DevAnalyzeRequest, DevAnalyzeResponse
+from app.contracts.session_api import DevAnalyzeRequest, DevAnalyzeResponse, SessionTimings
 from app.modules.aggregate import service as aggregate
+from app.modules.chat import service as chat
 from app.modules.classify import service as classify
 from app.modules.clause_analysis import service as clause_analysis
 from app.modules.confirm import service as confirm
@@ -38,7 +41,7 @@ from app.modules.output_guard import service as output_guard
 from app.modules.rule_engine import service as rule_engine
 from app.platform.knowledge.models import KnowledgeBase
 from app.platform.llm.fake import FakeLLM
-from app.platform.observability.logging import timed
+from app.platform.observability.logging import TimingSink, timed
 from app.platform.storage.sessions import Session, SessionStore
 
 from .fixtures import FixtureCatalog
@@ -71,18 +74,24 @@ class Pipeline:
         vision_llm=None,
         clause_llm=None,
         explain_llm=None,
+        chat_llm=None,
         clause_timeout_s: float = 25,
+        chat_max_questions: int = 20,
+        extraction_config=None,
     ):
         self.kb = kb
         self.store = store
         self.executor = executor
         self.catalog = catalog
+        self.extraction_config = extraction_config
         self.extraction_mode = extraction_mode
         self.provider = provider
         self.vision_llm = vision_llm
         self.clause_llm = clause_llm
         self.explain_llm = explain_llm
         self.clause_timeout_s = clause_timeout_s
+        self.chat_llm = chat_llm
+        self.chat_max_questions = chat_max_questions
 
     # ── Port cho route của Hưng (IntakePipeline) ──
 
@@ -101,7 +110,7 @@ class Pipeline:
                 uploaded.append(UploadedFile(path=str(path), name=payload.filename))
                 digests.append(_digest(payload.content))
             try:
-                with timed(log, "ingest", session.id):
+                with timed(log, "ingest", session.id, session.record_timing):
                     page_set = ingest.run(uploaded, order)
             except AppError as exc:
                 session.status, session.error = "failed", {"code": exc.code}
@@ -126,7 +135,7 @@ class Pipeline:
             session.status = "extracting"
         case = None
         try:
-            with timed(log, "extraction", session.id):
+            with timed(log, "extraction", session.id, session.record_timing):
                 if self.extraction_mode == "fixture":
                     case = self.catalog.match(digests)
                     extraction = ExtractionResult.model_validate(
@@ -138,8 +147,16 @@ class Pipeline:
                             "VISION_NOT_CONFIGURED",
                             "Chưa cấu hình dịch vụ đọc ảnh (VISION_LLM và API key trong .env).",
                         )
-                    extraction = extraction_module.run(pages, self.vision_llm, self.kb)
-            classification = classify.run(extraction, lender_kind, self.kb)
+                    extraction = extraction_module.run(
+                        pages,
+                        self.vision_llm,
+                        self.kb,
+                        config=self.extraction_config,
+                        facts_llm=self.clause_llm,
+                        cache=session.reading_cache,
+                    )
+            with timed(log, "classify", session.id, session.record_timing):
+                classification = classify.run(extraction, lender_kind, self.kb)
         except AppError as exc:
             with session.lock:
                 if generation == session.generation:
@@ -203,7 +220,7 @@ class Pipeline:
                     self._start_clause(session)
                     return self._snapshot(session)
             # Kiểm version trong khóa phiên = compare-and-swap (HUNG_HANDOFF §4).
-            with timed(log, "confirm", session.id):
+            with timed(log, "confirm", session.id, session.record_timing):
                 confirmed = confirm.run(
                     session.extraction, classification, edits, session.confirmed
                 )
@@ -232,8 +249,17 @@ class Pipeline:
             key = (classification.input_hash, confirmed.hash if confirmed else None, clause_gen)
             if session.report is not None and session.report_key == key:
                 return session.report
-        findings, status = (None, BranchStatus.SKIPPED) if out_of_scope else self._clause(task)
-        _, _, report = self.analyze(extraction, classification, confirmed, findings, status)
+        sink = session.record_timing
+        with timed(log, "report", session.id, sink):
+            if out_of_scope:
+                findings, status = None, BranchStatus.SKIPPED
+            else:
+                # Thời gian người dùng thực sự phải chờ nhánh nền (đã chạy song song lúc confirm).
+                with timed(log, "clause_wait", session.id, sink):
+                    findings, status = self._clause(task)
+            _, _, report = self.analyze(
+                extraction, classification, confirmed, findings, status, session.id, sink
+            )
         with session.lock:
             # Chỉ lưu nếu dữ liệu chưa đổi trong lúc chờ nhánh nền; timeout thì không lưu.
             current = (
@@ -262,25 +288,107 @@ class Pipeline:
         clause_findings: ClauseReviewResult | list[Finding] | None,
         clause_status: BranchStatus,
         session_id: str | None = None,
+        sink: TimingSink | None = None,
     ) -> tuple[CalculationResult | None, AggregatedResult, Report]:
         if classification.scope is Scope.OUT_OF_SCOPE:
             aggregated = aggregate.run([], None, None, classification, extraction, self.kb)
             draft = explain.run(aggregated, None, self.kb, None)
             return None, aggregated, output_guard.run(draft, aggregated, None, None, self.kb)
-        with timed(log, "rule_engine", session_id):
+        with timed(log, "rule_engine", session_id, sink):
             calc, rule_findings = rule_engine.run(confirmed, classification, self.kb)
-        aggregated = aggregate.run(
-            rule_findings,
-            clause_findings,
-            calc,
-            classification,
-            extraction,
-            self.kb,
-            clause_status=clause_status,
-        )
-        draft = explain.run(aggregated, calc, self.kb, self.explain_llm)
-        report = output_guard.run(draft, aggregated, calc, confirmed, self.kb)
+        with timed(log, "aggregate", session_id, sink):
+            aggregated = aggregate.run(
+                rule_findings,
+                clause_findings,
+                calc,
+                classification,
+                extraction,
+                self.kb,
+                clause_status=clause_status,
+            )
+        with timed(log, "explain", session_id, sink):
+            draft = explain.run(aggregated, calc, self.kb, self.explain_llm)
+        with timed(log, "output_guard", session_id, sink):
+            report = output_guard.run(draft, aggregated, calc, confirmed, self.kb)
         return calc, aggregated, report
+
+    # ── Chatbot theo hợp đồng (ADR 0004) ──
+
+    def _questions_left(self, session: Session) -> int:
+        asked = sum(t.role == "user" for t in session.chat_turns)
+        return max(self.chat_max_questions - asked, 0)
+
+    def chat_history(self, session_id: str) -> ChatHistory:
+        session = self.store.get(session_id)
+        with session.lock:
+            return ChatHistory(
+                session_id=session.id,
+                turns=list(session.chat_turns),
+                questions_left=self._questions_left(session),
+            )
+
+    def chat(self, session_id: str, message: str) -> ChatAnswer:
+        """Trả lời một câu hỏi dựa trên báo cáo hiện tại của phiên (tính báo cáo nếu chưa có)."""
+        session = self.store.get(session_id)
+        with session.lock:
+            if self._questions_left(session) <= 0:
+                raise AppError(
+                    "CHAT_LIMIT_REACHED",
+                    "Bạn đã dùng hết số câu hỏi cho hợp đồng này.",
+                    {"limit": self.chat_max_questions},
+                )
+            extraction = session.extraction
+        if self.chat_llm is None:
+            raise AppError("LLM_NOT_CONFIGURED", "Chưa cấu hình dịch vụ AI cho trợ lý hỏi đáp.")
+        report = self.report(session_id)  # REPORT_NOT_READY nếu chưa xác nhận số liệu
+        with session.lock:
+            if session.chat_report_hash != report.input_hash:
+                # Báo cáo đã đổi (sửa số liệu, đổi loại bên cho vay): hội thoại cũ không còn đúng.
+                session.chat_turns, session.chat_report_hash = [], report.input_hash
+            history, confirmed = list(session.chat_turns), session.confirmed
+        with timed(log, "chat", session.id, session.record_timing):
+            answer, citations, outcome = chat.run(
+                message,
+                history,
+                report,
+                confirmed,
+                extraction.clauses if extraction else [],
+                self.kb,
+                self.chat_llm,
+            )
+        now = datetime.now(UTC)
+        with session.lock:
+            if session.deleted or session.chat_report_hash != report.input_hash:
+                raise AppError(
+                    "SESSION_STALE", "Hợp đồng đã thay đổi trong lúc trả lời. Hãy hỏi lại."
+                )
+            session.chat_turns += [
+                ChatTurn(role="user", content=message, created_at=now),
+                ChatTurn(
+                    role="assistant",
+                    content=answer,
+                    citations=citations,
+                    outcome=outcome,
+                    created_at=now,
+                ),
+            ]
+            return ChatAnswer(
+                answer=answer,
+                citations=citations,
+                outcome=outcome,
+                questions_left=self._questions_left(session),
+                report_input_hash=report.input_hash,
+            )
+
+    def timings(self, session_id: str) -> SessionTimings:
+        session = self.store.get(session_id)
+        with session.lock:
+            return SessionTimings(
+                session_id=session.id,
+                status=session.status,
+                steps=list(session.timings),
+                truncated=session.timings_truncated,
+            )
 
     def page_image(self, session_id: str, page_no: int) -> Path:
         session = self.store.get(session_id)
@@ -358,10 +466,15 @@ class Pipeline:
 
     def _reset(self, session: Session, keep_pages: bool = False) -> None:
         if not keep_pages:
+            session.reading_cache.close()
+            session.reading_cache = type(session.reading_cache)()
             session.page_set, session.upload_hashes = None, []
+            # Hồ sơ mới: số liệu thời gian cũ không còn mô tả tài liệu đang xử lý.
+            session.timings, session.timings_truncated = [], False
         session.extraction = session.classification = session.confirmed = None
         session.edits = session.report = session.report_key = session.error = None
         session.fixture_case = None
+        session.chat_turns, session.chat_report_hash = [], None
         self._cancel_clause(session)
 
     def _cancel_clause(self, session: Session) -> None:
@@ -405,7 +518,7 @@ class Pipeline:
                     raise AppError("SESSION_STALE", "Phiên đã thay đổi hoặc bị xóa.")
             if llm is None:
                 raise AppError("LLM_NOT_CONFIGURED", "Chưa cấu hình LLM phân tích điều khoản.")
-            with timed(log, "clause_analysis", sid):
+            with timed(log, "clause_analysis", sid, session.record_timing):
                 return clause_analysis.run_detailed(
                     clauses, classification, llm, self.kb, use_cache=False
                 )

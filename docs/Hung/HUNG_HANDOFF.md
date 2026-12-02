@@ -175,3 +175,19 @@ người dùng. Tập test cuối chưa được chạy; giữ riêng để trá
 - Người duyệt pháp lý bật verified; mapping T01–T14 và các luật ưu tiên.
 
 Các phụ thuộc này không được thay bằng response thành công giả trong app chính.
+
+
+## XAI intake-v1 (2026-12-02)
+
+Phần Hưng bổ sung `ConfirmView.fields[].explanation`, `additional_explanations`, `scope_explanations` và `ConfirmedLoanInfo.intake_explanation`. Không đổi chữ ký module hoặc quy tắc. Lộc cần đọc metadata theo cả confirmed_version và confirmed_hash, không diễn giải context_only thành xác minh pháp lý. Snapshot giải thích hết vòng đời cùng phiên. Chi tiết, giới hạn, ca test và phần việc tiếp theo: [XAI_INTAKE_V1.md](XAI_INTAKE_V1.md).
+
+## Vision + XAI theo trang
+
+Đã thêm chế độ vision_pages tùy chọn. Lộc review config/factory, fallback/budget/replay, contracts và nhãn nguồn ReportScreen; không đổi luật/tính toán. Chưa nghiệm thu API thật/latency. Danh sách file, cách bật, rủi ro: VISION_XAI_PAGES.md.
+
+
+## Cập nhật Vision sau review PR #11 — 02/12/2026
+
+Không còn engine OCR local/Tesseract. `compact` là Vision trực tiếp mặc định trong giai đoạn benchmark; `vision_pages` đọc ảnh song song giới hạn 1–3, ưu tiên lớp chữ PDF hợp lệ, rồi dùng TEXT_LLM trích facts. ExtractionConfig được truyền từ composition root, cache đọc trang do SessionStore sở hữu và xóa khi thay tài liệu/xóa phiên/TTL. Budget dùng chung mọi provider, bao gồm schema fallback; timeout mỗi request bị chặn theo thời gian còn lại. Không hủy kết quả hợp lệ đã hoàn tất vì quá hạn ở bước cuối.
+
+Metadata thêm `reader_metrics` và `cache_hit`; giữ `reader_attempts` và enum `ocr` chỉ để đọc dữ liệu/replay lịch sử. Runtime mới không sinh method OCR. Không đổi luật, công thức hoặc ngưỡng verified. Xem `docs/Hung/BAO_CAO_VISION_HARDENING_2026-12-02.md`.

@@ -23,7 +23,7 @@ def contexts(clauses):
         lines = c.text.splitlines()
         start = None
 
-        # A unit ends at a structural boundary, never at an OCR wrap.
+        # A unit ends at a structural boundary, never at a transcription line wrap.
         units = []
         for i, line in enumerate(lines):
             boundary = (

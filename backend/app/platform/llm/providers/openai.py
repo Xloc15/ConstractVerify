@@ -13,6 +13,8 @@ from openai import OpenAI
 
 from app.contracts.errors import AppError
 
+from ..budget import active_budget, http_attempt, record_usage, timeout_seconds
+
 log = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT_S = 60.0
@@ -115,7 +117,15 @@ class OpenAIVisionClient:
                 }
             )
         try:
-            response = self.client.responses.parse(
+            http_attempt()
+            client = (
+                self.client.with_options(
+                    timeout=timeout_seconds(self.client.timeout.read), max_retries=0
+                )
+                if active_budget() and isinstance(self.client, OpenAI)
+                else self.client
+            )
+            response = client.responses.parse(
                 model=self.model,
                 input=[{"role": "user", "content": content}],
                 text_format=response_model,
@@ -135,6 +145,7 @@ class OpenAIVisionClient:
                 extra={"code": error.code},
             )
             raise error from None
+        record_usage(getattr(response, "usage", None))
         if response.output_parsed is None:
             log.warning(
                 "LLM không trả output (model=%s, schema=%s)", self.model, response_model.__name__

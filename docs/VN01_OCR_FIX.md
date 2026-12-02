@@ -1,3 +1,5 @@
+> LƯU TRỮ LỊCH SỬ: luồng OCR local đã ngừng hỗ trợ; xem VISION_XAI_PAGES.md và báo cáo Vision hardening.
+
 # Sửa lỗi VN01 và OCR + Vision v3 — 01/12/2026
 
 ## Nguyên nhân đã tái hiện

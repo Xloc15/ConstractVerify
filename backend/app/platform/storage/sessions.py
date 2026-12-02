@@ -15,12 +15,18 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from app.contracts.chat import ChatTurn
 from app.contracts.classification import Classification
 from app.contracts.errors import AppError
 from app.contracts.extraction import ExtractionResult
 from app.contracts.ingest import PageSet
 from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
 from app.contracts.report import Report
+from app.contracts.session_api import StepTiming
+
+from .reading_cache import ReadingCache
+
+TIMINGS_LIMIT = 200
 
 
 @dataclass
@@ -50,6 +56,34 @@ class Session:
     report: Report | None = None
     report_key: tuple | None = None
     error: dict | None = None
+    reading_cache: ReadingCache = field(default_factory=ReadingCache)
+    timings: list[StepTiming] = field(default_factory=list)
+    """Thời gian từng bước (A2). Giới hạn TIMINGS_LIMIT bản ghi, xóa cùng phiên."""
+    timings_truncated: bool = False
+    chat_turns: list[ChatTurn] = field(default_factory=list)
+    """Hội thoại của chatbot theo hợp đồng (ADR 0004). Chỉ trong RAM, xóa cùng phiên."""
+    chat_report_hash: str | None = None
+    """Report.input_hash mà hội thoại đang dựa vào; đổi báo cáo thì xóa hội thoại cũ."""
+
+    def record_timing(
+        self, step: str, started_at: datetime, duration_ms: float, error: str | None
+    ) -> None:
+        with self.lock:
+            if self.deleted:
+                return
+            self.timings.append(
+                StepTiming(
+                    step=step,
+                    started_at=started_at,
+                    duration_ms=duration_ms,
+                    ok=error is None,
+                    error_code=error,
+                    generation=self.generation,
+                )
+            )
+            if len(self.timings) > TIMINGS_LIMIT:
+                del self.timings[: len(self.timings) - TIMINGS_LIMIT]
+                self.timings_truncated = True
 
 
 class SessionStore:
@@ -135,12 +169,14 @@ class SessionStore:
     def _dispose(self, session: Session) -> None:
         with session.lock:
             session.deleted = True
+            session.reading_cache.close()
             session.generation += 1
             task = session.clause_task
             if task is not None:
                 task.cancel()
             session.clause_task = None
             session.extraction = session.confirmed = session.report = None
+            session.chat_turns = []
         directory = session.directory.resolve()
         if directory.parent == self.root.resolve() and not session.directory.is_symlink():
             shutil.rmtree(directory, ignore_errors=True)

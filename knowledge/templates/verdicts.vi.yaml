@@ -12,6 +12,7 @@ headlines:
   RATE_VERY_HIGH_NEEDS_VERIFICATION: "Cần cân nhắc kỹ: lãi thực khoảng {legal_rate}/năm, rất cao; cần xác minh loại bên cho vay trước khi kết luận."
   RATE_DEPENDS_ON_ASSUMPTION: "Cần hỏi lại bên cho vay: lãi thực có thể vượt mức tối đa tùy vào các khoản tiền chưa rõ."
   UNFAVORABLE_TERMS: "Cần cân nhắc: hợp đồng có điều khoản bất lợi cho bạn."
+  NEEDS_CLARIFICATION: "Cần làm rõ trước khi ký: hợp đồng còn điểm để trống, chưa chốt hoặc có điều kiện. Xem các ghi chú bên dưới."
   LEGAL_RISK: "Cần cân nhắc: hợp đồng có điểm có thể không phù hợp quy định."
   SAFE_NEAR_CAP: "Chưa thấy vấn đề lớn: lãi thực khoảng {legal_rate}/năm, sát mức tối đa {cap_rate}/năm."
   SAFE: "Chưa thấy vấn đề lớn: lãi thực khoảng {legal_rate}/năm, trong giới hạn cho phép."

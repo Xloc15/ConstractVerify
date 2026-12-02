@@ -13,6 +13,12 @@ cost_reasons:
   THIRD_PARTY_MANDATORY: Trả cho bên thứ ba bắt buộc và do bên cho vay chỉ định.
   THIRD_PARTY_UNCERTAIN: Trả cho bên thứ ba, chưa rõ có bắt buộc hoặc do bên cho vay chỉ định.
   RECEIVED_GAP: Chênh lệch giữa gốc ghi giấy và tiền thực nhận chưa được giải thích.
+  # Khoản KHÔNG tính vào chi phí vay (CalculationResult.excluded_items).
+  EXCLUDED_NOT_PAID_BY_BORROWER: Không tính vì khoản này không phải bạn trả.
+  EXCLUDED_REFUNDABLE: Không tính vì hợp đồng ghi khoản này được hoàn lại.
+  EXCLUDED_ON_EVENT: Không tính vì chỉ phát sinh khi có sự kiện (ví dụ chậm trả, vi phạm).
+  EXCLUDED_THIRD_PARTY_OPTIONAL: Không tính vì trả cho bên thứ ba và không bắt buộc hoặc không do bên cho vay chỉ định.
+  EXCLUDED_PAYEE_NOT_LENDER: Không tính vì chưa xác định được bên nhận là bên cho vay hoặc bên thứ ba bắt buộc.
 
 cost_labels:
   repayment_schedule: Tiền lãi theo lịch trả
@@ -26,3 +32,28 @@ field_labels:
   fields.repayment: lịch trả
   money_items: khoản tiền chưa xác nhận đủ
   unaccounted_amounts: số tiền chưa được giải thích
+
+# Finding.trace → câu "Xem cách đánh giá" (Lộc, XAI). Không chứa số: số nằm trong params,
+# frontend tự định dạng. Placeholder chỉ nhận nhãn chữ do code tra từ kho tri thức.
+trace_steps:
+  RULE_TRIGGERED: "Áp dụng quy tắc {rule_id} trên số liệu bạn đã xác nhận."
+  RULE_TRIGGERED_UNVERIFIED: "Áp dụng quy tắc {rule_id} trên số liệu bạn đã xác nhận. Căn cứ của quy tắc này chưa được người có chuyên môn duyệt."
+  LLM_CLAUSE_MATCH: "AI đọc điều khoản và cho rằng câu trích có dấu hiệu: {trap_name}. Hệ thống đã kiểm lại câu trích với văn bản hợp đồng."
+  TYPE_LIMITED_rule_unverified: Mức cảnh báo được giữ thấp hơn vì quy tắc chưa được duyệt.
+  TYPE_LIMITED_scope_needs_verification: Mức cảnh báo được giữ thấp hơn vì loại bên cho vay còn cần xác minh.
+  TYPE_LIMITED_trap_max_type: Mức cảnh báo được giữ thấp hơn vì loại dấu hiệu này không được phép kết luận cao hơn.
+  DOWNGRADED: "Hạ xuống mức chưa đủ căn cứ vì: {errors}."
+  MERGED: Phát hiện này được gộp với một phát hiện trùng nội dung từ nhánh phân tích khác.
+
+# ValidationErrorCode → lý do dễ hiểu (dùng trong trace DOWNGRADED).
+validation_errors:
+  trap_not_found: mã dấu hiệu không có trong danh mục
+  trap_not_applicable: dấu hiệu không áp dụng cho loại bên cho vay này
+  trap_max_type_exceeded: mức cảnh báo vượt mức cho phép của dấu hiệu
+  clause_not_found: không tìm thấy điều khoản được trích
+  quote_not_substring: câu trích không khớp văn bản hợp đồng
+  negation_changed: câu trích làm mất từ phủ định
+  chunk_not_found: căn cứ pháp luật không có trong kho
+  rule_not_verified: quy tắc chưa được duyệt
+  scope_needs_verification: loại bên cho vay còn cần xác minh
+  conflict_with_calc: mâu thuẫn với kết quả tính lãi

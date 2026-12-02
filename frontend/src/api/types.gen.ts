@@ -59,6 +59,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/timings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Session Timings
+         * @description Thời gian từng bước của phiên (ms). Chỉ có mã bước/mã lỗi, không có nội dung hợp đồng.
+         */
+        get: operations["session_timings_api_sessions__session_id__timings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/pages/{page_no}/image": {
         parameters: {
             query?: never;
@@ -182,6 +202,29 @@ export interface paths {
          * @description Nút "Thử lại" (Design §7.1a): chạy lại nhánh phân tích, giữ số liệu đã xác nhận.
          */
         post: operations["retry_report_api_sessions__session_id__report_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_api_sessions__session_id__chat_get"];
+        put?: never;
+        /**
+         * Ask
+         * @description Trả lời một lần (không stream): câu trả lời phải qua kiểm tra nguồn và số trước khi hiện.
+         *
+         *     409 REPORT_NOT_READY nếu chưa xác nhận số liệu; 429 CHAT_LIMIT_REACHED khi hết lượt hỏi.
+         */
+        post: operations["ask_api_sessions__session_id__chat_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -406,6 +449,11 @@ export interface components {
              * @default []
              */
             cost_items: components["schemas"]["CostItem"][];
+            /**
+             * Excluded Items
+             * @default []
+             */
+            excluded_items: components["schemas"]["CostItem"][];
             /** Total Paid */
             total_paid: number;
             /** Total Cost */
@@ -449,6 +497,85 @@ export interface components {
          * @enum {string}
          */
         CashFlowKind: "disbursement" | "repayment" | "fee";
+        /** ChatAnswer */
+        ChatAnswer: {
+            /** Answer */
+            answer: string;
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["ChatCitation"][];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "answered" | "out_of_scope" | "guarded";
+            /** Questions Left */
+            questions_left: number;
+            /** Report Input Hash */
+            report_input_hash: string;
+        };
+        /**
+         * ChatCitation
+         * @description Nguồn của câu trả lời; giao diện mở được câu gốc/căn cứ từ đây.
+         */
+        ChatCitation: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "clause" | "legal" | "glossary";
+            /** Ref */
+            ref: string;
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+            /** Page */
+            page: number | null;
+            /** Url */
+            url: string | null;
+        };
+        /** ChatHistory */
+        ChatHistory: {
+            /** Session Id */
+            session_id: string;
+            /**
+             * Turns
+             * @default []
+             */
+            turns: components["schemas"]["ChatTurn"][];
+            /** Questions Left */
+            questions_left: number;
+        };
+        /** ChatRequest */
+        ChatRequest: {
+            /** Message */
+            message: string;
+        };
+        /** ChatTurn */
+        ChatTurn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Content */
+            content: string;
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["ChatCitation"][];
+            /** Outcome */
+            outcome: ("answered" | "out_of_scope" | "guarded") | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * Citation
          * @description Do CODE dựng từ chunk_id, LLM không tự viết.
@@ -476,6 +603,11 @@ export interface components {
             rule_set: components["schemas"]["RuleSet"] | null;
             /** Conflict */
             conflict: boolean;
+            /**
+             * Reason Explanations
+             * @default []
+             */
+            reason_explanations: string[];
             /** Reason Codes */
             reason_codes: string[];
             /** Input Hash */
@@ -496,6 +628,11 @@ export interface components {
             rule_set: components["schemas"]["RuleSet"] | null;
             /** Conflict */
             conflict: boolean;
+            /**
+             * Reason Explanations
+             * @default []
+             */
+            reason_explanations: string[];
             /** Reason Codes */
             reason_codes: string[];
             /** Input Hash */
@@ -601,10 +738,35 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             /**
+             * Additional Explanations
+             * @default []
+             */
+            additional_explanations: components["schemas"]["FieldExplanation-Output"][];
+            /** Classification Hash */
+            classification_hash: string | null;
+            /**
+             * Scope Explanations
+             * @default []
+             */
+            scope_explanations: string[];
+            /**
              * Confidence Threshold
              * @default 0.8
              */
             confidence_threshold: number;
+        };
+        /** ConfirmationChange */
+        ConfirmationChange: {
+            /** Version */
+            version: number;
+            /** Path */
+            path: string;
+            /** Before Json */
+            before_json: string;
+            /** After Json */
+            after_json: string;
+            /** Source */
+            source: string;
         };
         /**
          * ConfirmedLoanInfo
@@ -648,6 +810,7 @@ export interface components {
              * @default []
              */
             unresolved: components["schemas"]["UnresolvedField"][];
+            intake_explanation?: components["schemas"]["IntakeExplanation-Input"] | null;
         };
         /**
          * ConfirmedLoanInfo
@@ -691,6 +854,7 @@ export interface components {
              * @default []
              */
             unresolved: components["schemas"]["UnresolvedField"][];
+            intake_explanation: components["schemas"]["IntakeExplanation-Output"] | null;
         };
         /**
          * ConfirmedMoneyItem
@@ -996,7 +1160,7 @@ export interface components {
             lender_kind: components["schemas"]["LenderKind"];
         };
         /** ExtractionMeta */
-        ExtractionMeta: {
+        "ExtractionMeta-Input": {
             /** Model */
             model: string;
             /** Prompt Version */
@@ -1006,6 +1170,26 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Llm Metrics */
+            llm_metrics?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** ExtractionMeta */
+        "ExtractionMeta-Output": {
+            /** Model */
+            model: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Llm Metrics */
+            llm_metrics: {
+                [key: string]: unknown;
+            }[];
         };
         /** ExtractionRecovery */
         "ExtractionRecovery-Input": {
@@ -1037,7 +1221,7 @@ export interface components {
             schema_version: "1.0";
             /** Extraction Id */
             extraction_id: string;
-            meta: components["schemas"]["ExtractionMeta"];
+            meta: components["schemas"]["ExtractionMeta-Input"];
             document: components["schemas"]["Document-Input"];
             parties: components["schemas"]["Parties-Input"];
             fields: components["schemas"]["Fields-Input"];
@@ -1104,7 +1288,7 @@ export interface components {
             schema_version: "1.0";
             /** Extraction Id */
             extraction_id: string;
-            meta: components["schemas"]["ExtractionMeta"];
+            meta: components["schemas"]["ExtractionMeta-Output"];
             document: components["schemas"]["Document-Output"];
             parties: components["schemas"]["Parties-Output"];
             fields: components["schemas"]["Fields-Output"];
@@ -1160,6 +1344,90 @@ export interface components {
              * @default []
              */
             evidence_review_pages: number[];
+        };
+        /** FieldExplanation */
+        "FieldExplanation-Input": {
+            /** Path */
+            path: string;
+            /** Extraction Id */
+            extraction_id: string;
+            /** Original Value Json */
+            original_value_json: string;
+            /** Current Value Json */
+            current_value_json: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "extracted" | "user_edited" | "derived";
+            /** Changed From Extraction */
+            changed_from_extraction: boolean;
+            /** Source Text */
+            source_text?: string | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["SourceReference-Input"][];
+            /**
+             * Component Paths
+             * @default []
+             */
+            component_paths: string[];
+            /**
+             * Reason Codes
+             * @default []
+             */
+            reason_codes: string[];
+            /**
+             * Dependency Paths
+             * @default []
+             */
+            dependency_paths: string[];
+            /** Confirmed Version */
+            confirmed_version?: number | null;
+        };
+        /** FieldExplanation */
+        "FieldExplanation-Output": {
+            /** Path */
+            path: string;
+            /** Extraction Id */
+            extraction_id: string;
+            /** Original Value Json */
+            original_value_json: string;
+            /** Current Value Json */
+            current_value_json: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "extracted" | "user_edited" | "derived";
+            /** Changed From Extraction */
+            changed_from_extraction: boolean;
+            /** Source Text */
+            source_text: string | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["SourceReference-Output"][];
+            /**
+             * Component Paths
+             * @default []
+             */
+            component_paths: string[];
+            /**
+             * Reason Codes
+             * @default []
+             */
+            reason_codes: string[];
+            /**
+             * Dependency Paths
+             * @default []
+             */
+            dependency_paths: string[];
+            /** Confirmed Version */
+            confirmed_version: number | null;
         };
         /**
          * FieldStatus
@@ -1513,6 +1781,11 @@ export interface components {
             params: {
                 [key: string]: unknown;
             };
+            /**
+             * Trace
+             * @default []
+             */
+            trace: components["schemas"]["TraceStep"][];
         };
         /** FindingConfidence */
         FindingConfidence: {
@@ -1558,6 +1831,90 @@ export interface components {
          * @enum {string}
          */
         InconsistencyType: "words_vs_digits" | "stated_vs_received" | "term_vs_schedule" | "schedule_sum_mismatch" | "fee_bundled_in_schedule" | "other";
+        /** IntakeExplanation */
+        "IntakeExplanation-Input": {
+            /**
+             * Explanation Version
+             * @default intake-v1
+             * @constant
+             */
+            explanation_version: "intake-v1";
+            /** Extraction Id */
+            extraction_id: string;
+            /** Confirmed Version */
+            confirmed_version: number;
+            /** Confirmed Hash */
+            confirmed_hash: string;
+            /** Classification Hash */
+            classification_hash: string;
+            /**
+             * Fields
+             * @default []
+             */
+            fields: components["schemas"]["FieldExplanation-Input"][];
+            /**
+             * Changes
+             * @default []
+             */
+            changes: components["schemas"]["ConfirmationChange"][];
+            /**
+             * Dispositions Json
+             * @default {}
+             */
+            dispositions_json: string;
+            /**
+             * History Truncated
+             * @default false
+             */
+            history_truncated: boolean;
+            /**
+             * History Complete
+             * @default true
+             */
+            history_complete: boolean;
+        };
+        /** IntakeExplanation */
+        "IntakeExplanation-Output": {
+            /**
+             * Explanation Version
+             * @default intake-v1
+             * @constant
+             */
+            explanation_version: "intake-v1";
+            /** Extraction Id */
+            extraction_id: string;
+            /** Confirmed Version */
+            confirmed_version: number;
+            /** Confirmed Hash */
+            confirmed_hash: string;
+            /** Classification Hash */
+            classification_hash: string;
+            /**
+             * Fields
+             * @default []
+             */
+            fields: components["schemas"]["FieldExplanation-Output"][];
+            /**
+             * Changes
+             * @default []
+             */
+            changes: components["schemas"]["ConfirmationChange"][];
+            /**
+             * Dispositions Json
+             * @default {}
+             */
+            dispositions_json: string;
+            /**
+             * History Truncated
+             * @default false
+             */
+            history_truncated: boolean;
+            /**
+             * History Complete
+             * @default true
+             */
+            history_complete: boolean;
+        };
         /** IntakeSnapshot */
         IntakeSnapshot: {
             /**
@@ -1819,7 +2176,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "pdf_text" | "ocr";
+            method: "pdf_text" | "ocr" | "vision";
             /** Sha256 */
             sha256: string;
             /** Characters */
@@ -1830,6 +2187,23 @@ export interface components {
             article_labels: string[];
             /** Quality Issues */
             quality_issues: string[];
+            /** Reader Attempts */
+            reader_attempts: string[];
+            /**
+             * Cache Hit
+             * @default false
+             */
+            cache_hit: boolean;
+            /** Reader Metrics */
+            reader_metrics: {
+                [key: string]: unknown;
+            }[];
+            /** Reader Model */
+            reader_model: string | null;
+            /** Image Sha256 */
+            image_sha256: string | null;
+            /** Reader Prompt Version */
+            reader_prompt_version: string | null;
         };
         /** PageReading */
         "PageReading-Input": {
@@ -1839,7 +2213,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "pdf_text" | "ocr";
+            method: "pdf_text" | "ocr" | "vision";
             /** Sha256 */
             sha256: string;
             /** Characters */
@@ -1850,6 +2224,23 @@ export interface components {
             article_labels?: string[];
             /** Quality Issues */
             quality_issues?: string[];
+            /** Reader Attempts */
+            reader_attempts?: string[];
+            /**
+             * Cache Hit
+             * @default false
+             */
+            cache_hit: boolean;
+            /** Reader Metrics */
+            reader_metrics?: {
+                [key: string]: unknown;
+            }[];
+            /** Reader Model */
+            reader_model?: string | null;
+            /** Image Sha256 */
+            image_sha256?: string | null;
+            /** Reader Prompt Version */
+            reader_prompt_version?: string | null;
             /** Raw Text */
             raw_text: string;
             /** Uncertain Lines */
@@ -1863,7 +2254,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "pdf_text" | "ocr";
+            method: "pdf_text" | "ocr" | "vision";
             /** Sha256 */
             sha256: string;
             /** Characters */
@@ -1874,6 +2265,23 @@ export interface components {
             article_labels: string[];
             /** Quality Issues */
             quality_issues: string[];
+            /** Reader Attempts */
+            reader_attempts: string[];
+            /**
+             * Cache Hit
+             * @default false
+             */
+            cache_hit: boolean;
+            /** Reader Metrics */
+            reader_metrics: {
+                [key: string]: unknown;
+            }[];
+            /** Reader Model */
+            reader_model: string | null;
+            /** Image Sha256 */
+            image_sha256: string | null;
+            /** Reader Prompt Version */
+            reader_prompt_version: string | null;
             /** Raw Text */
             raw_text: string;
             /** Uncertain Lines */
@@ -2055,6 +2463,7 @@ export interface components {
              * @default []
              */
             glossary: components["schemas"]["GlossaryEntry"][];
+            provenance: components["schemas"]["ReportProvenance"] | null;
         };
         /**
          * ReportBreakdown
@@ -2071,6 +2480,11 @@ export interface components {
              * @default []
              */
             cost_items: components["schemas"]["ReportCostItem"][];
+            /**
+             * Excluded Items
+             * @default []
+             */
+            excluded_items: components["schemas"]["ReportCostItem"][];
         };
         /** ReportCashFlow */
         ReportCashFlow: {
@@ -2111,6 +2525,11 @@ export interface components {
             /** Explanation */
             explanation: string;
             quote: components["schemas"]["ReportQuote"] | null;
+            /**
+             * Quotes
+             * @default []
+             */
+            quotes: components["schemas"]["ReportQuote"][];
             /** Calc Text */
             calc_text: string | null;
             /**
@@ -2123,6 +2542,26 @@ export interface components {
              * @default []
              */
             questions_for_lender: string[];
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["FindingSource"][];
+            /** Rule Id */
+            rule_id: string | null;
+            /** Trap Code */
+            trap_code: string | null;
+            original_type: components["schemas"]["FindingType"] | null;
+            /**
+             * Validation Errors
+             * @default []
+             */
+            validation_errors: components["schemas"]["ValidationErrorCode"][];
+            /**
+             * Trace
+             * @default []
+             */
+            trace: components["schemas"]["ReportTraceStep"][];
         };
         /**
          * ReportNumbers
@@ -2173,6 +2612,24 @@ export interface components {
             /** Applicability */
             applicability: components["schemas"]["Evidence-Output"][];
         };
+        /**
+         * ReportProvenance
+         * @description Báo cáo này được dựng từ dữ liệu và tri thức nào (chống dùng nhầm phiên bản).
+         */
+        ReportProvenance: {
+            /** Extraction Id */
+            extraction_id: string | null;
+            /** Confirmed Version */
+            confirmed_version: number | null;
+            /** Confirmed Hash */
+            confirmed_hash: string | null;
+            /** Classification Hash */
+            classification_hash: string | null;
+            /** Rules Version */
+            rules_version: string;
+            /** Rules Review Status */
+            rules_review_status: string;
+        };
         /** ReportQuote */
         ReportQuote: {
             /** Text */
@@ -2188,6 +2645,23 @@ export interface components {
              * @default []
              */
             highlights: string[];
+        };
+        /**
+         * ReportTraceStep
+         * @description Một bước "Xem cách đánh giá" đã dựng thành câu từ template.
+         */
+        ReportTraceStep: {
+            /** Code */
+            code: string;
+            /** Text */
+            text: string;
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: string;
+            };
         };
         /** ReviewItem */
         ReviewItem: {
@@ -2218,6 +2692,7 @@ export interface components {
              * @default false
              */
             confirmed: boolean;
+            explanation: components["schemas"]["FieldExplanation-Output"] | null;
         };
         /** ReviewObservation */
         ReviewObservation: {
@@ -2426,6 +2901,26 @@ export interface components {
             report_ready: boolean;
         };
         /**
+         * SessionTimings
+         * @description Số liệu thời gian theo phiên (A2): phục vụ đo hiệu năng và màn hình tiến độ.
+         */
+        SessionTimings: {
+            /** Session Id */
+            session_id: string;
+            /** Status */
+            status: string;
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["StepTiming"][];
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+        };
+        /**
          * Severity
          * @enum {string}
          */
@@ -2490,6 +2985,44 @@ export interface components {
              */
             state: "partial" | "not_applicable" | "needs_review";
         };
+        /** SourceReference */
+        "SourceReference-Input": {
+            /** Extraction Id */
+            extraction_id: string;
+            evidence: components["schemas"]["Evidence-Input"];
+            /** Location Checked */
+            location_checked: boolean;
+            /**
+             * Context Only
+             * @default true
+             */
+            context_only: boolean;
+            /** Reading Method */
+            reading_method?: string | null;
+            /** Reader Model */
+            reader_model?: string | null;
+            /** Image Sha256 */
+            image_sha256?: string | null;
+        };
+        /** SourceReference */
+        "SourceReference-Output": {
+            /** Extraction Id */
+            extraction_id: string;
+            evidence: components["schemas"]["Evidence-Output"];
+            /** Location Checked */
+            location_checked: boolean;
+            /**
+             * Context Only
+             * @default true
+             */
+            context_only: boolean;
+            /** Reading Method */
+            reading_method: string | null;
+            /** Reader Model */
+            reader_model: string | null;
+            /** Image Sha256 */
+            image_sha256: string | null;
+        };
         /** SourceUnit */
         "SourceUnit-Input": {
             evidence: components["schemas"]["Evidence-Input"];
@@ -2542,6 +3075,27 @@ export interface components {
             /** References */
             references: string[];
         };
+        /**
+         * StepTiming
+         * @description Một lần chạy một bước của pipeline. Không chứa nội dung hợp đồng.
+         */
+        StepTiming: {
+            /** Step */
+            step: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Ok */
+            ok: boolean;
+            /** Error Code */
+            error_code: string | null;
+            /** Generation */
+            generation: number;
+        };
         /** Term */
         "Term-Input": {
             /** Count */
@@ -2557,6 +3111,24 @@ export interface components {
             unit: components["schemas"]["PeriodUnit"];
             /** End Date */
             end_date: string | null;
+        };
+        /**
+         * TraceStep
+         * @description Một bước của quá trình đánh giá, do code ghi ngay khi quyết định (XAI, A3).
+         *
+         *     Không phải lời giải thích do LLM kể lại. `params` chỉ chứa giá trị code đã có (mã, số dạng
+         *     chuỗi); câu chữ hiển thị do output_guard dựng từ template.
+         */
+        TraceStep: {
+            /** Code */
+            code: string;
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: string;
+            };
         };
         /**
          * TriState
@@ -2733,6 +3305,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    session_timings_api_sessions__session_id__timings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionTimings"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -2995,6 +3598,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_api_sessions__session_id__chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_sessions__session_id__chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatAnswer"];
                 };
             };
             /** @description Validation Error */

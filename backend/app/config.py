@@ -18,7 +18,8 @@ def _bool(name: str, default: str = "false") -> bool:
 
 @dataclass(frozen=True)
 class Settings:
-    app_env: str = field(default_factory=lambda: _env("APP_ENV", "dev"))
+    app_env: str = field(default_factory=lambda: _env("APP_ENV", "prod"))
+    """dev bật /api/dev/*. Mặc định prod: quên đặt biến thì không lộ endpoint phát triển."""
     llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "fake"))
     """fake | real | replay. DEMO_MODE=true ép thành replay."""
     llm_backend: str = field(default_factory=lambda: _env("LLM_BACKEND", "openai"))
@@ -36,7 +37,15 @@ class Settings:
     extraction_transport: str = field(
         default_factory=lambda: _env("EXTRACTION_TRANSPORT", "compact")
     )
-    """ocr | compact | legacy. Only real extraction; old replay caches retain their own format."""
+    """vision_pages | compact | legacy. Old replay caches retain their own format."""
+    vision_image_models: str = field(default_factory=lambda: _env("VISION_IMAGE_MODELS"))
+    vision_request_budget_s: float = field(
+        default_factory=lambda: float(_env("VISION_REQUEST_BUDGET_S", "90"))
+    )
+    vision_request_max_calls: int = field(
+        default_factory=lambda: int(_env("VISION_REQUEST_MAX_CALLS", "0"))
+    )
+    vision_concurrency: int = field(default_factory=lambda: int(_env("VISION_CONCURRENCY", "2")))
     extraction_mode: str = field(default_factory=lambda: _env("EXTRACTION_MODE", "fixture"))
     """fixture (trả extraction.json theo ảnh fixture) | real (gọi Vision LLM)."""
     demo_mode: bool = field(default_factory=lambda: _bool("DEMO_MODE"))
@@ -60,6 +69,8 @@ class Settings:
     llm_max_retries: int = field(default_factory=lambda: int(_env("LLM_MAX_RETRIES", "1")))
     """Số lần SDK tự thử lại khi lỗi mạng, timeout, 429, 5xx."""
     explain_use_llm: bool = field(default_factory=lambda: _bool("EXPLAIN_USE_LLM"))
+    chat_max_questions: int = field(default_factory=lambda: int(_env("CHAT_MAX_QUESTIONS", "20")))
+    """Số câu hỏi tối đa cho chatbot trong một phiên (giới hạn chi phí)."""
     clause_timeout_s: float = field(default_factory=lambda: float(_env("CLAUSE_TIMEOUT_S", "25")))
     knowledge_dir: Path = field(
         default_factory=lambda: Path(_env("KNOWLEDGE_DIR") or REPO_ROOT / "knowledge")
@@ -72,6 +83,7 @@ class Settings:
     replay_dir: Path = field(
         default_factory=lambda: Path(_env("REPLAY_DIR") or REPO_ROOT / "demo/cache/llm")
     )
+    replay_synthetic_only: bool = field(default_factory=lambda: _bool("REPLAY_SYNTHETIC_ONLY"))
     record_replay: bool = field(default_factory=lambda: _bool("RECORD_REPLAY"))
     session_dir: Path = field(
         default_factory=lambda: Path(

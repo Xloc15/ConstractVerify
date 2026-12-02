@@ -99,7 +99,9 @@ def test_replay_roundtrip(tmp_path):
     from app.platform.llm.fake import FakeLLM
 
     inner = FakeLLM({"HeadlineOutput": {"headline": "ok"}})
-    RecordingLLM(inner, tmp_path).complete(prompt="p", response_model=HeadlineOutput)
+    RecordingLLM(inner, tmp_path, synthetic_only=True).complete(
+        prompt="p", response_model=HeadlineOutput
+    )
     replay = ReplayLLM(tmp_path)
     assert replay.complete(prompt="p", response_model=HeadlineOutput).headline == "ok"
     with pytest.raises(AppError, match="LLM_REPLAY_MISS"):
@@ -108,3 +110,11 @@ def test_replay_roundtrip(tmp_path):
 
 def test_log_masks_pii():
     assert mask("CCCD 012345678901, SĐT 0912345678") == "CCCD [CCCD], SĐT [SĐT]"
+
+
+def test_app_env_defaults_to_prod(monkeypatch):
+    """V12: quên đặt APP_ENV thì không bật /api/dev/*."""
+    from app.config import Settings
+
+    monkeypatch.delenv("APP_ENV", raising=False)
+    assert Settings().app_env == "prod"

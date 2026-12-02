@@ -33,6 +33,30 @@ class SessionInfo(ContractModel):
     """Đã có Report khớp bản confirmed hiện tại (input_hash)."""
 
 
+class StepTiming(ContractModel):
+    """Một lần chạy một bước của pipeline. Không chứa nội dung hợp đồng."""
+
+    step: str
+    """ingest | extraction | classify | confirm | clause_analysis | clause_wait | rule_engine |
+    aggregate | explain | output_guard | report"""
+    started_at: datetime
+    duration_ms: float
+    ok: bool
+    error_code: str | None = None
+    generation: int
+    """Lượt upload/đọc ảnh mà bước này thuộc về (Session.generation)."""
+
+
+class SessionTimings(ContractModel):
+    """Số liệu thời gian theo phiên (A2): phục vụ đo hiệu năng và màn hình tiến độ."""
+
+    session_id: str
+    status: str
+    steps: list[StepTiming] = []
+    truncated: bool = False
+    """True nếu đã bỏ bớt bản ghi cũ vì vượt giới hạn lưu trong phiên."""
+
+
 class AppConfig(ContractModel):
     session_ttl_min: int
     max_pages: int = MAX_UPLOAD_PAGES
