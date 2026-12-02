@@ -52,14 +52,13 @@ def _norm(term: str) -> str:
 
 
 def _glossary(path: Path) -> dict[str, GlossaryTerm]:
-    """Hai định dạng: `key: câu giải thích` (confirm.vi.yaml) hoặc
-    `key: {term, meaning, example}`."""
+    """`key: {term, meaning, example}`. `term` là tên tiếng Việt hiển thị cho người dùng."""
     out = {}
     for key, value in (_yaml(path) or {}).items():
-        if isinstance(value, str):
-            out[key] = GlossaryTerm(term=key, meaning=value)
-        else:
-            out[key] = GlossaryTerm(**value)
+        if not isinstance(value, dict) or not value.get("term"):
+            # Dạng cũ `key: câu` lấy khóa kỹ thuật làm tên thuật ngữ → lộ "deduction" trên UI.
+            raise KnowledgeError(f"{path.name}/{key}: thiếu `term` tiếng Việt")
+        out[key] = GlossaryTerm(**value)
     return out
 
 

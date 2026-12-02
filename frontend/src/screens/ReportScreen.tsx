@@ -6,6 +6,7 @@ import { ApiError, apiRequest } from "../api/client";
 import type { Snapshot } from "../api/intake";
 import type { components } from "../api/types.gen";
 import ReportObservations from "../components/common/ReportObservations";
+import ContractChat from "../components/report/ContractChat";
 import AppShell from "../components/common/AppShell";
 import { reviewText } from "../i18n/review";
 
@@ -134,7 +135,9 @@ export default function ReportScreen() {
       </details>}
       <div className="report-side-notes">{!!report.questions_for_lender.length && <section className="panel"><h2>Câu hỏi dành cho bên cho vay</h2><ul>{report.questions_for_lender.map((q, i) => <li key={i}>{q}</li>)}</ul></section>}
       {!!report.glossary.length && <details className="panel"><summary>Giải thích thuật ngữ</summary><dl>{report.glossary.map(g => <div key={g.term}><dt>{g.term}</dt><dd>{g.meaning}{g.example && <p>{g.example}</p>}</dd></div>)}</dl></details>}
-      </div></div></div><p className="notice report-disclaimer">{report.disclaimer}</p>
+      </div></div></div>
+      <ContractChat sessionId={sessionId} report={report} />
+      <p className="notice report-disclaimer">{report.disclaimer}</p>
     </>}
     <nav className="actions report-actions" aria-label="Hành động báo cáo"><Link to={`${base}/confirm`}><ArrowLeft size={16} aria-hidden="true" />Quay lại xác nhận số liệu</Link><Link to="/upload">Kiểm tra hợp đồng mới<ArrowRight size={16} aria-hidden="true" /></Link></nav>
     {!confirmDelete ? <button onClick={() => setConfirmDelete(true)}>Xóa dữ liệu phiên này</button> : <section className="panel"><p>Xóa toàn bộ ảnh và kết quả của phiên này?</p><button disabled={deleting} onClick={() => void erase()}>Đồng ý xóa</button><button disabled={deleting} onClick={() => setConfirmDelete(false)}>Hủy</button></section>}

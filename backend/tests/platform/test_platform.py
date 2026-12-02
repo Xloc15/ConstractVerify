@@ -27,6 +27,16 @@ def test_duplicate_glossary_term_blocks_startup(knowledge_copy):
         load_knowledge(knowledge_copy)
 
 
+def test_glossary_terms_are_vietnamese_not_technical_keys(knowledge_copy):
+    """Chatbot/báo cáo hiển thị `term`: không được là khóa kỹ thuật (từng lộ "deduction")."""
+    kb = load_knowledge(knowledge_copy)
+    assert all(term.term != key for key, term in kb.glossary.items())
+    path = knowledge_copy / "glossary/confirm.vi.yaml"
+    path.write_text(path.read_text("utf-8") + "\nfee: Một khoản phí.\n", "utf-8")
+    with pytest.raises(KnowledgeError, match="term"):
+        load_knowledge(knowledge_copy)
+
+
 def test_missing_chunk_reference_blocks_startup(knowledge_copy):
     path = knowledge_copy / "traps.json"
     path.write_text(path.read_text("utf-8").replace('"blds2015-d463"', '"khong-co"'), "utf-8")
