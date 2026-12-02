@@ -204,3 +204,47 @@ def test_gemini_style_errors_read_message_from_list_body():
 def test_invalid_json_mode_is_rejected():
     with pytest.raises(AppError):
         _chat("xml", _chat_sdk("{}"))
+
+
+class _Overloaded:
+    """Trả 503 `fails` lần rồi mới trả kết quả."""
+
+    def __init__(self, label, fails, key="status_code"):
+        self.label, self.fails, self.calls, self.key = label, fails, 0, key
+
+    def complete(self, **_):
+        self.calls += 1
+        if self.calls <= self.fails:
+            raise AppError("LLM_API_ERROR", "overloaded", {self.key: 503})
+        return {"ok": self.label}
+
+
+@pytest.mark.parametrize("key", ["status_code", "http_status"])
+def test_overloaded_provider_is_retried_before_fallback(key):
+    slept = []
+    first, second = _Overloaded("a", 2, key), _Overloaded("b", 0)
+    chain = FallbackLLM([first, second], sleep=slept.append)
+    assert chain.complete(prompt="p", response_model=None) == {"ok": "a"}
+    assert (first.calls, second.calls) == (3, 0)
+    assert slept == [3, 8]
+
+
+def test_persistent_overload_moves_to_next_provider():
+    slept = []
+    first, second = _Overloaded("a", 99), _Overloaded("b", 0)
+    chain = FallbackLLM([first, second], sleep=slept.append)
+    assert chain.complete(prompt="p", response_model=None) == {"ok": "b"}
+    assert first.calls == 3 and len(slept) == 2
+
+
+def test_non_overload_errors_are_not_retried():
+    class Quota(_Overloaded):
+        def complete(self, **_):
+            self.calls += 1
+            raise AppError("LLM_RATE_LIMITED", "quota", {"status_code": 429})
+
+    slept = []
+    first, second = Quota("a", 0), _Overloaded("b", 0)
+    chain = FallbackLLM([first, second], sleep=slept.append)
+    assert chain.complete(prompt="p", response_model=None) == {"ok": "b"}
+    assert first.calls == 1 and slept == []

@@ -43,7 +43,11 @@ def llm_chain(settings: Settings, role: str) -> FallbackLLM | None:
             )
         entries = [e for e in entries if e not in text_only]
     if len(entries) > 3:
-        raise AppError("LLM_CHAIN_TOO_LONG", "Mỗi nhóm chỉ cấu hình tối đa 3 model dự phòng.")
+        raise AppError(
+            "LLM_CHAIN_TOO_LONG",
+            f"{ROLE_ENV[role]} có {len(entries)} model; mỗi nhóm chỉ được tối đa 3 "
+            f"(đang có: {', '.join(e.label for e in entries)}). Sửa .env rồi khởi động lại.",
+        )
     if settings.extraction_transport not in {"compact", "legacy", "vision_pages"}:
         raise AppError(
             "LLM_NOT_CONFIGURED",

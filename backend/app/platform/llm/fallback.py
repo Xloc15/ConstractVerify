@@ -39,11 +39,12 @@ def _ms(started: float) -> int:
 
 
 class FallbackLLM:
-    def __init__(self, clients: list, clock=time.monotonic):
+    def __init__(self, clients: list, clock=time.monotonic, sleep=time.sleep):
         if not clients:
             raise ValueError("FallbackLLM cần ít nhất một client")
         self.clients = list(clients)
         self._clock = clock
+        self._sleep = sleep
         self._until: dict[int, float] = {}
         self._lock = threading.Lock()
         self._last_used = ContextVar(f"llm_used_{id(self)}", default=None)
@@ -73,20 +74,10 @@ class FallbackLLM:
     def complete(self, *, prompt, response_model, images=(), feedback=None):
         last_error: Exception | None = None
         for index in self._order():
-            consume_attempt()
             client = self.clients[index]
-            started = time.monotonic()
             try:
-                with provider_attempt():
-                    result = client.complete(
-                        prompt=prompt,
-                        response_model=response_model,
-                        images=images,
-                        feedback=feedback,
-                    )
-                    event(client.label, "accepted", _ms(started), index)
+                result = self._try(index, prompt, response_model, images, feedback)
             except AppError as exc:
-                event(client.label, exc.code, _ms(started), index)
                 if exc.code in {
                     "VISION_RECITATION",
                     "VISION_CONTENT_BLOCKED",
@@ -98,7 +89,6 @@ class FallbackLLM:
                 last_error = exc
                 continue
             except ValidationError as exc:
-                event(client.label, "INVALID_SCHEMA", _ms(started), index)
                 log.warning("LLM %s trả sai schema → thử bên tiếp theo", client.label)
                 last_error = exc
                 continue
@@ -113,3 +103,51 @@ class FallbackLLM:
                 {"last_error": last_error.code, "tried": [c.label for c in self.clients]},
             ) from None
         raise last_error  # 1 bên: giữ nguyên lỗi gốc; sai schema: để module tự retry
+
+    def _try(self, index, prompt, response_model, images, feedback):
+        """Gọi một bên; lỗi quá tải (502/503) thì chờ rồi thử lại chính bên đó.
+
+        Bên trả 502/503 đã từ chối trước khi xử lý nên không tính token; thử lại rẻ hơn chuyển
+        sang bên dự phòng (tốn trọn một lượt token, thường chậm hơn). Lượt thử lại không trừ vào
+        giới hạn số lượt gọi của hồ sơ, vì giới hạn đó để chặn chi phí token.
+        """
+        client = self.clients[index]
+        for retry in range(len(OVERLOAD_BACKOFF_S) + 1):
+            if retry == 0:
+                consume_attempt()
+            started = time.monotonic()
+            try:
+                with provider_attempt():
+                    result = client.complete(
+                        prompt=prompt,
+                        response_model=response_model,
+                        images=images,
+                        feedback=feedback,
+                    )
+                    event(client.label, "accepted", _ms(started), index)
+                    return result
+            except AppError as exc:
+                event(client.label, exc.code, _ms(started), index)
+                if retry < len(OVERLOAD_BACKOFF_S) and _overloaded(exc):
+                    log.warning(
+                        "LLM %s quá tải (%s) → chờ %ss rồi thử lại",
+                        client.label,
+                        exc.code,
+                        OVERLOAD_BACKOFF_S[retry],
+                    )
+                    self._sleep(OVERLOAD_BACKOFF_S[retry])
+                    continue
+                raise
+            except ValidationError:
+                event(client.label, "INVALID_SCHEMA", _ms(started), index)
+                raise
+        raise AssertionError("unreachable")
+
+
+OVERLOAD_BACKOFF_S = (3, 8)
+"""Giây chờ trước mỗi lượt thử lại khi bên đó quá tải (Gemini 503 xảy ra rất thường xuyên)."""
+
+
+def _overloaded(exc: AppError) -> bool:
+    status = exc.detail.get("status_code") or exc.detail.get("http_status")
+    return exc.code in {"LLM_API_ERROR", "VISION_API_ERROR"} and status in {502, 503}
