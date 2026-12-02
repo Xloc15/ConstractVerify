@@ -44,7 +44,21 @@ def scan(client, case_id, lender):
 
 
 def edits_for(case_id):
-    return json.loads((CASES / case_id / "confirm_edits.json").read_text(encoding="utf-8"))
+    body = json.loads((CASES / case_id / "confirm_edits.json").read_text(encoding="utf-8"))
+    body["confirmed_fields"] = [
+        f"fields.{n}"
+        for n in (
+            "principal_stated",
+            "amount_received",
+            "disbursement_date",
+            "interest",
+            "repayment",
+        )
+    ]
+    body["confirmed_fields"] += [
+        f"money_items[{m['id']}]" for m in body.get("money_item_decisions", [])
+    ]
+    return body
 
 
 def test_scan_confirm_report_case02(client):
@@ -148,3 +162,151 @@ def test_dev_endpoints_hidden_outside_dev(tmp_path):
     config = replace(settings, app_env="prod", session_dir=tmp_path / "s")
     with TestClient(create_app(config)) as c:
         assert c.get("/api/dev/cases").status_code == 404
+
+
+def test_http_cannot_bypass_review_and_preview_does_not_save(client):
+    sid, _ = scan(client, "case01_clean", "individual")
+    body = edits_for("case01_clean")
+    body["confirmed_fields"] = []
+    body["review_required"] = False
+    view = client.post(f"/api/sessions/{sid}/confirm/review", json=body)
+    assert view.status_code == 200
+    assert view.json()["pending_count"] == 5
+    assert client.get(f"/api/sessions/{sid}").json()["has_confirmed"] is False
+    response = client.post(f"/api/sessions/{sid}/confirm", json=body)
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "CONFIRM_REVIEW_REQUIRED"
+    body["confirmed_fields"] = view.json()["pending"]
+    assert client.post(f"/api/sessions/{sid}/confirm", json=body).status_code == 200
+
+
+def test_http_upload_accepts_ten_files_but_rejects_eleven(client):
+    config = client.get("/api/config").json()
+    assert config["max_pages"] == 10
+    assert config["max_upload_mb"] == 10
+    sid = client.post("/api/sessions").json()["session_id"]
+    image = (CASES / "case01_clean/images/sample.png").read_bytes()
+    files = [("files", (f"page{i}.png", image, "image/png")) for i in range(10)]
+    response = client.post(
+        f"/api/sessions/{sid}/pages", files=files, data={"order": json.dumps(list(range(10)))}
+    )
+    assert response.status_code == 200
+    assert len(response.json()["page_urls"]) == 10
+    response = client.post(
+        f"/api/sessions/{sid}/pages",
+        files=files + [files[0]],
+        data={"order": json.dumps(list(range(11)))},
+    )
+    assert response.status_code == 422
+
+
+def test_real_provider_503_then_manual_retry_preserves_upload(client):
+    from unittest.mock import patch
+
+    import httpx
+
+    from app.platform.llm.providers.gemini import GeminiClient
+
+    pipeline = client.app.state.pipeline
+    pipeline.extraction_mode = "real"
+    raw = json.loads((CASES / "case01_clean/vision.json").read_text(encoding="utf-8"))
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        if len(calls) <= 2:
+            return httpx.Response(503)
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(raw)}]}}
+                ]
+            },
+        )
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(handle)) as http,
+        patch("app.platform.llm.providers.gemini.time.sleep"),
+    ):
+        pipeline.vision_llm = GeminiClient(api_key="test", model="test", client=http)
+        pipeline.vision_llm.compact_extraction = False
+        sid = client.post("/api/sessions").json()["session_id"]
+        image = (CASES / "case01_clean/images/sample.png").read_bytes()
+        upload = client.post(
+            f"/api/sessions/{sid}/pages",
+            files=[("files", ("x.png", image, "image/png"))],
+            data={"order": "[0]"},
+        )
+        assert upload.status_code == 200
+        path = f"/api/sessions/{sid}/extraction"
+        fail = client.post(path, json={"lender_kind": "unknown"})
+        assert fail.status_code == 503
+        assert fail.json()["detail"]["detail"]["http_status"] == 503
+        assert client.get(path).json()["status"] == "failed"
+        assert client.get(upload.json()["page_urls"][0]).status_code == 200
+        retry = client.post(path, json={"lender_kind": "unknown"})
+        assert retry.status_code == 200
+        snap = retry.json()
+        assert snap["extraction"]["fields"]["amount_received"]["value"] == 10_000_000
+        edits = edits_for("case01_clean")
+        edits["extraction_id"] = snap["extraction"]["extraction_id"]
+        assert client.post(f"/api/sessions/{sid}/confirm/review", json=edits).status_code == 200
+        assert client.post(f"/api/sessions/{sid}/confirm", json=edits).status_code == 200
+        assert client.get(f"/api/sessions/{sid}/report").status_code == 200
+    assert len(calls) == 3
+
+
+def test_duplicate_extraction_is_rejected_without_second_model_call(client):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from app.modules.extraction.raw_schema import VisionExtraction
+
+    pipeline = client.app.state.pipeline
+    entered, release = Event(), Event()
+
+    class BlockingClient:
+        model = "blocking-test"
+        calls = 0
+
+        def complete(self, **kwargs):
+            self.calls += 1
+            entered.set()
+            assert release.wait(5)
+            return VisionExtraction.model_validate_json(
+                (CASES / "case01_clean/vision.json").read_text(encoding="utf-8")
+            )
+
+    sid, _ = scan(client, "case01_clean", "individual")
+    pipeline.extraction_mode = "real"
+    pipeline.vision_llm = BlockingClient()
+    path = f"/api/sessions/{sid}/extraction"
+    with ThreadPoolExecutor(1) as executor:
+        pending = executor.submit(client.post, path, json={"lender_kind": "individual"})
+        try:
+            assert entered.wait(5)
+            response = client.post(path, json={"lender_kind": "individual"})
+            assert response.status_code == 409
+            assert response.json()["detail"]["code"] == "EXTRACTION_IN_PROGRESS"
+        finally:
+            release.set()
+        assert pending.result(timeout=5).status_code == 200
+    assert pipeline.vision_llm.calls == 1
+
+
+def test_unexpected_provider_error_does_not_leave_session_busy(client):
+    sid, _ = scan(client, "case01_clean", "individual")
+    pipeline = client.app.state.pipeline
+
+    class BrokenClient:
+        model = "test"
+
+        def complete(self, **kwargs):
+            raise KeyError("sensitive-input")
+
+    pipeline.extraction_mode, pipeline.vision_llm = "real", BrokenClient()
+    path = f"/api/sessions/{sid}/extraction"
+    response = client.post(path, json={"lender_kind": "individual"})
+    assert response.status_code == 500 and "sensitive-input" not in response.text
+    assert client.get(path).json()["status"] == "failed"

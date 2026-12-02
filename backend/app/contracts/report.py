@@ -23,6 +23,7 @@ from app.contracts.enums import (
 )
 from app.contracts.extraction import Term
 from app.contracts.finding import Finding
+from app.contracts.review import ReportObservation, ReviewObservation, ReviewSummary
 
 # ── §9.4 AggregatedResult ──
 
@@ -55,6 +56,8 @@ class AggregatedResult(ContractModel):
     """Đã kiểm chứng, sắp theo severity rồi type."""
     coverage: Coverage
     branch_status: BranchStatuses
+    clause_review: ReviewSummary = ReviewSummary()
+    observations: list[ReviewObservation] = []
 
 
 # ── Khối chữ dùng chung cho ReportDraft và Report ──
@@ -178,6 +181,8 @@ class Report(ContractModel):
     disclaimer: str
     """Bắt buộc có (output_guard kiểm)."""
     branch_status: BranchStatuses
+    clause_review: ReviewSummary = ReviewSummary()
+    observations: list[ReportObservation] = []
     numbers: ReportNumbers | None
     breakdown: ReportBreakdown | None
     findings: list[ReportFinding] = []

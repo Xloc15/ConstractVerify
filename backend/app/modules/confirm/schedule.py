@@ -7,6 +7,15 @@ from app.contracts.loan import ConfirmedScheduleItem
 
 
 def advance(anchor: date, unit: str, count: int) -> date:
+    try:
+        return _advance(anchor, unit, count)
+    except (ValueError, OverflowError):
+        raise AppError("CONFIRM_SCHEDULE_INVALID", "Ngày/kỳ trả vượt phạm vi hỗ trợ.") from None
+
+
+def _advance(anchor: date, unit: str, count: int) -> date:
+    if not 0 <= count <= 10000:
+        raise AppError("CONFIRM_SCHEDULE_INVALID", "Số kỳ vượt phạm vi hỗ trợ.")
     if unit in {"day", "week"}:
         return anchor + timedelta(days=count * (7 if unit == "week" else 1))
     months = count * (12 if unit == "year" else 1)
@@ -18,12 +27,16 @@ def expand(repayment: Repayment | None, disbursed: date | None):
     if repayment is None:
         return (), False
     if repayment.schedule:
+        if len(repayment.schedule) > 10000:
+            raise AppError("CONFIRM_SCHEDULE_INVALID", "Tối đa 10.000 kỳ trả.")
         if any(item.due is None for item in repayment.schedule):
             return (), False
         items = tuple(ConfirmedScheduleItem(**item.model_dump()) for item in repayment.schedule)
         derived = False
     elif repayment.rule:
         rule = repayment.rule
+        if rule.count > 10000:
+            raise AppError("CONFIRM_SCHEDULE_INVALID", "Tối đa 10.000 kỳ trả.")
         if rule.amount_per_installment is None or (rule.first_due is None and disbursed is None):
             return (), False
         anchor = rule.first_due or disbursed

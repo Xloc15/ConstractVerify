@@ -42,7 +42,7 @@ def under_thousand(words: list[str]) -> int:
 
 
 def parse_money(text: str) -> int:
-    text = unicodedata.normalize("NFC", text).lower().strip()
+    text = unicodedata.normalize("NFC", text).lower().strip().strip(' .;:!?"“”()').strip()
     if not text:
         raise ValueError("Empty amount")
     match = re.fullmatch(

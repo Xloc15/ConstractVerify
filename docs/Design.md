@@ -690,24 +690,24 @@ Dưới bảng, căn phải: "1–10 trong 24" 13 ink-3 · `IconButton` `Chevron
 │  ╎        (◯ CloudUpload)                ╎   │  Bên cho vay là ai? *         │
 │  ╎  Kéo thả ảnh hoặc PDF hợp đồng vào đây ╎   │  [RadioCard ×5]               │
 │  ╎  hoặc [Chọn tệp từ máy] · Ctrl+V để dán ╎   │  ☐ Tôi đồng ý gửi tệp tới AI  │
-│  ╎  JPG, PNG, HEIC, PDF · ≤ 5 trang · 10 MB╎   │  🔒 PrivacyNote               │
+│  ╎  JPG, PNG, HEIC, PDF · ≤ 10 trang · 10 MB╎   │  🔒 PrivacyNote               │
 │  └ - - - - - - - - - - - - - - - - - - - ┘   │  [ Phân tích hợp đồng ]       │
-│ CapacityMeter  3/5 trang · 4,2/10 MB         │  lý do khi tắt                │
+│ CapacityMeter  3/10 trang · 4,2/10 MB         │  lý do khi tắt                │
 │ FileList (FileRow …)                         │                               │
 └──────────────────────────────────────────────┴───────────────────────────────┘
 ```
 
 **`Dropzone`** (`common/`, props `size: 'lg' | 'compact'`; `lg` ở màn này, `compact` ở `QuickStart` §9.5)
 - Là vùng `<div role="button" tabindex="0">` bọc `<input type="file" multiple accept="…">` ẩn; Enter/Space mở hộp chọn tệp. **Không dùng `capture`** (D1). `accept` lấy từ cấu hình; giới hạn số trang, dung lượng lấy từ `GET /api/config` (`AppConfig.max_pages`, `max_upload_mb`, đã có). Hiện tại `accept` là: `image/jpeg,image/png,image/heic,image/heif,application/pdf,.heic,.heif`.
-- Rỗng: cao 300, viền đứt 1.5px border-strong, bo `xl`, nền surface; nội dung căn giữa: vòng 64 nền brand-50 + `CloudUpload` 28 primary · "Kéo thả ảnh hoặc PDF hợp đồng vào đây" 18/600 · "hoặc" + nút `secondary md` "Chọn tệp từ máy" · dòng 13 ink-3 "JPG, PNG, HEIC, PDF · tối đa 5 trang · 10 MB" (số lấy từ cấu hình) · dòng 13 ink-3 "Mẹo: chụp thẳng, đủ sáng, không lóa" (thêm "; có thể dán ảnh bằng Ctrl+V" khi đã làm P2).
+- Rỗng: cao 300, viền đứt 1.5px border-strong, bo `xl`, nền surface; nội dung căn giữa: vòng 64 nền brand-50 + `CloudUpload` 28 primary · "Kéo thả ảnh hoặc PDF hợp đồng vào đây" 18/600 · "hoặc" + nút `secondary md` "Chọn tệp từ máy" · dòng 13 ink-3 "JPG, PNG, HEIC, PDF · tối đa 10 trang · 10 MB" (số lấy từ cấu hình) · dòng 13 ink-3 "Mẹo: chụp thẳng, đủ sáng, không lóa" (thêm "; có thể dán ảnh bằng Ctrl+V" khi đã làm P2).
 - Kéo tệp vào (`dragover`): viền liền 2px primary, nền brand-50, icon nhảy lên 4px, chữ đổi thành "Thả tệp để tải lên". Chuyển bằng `--motion-base`.
-- Đã có tệp: thu gọn thành dải cao 88 nằm ngang (icon 20 + "Thêm trang · kéo thả hoặc [chọn tệp]"). Đủ giới hạn: dải bị tắt, chữ "Đã đủ 5 trang".
+- Đã có tệp: thu gọn thành dải cao 88 nằm ngang (icon 20 + "Thêm trang · kéo thả hoặc [chọn tệp]"). Đủ giới hạn: dải bị tắt, chữ "Đã đủ 10 trang".
 - **Dán (Ctrl+V)** (P2): lắng nghe `paste` trên trang khi đang ở màn Tải lên; ảnh trong clipboard thêm như một tệp "Ảnh dán lúc HH:MM".
 - Tệp `.docx`/`.doc` (D13): **không thêm**, dòng báo "Tệp Word chưa được hỗ trợ. Hãy lưu thành PDF rồi tải lên."
 - Tệp không hợp lệ (sai loại, vượt dung lượng, vượt số trang): **không thêm**, hiện dòng lỗi 14 `--verdict-caution-label` + icon dưới dropzone, liệt kê tên tệp và lý do; đồng thời `Toast`.
 - Frontend nén ảnh về cạnh dài ~2000px trước khi gửi (Phan_cong §6.3). HEIC không xem trước được trên trình duyệt thì hiện icon `FileImage` thay ảnh thu nhỏ.
 
-**`CapacityMeter`**: hàng 14 ink-2 "3/5 trang · 4,2 MB/10 MB" + `ProgressBar` mảnh 4px theo **trang**; khi ≥ 80% dung lượng thì chữ dung lượng đổi màu `--verdict-caution-label`. Số trang của PDF chỉ biết sau khi backend render → trước đó hiện "PDF · đang đếm trang".
+**`CapacityMeter`**: hàng 14 ink-2 "3/10 trang · 4,2 MB/10 MB" + `ProgressBar` mảnh 4px theo **trang**; khi ≥ 80% dung lượng thì chữ dung lượng đổi màu `--verdict-caution-label`. Số trang của PDF chỉ biết sau khi backend render → trước đó hiện "PDF · đang đếm trang".
 
 **`FileList`** + **`FileRow`**
 - Tiêu đề "Tệp đã thêm" 16/600 + số đếm; bên phải link `ghost sm` "Bỏ tất cả".
@@ -887,7 +887,7 @@ Mục đích: trong 5 giây người mới hiểu **app làm gì, vì sao tin đ
 2. **Điều khoản bất lợi**: "Phạt chậm trả, trả trước hạn, quyền đơn phương đổi điều kiện."
 3. **Dấu hiệu tín dụng đen**: "Mức lãi, cách đòi nợ, giữ giấy tờ có dấu hiệu bất thường."
 
-**`HowItWorks`** ("Cách hoạt động"): 3 bước ngang, nối bằng đường đứt 1px border-strong; mỗi bước: vòng 40 viền primary + số 16/600 primary · tiêu đề 16/600 · mô tả 14 ink-2 · thời lượng 13 ink-3. (1) "Tải lên" – "Ảnh hoặc PDF, tối đa 5 trang." – "dưới 1 phút" · (2) "Kiểm tra số liệu" – "Bạn đối chiếu số liệu AI đọc được với bản gốc." – "1–2 phút" · (3) "Nhận kết quả" – "Kết luận, lãi thực, điều khoản cần chú ý, căn cứ pháp luật." – "khoảng 20 giây". Số liệu thời lượng lấy từ `vi.ts` và phải khớp số đo thực (Phan_cong §7 ngày 5).
+**`HowItWorks`** ("Cách hoạt động"): 3 bước ngang, nối bằng đường đứt 1px border-strong; mỗi bước: vòng 40 viền primary + số 16/600 primary · tiêu đề 16/600 · mô tả 14 ink-2 · thời lượng 13 ink-3. (1) "Tải lên" – "Ảnh hoặc PDF, tối đa 10 trang." – "dưới 1 phút" · (2) "Kiểm tra số liệu" – "Bạn đối chiếu số liệu AI đọc được với bản gốc." – "1–2 phút" · (3) "Nhận kết quả" – "Kết luận, lãi thực, điều khoản cần chú ý, căn cứ pháp luật." – "khoảng 20 giây". Số liệu thời lượng lấy từ `vi.ts` và phải khớp số đo thực (Phan_cong §7 ngày 5).
 
 **`TrustPoints`** ("Vì sao kết quả đáng tin"): dải nền surface-sunken toàn chiều ngang, padding dọc 64; lưới 4 cột (2 ở `md`, 1 ở `sm`), mỗi điểm: icon 20 primary · tiêu đề 16/600 · 2 dòng 14 ink-2.
 1. `Calculator` **Tính bằng code, không đoán**: con số tính bằng công thức cố định, chạy lại luôn ra cùng kết quả.
@@ -952,7 +952,7 @@ Mục đích: **nơi làm việc** của người dùng quay lại: bắt đầu
 
 | Cột | Nội dung | Ghi chú |
 |---|---|---|
-| Hợp đồng | Icon `FileText`/`FileImage` 16 · tên tệp đầu tiên 14/500 (cắt giữa) · dòng 12 ink-3 "3 trang" hoặc "+2 tệp · 5 trang" | |
+| Hợp đồng | Icon `FileText`/`FileImage` 16 · tên tệp đầu tiên 14/500 (cắt giữa) · dòng 12 ink-3 "3 trang" hoặc "+2 tệp · 10 trang" | |
 | Ngày kiểm tra | `dd/mm/yyyy · HH:mm` | Sắp xếp được |
 | Kết luận | `Badge` mức kết luận (icon + nhãn §7.1, nền `--verdict-*-bg`, chữ `-label`) | Không có báo cáo (dừng ở bước 1–2) → `Badge neutral` "Chưa xong" |
 | Lãi thực/năm | `legal_rate` qua `format.ts`, màu `--verdict-<tông>-label` theo `rate_zone` (D6) | `null` → "—" ink-3 |
@@ -1161,7 +1161,7 @@ Giữ nguyên bản 1.2:
 - Vùng bấm tối thiểu 32×32 (chuẩn WCAG 2.2 mục 2.5.8 là 24); nút chính 48.
 - Nút chỉ có icon: `aria-label` + `Tooltip`. Badge và tag luôn có chữ.
 - Nút tắt dùng `disabled` thật + `aria-describedby` trỏ tới dòng lý do.
-- Kết quả kéo thả, thêm/bỏ tệp, đổi thứ tự được thông báo qua vùng `aria-live="polite"` ("Đã thêm 2 tệp. Tổng 3/5 trang").
+- Kết quả kéo thả, thêm/bỏ tệp, đổi thứ tự được thông báo qua vùng `aria-live="polite"` ("Đã thêm 2 tệp. Tổng 3/10 trang").
 - `DocumentViewer`: ảnh trang có `alt="Trang N của hợp đồng"`; vùng tô có `aria-label` theo trường/finding.
 - `@media (prefers-reduced-motion: reduce)`: tắt spin, pulse, cuộn mượt, nháy viền; thay bằng chữ "Đang tải…".
 - Thu phóng trình duyệt 200% không vỡ bố cục (chuyển về bố cục `md`).
@@ -1513,3 +1513,7 @@ Thiết kế kết hợp các **mẫu hình** sau, không chép giao diện củ
 | 1.2 | 27/11/2026 | §13 viết lại: ba lớp View · Adapter · Screen, View props, fixture UI, `/dev/ui`, thứ tự dựng |
 | 1.1 | 27/11/2026 | Đối chiếu Data_Contracts, ADR 0003; thêm D6, D7; §7.1a, §8.12a; §15 |
 | 1.0 | 27/11/2026 | Bản đầu, dựng từ mockup mobile (mã `1a`–`1t`) |
+
+## Cập nhật giới hạn ngày 30/11/2026
+
+Theo yêu cầu người dùng: tối đa 10 tệp, tổng 10 trang, tổng 10 MiB mỗi lượt. Các ví dụ tải lên ở trên dùng giới hạn mới; file dùng chung backend là contracts/upload_limits.py. Số ảnh không phụ thuộc việc tổng dung lượng mới 0,8 MB. Chưa nghiệm thu latency/model trên tài liệu 10 trang.

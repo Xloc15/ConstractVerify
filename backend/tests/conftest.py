@@ -1,10 +1,17 @@
 import json
+import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 
 from app.contracts.extraction import ExtractionResult
 from app.platform.knowledge.loader import load_knowledge
+
+# Importing app.main constructs its default session store. Keep test collection
+# away from the running local application's uploads, including create_app defaults.
+_test_sessions = TemporaryDirectory(prefix="constractverify-pytest-")
+os.environ["SESSION_DIR"] = _test_sessions.name
 
 ROOT = Path(__file__).resolve().parents[2]
 

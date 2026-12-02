@@ -20,6 +20,8 @@ from app.contracts.enums import (
 from app.contracts.extraction import ExtractionResult
 from app.contracts.finding import Finding
 from app.contracts.report import AggregatedResult, BranchStatuses, Coverage, SkippedTrap
+from app.contracts.review import ClauseReviewResult, ReviewSummary
+from app.contracts.source_text import has_placeholder, meaningful
 from app.platform.knowledge.models import KnowledgeBase
 
 from .validate import RANK, downgrade, errors_for
@@ -98,11 +100,15 @@ def _merge(findings: list[Finding], kb: KnowledgeBase) -> list[Finding]:
     return merged
 
 
-def _coverage(classification, clause_status: BranchStatus, kb: KnowledgeBase) -> Coverage:
+def _coverage(
+    classification, clause_status: BranchStatus, kb: KnowledgeBase, *, partial=False
+) -> Coverage:
     skipped = []
     for trap in kb.traps.values():
         if classification.lender_kind not in trap.applies_to:
             skipped.append(SkippedTrap(trap_code=trap.code, reason="not_applicable_lender_kind"))
+        elif partial:
+            skipped.append(SkippedTrap(trap_code=trap.code, reason="clause_review_partial"))
         elif clause_status is not BranchStatus.OK:
             skipped.append(
                 SkippedTrap(trap_code=trap.code, reason=f"clause_analysis_{clause_status}")
@@ -113,7 +119,7 @@ def _coverage(classification, clause_status: BranchStatus, kb: KnowledgeBase) ->
 
 def run(
     rule_findings: list[Finding],
-    clause_findings: list[Finding] | None,
+    clause_findings: ClauseReviewResult | list[Finding] | None,
     calc: CalculationResult | None,
     classification: Classification,
     extraction: ExtractionResult,
@@ -129,6 +135,7 @@ def run(
             input_hash=classification.input_hash,
             verdict=Verdict.INSUFFICIENT,
             verdict_reason_code=code,
+            clause_review=ReviewSummary(status="skipped", total_clauses=len(extraction.clauses)),
             coverage=Coverage(
                 traps_checked=0,
                 traps_total=len(kb.traps),
@@ -139,6 +146,34 @@ def run(
             ),
         )
 
+    detail = clause_findings if isinstance(clause_findings, ClauseReviewResult) else None
+    if detail is not None:
+        # Final boundary: independently validate every public observation's source.
+        clauses = {c.id: c for c in extraction.clauses}
+        observations = [
+            note
+            for note in detail.observations
+            if (
+                note.kind not in {"template_blank", "missing_term"}
+                or any(has_placeholder(e.quote or "") for e in note.evidence)
+            )
+            and all(
+                loc.clause_id in clauses
+                and loc.page in clauses[loc.clause_id].pages
+                and meaningful(loc.quote)
+                and loc.quote in clauses[loc.clause_id].text
+                for loc in note.evidence + note.applicability
+            )
+        ]
+        rejected = len(detail.observations) - len(observations)
+        detail = detail.model_copy(
+            update={
+                "observations": observations,
+                "invalid_items": detail.invalid_items + rejected,
+                "partial": detail.partial or bool(rejected),
+            }
+        )
+        clause_findings = detail.findings
     if clause_status is None:
         clause_status = BranchStatus.OK if clause_findings is not None else BranchStatus.ERROR
     rule_status = BranchStatus.ERROR if calc.status == "error" else BranchStatus.OK
@@ -200,12 +235,69 @@ def run(
         params["cap_rate"] = str(
             kb.rule_set(classification.rule_set.value).rule("R-RATE-CAP").param("max_annual_rate")
         )
+    successful = clause_status is BranchStatus.OK
+    invalid_findings = sum(
+        bool(f.validation_errors) for f in checked if "clause_analysis" in f.sources
+    )
+    partial = (
+        detail is None
+        or detail.partial
+        or bool(invalid_findings)
+        or bool(extraction.evidence_review_pages)
+        or bool(extraction.recovery_issues)
+    )
+    review = ReviewSummary(
+        status=(
+            "partial"
+            if partial
+            else "completed_with_findings"
+            if detail.findings or detail.observations
+            else "completed_no_findings"
+        )
+        if successful
+        else clause_status.value,
+        reviewed_clauses=len(detail.reviewed_clause_ids) if detail else 0,
+        total_clauses=len(extraction.clauses),
+        findings_count=len(clause_findings or []),
+        observations_count=len(detail.observations) if detail else 0,
+        rejected_items=(detail.invalid_items if detail else 0) + invalid_findings,
+        pages_read=[p.page for p in extraction.page_readings],
+        pages_sent=sorted(
+            {
+                p
+                for c in extraction.clauses
+                if detail and c.id in detail.sent_clause_ids
+                for p in c.pages
+            }
+        ),
+        pages_reviewed=sorted(
+            {
+                p
+                for c in extraction.clauses
+                if detail and c.id in detail.reviewed_clause_ids
+                for p in c.pages
+            }
+        ),
+        source_pages=[
+            p.model_dump(exclude={"raw_text", "uncertain_lines"}) for p in extraction.page_readings
+        ],
+        scope_needs_verification=classification.scope is Scope.NEEDS_VERIFICATION,
+        evidence_needs_review=bool(extraction.evidence_review_pages or extraction.recovery_issues),
+    )
+    # A limited analysis cannot certify a safe contract. Legacy list callers retain
+    # their established result, but the public detailed pipeline supplies coverage.
+    if (detail is not None or extraction.recovery_issues) and partial and verdict is Verdict.SAFE:
+        verdict, reason, params = Verdict.INSUFFICIENT, "REVIEW_PARTIAL", {}
     return AggregatedResult(
+        clause_review=review,
+        observations=detail.observations if detail else [],
         input_hash=calc.input_hash,
         verdict=verdict,
         verdict_reason_code=reason,
         verdict_reason_params=params,
         findings=findings,
-        coverage=_coverage(classification, clause_status, kb),
+        coverage=_coverage(
+            classification, clause_status, kb, partial=detail is not None and partial
+        ),
         branch_status=BranchStatuses(rule_engine=rule_status, clause_analysis=clause_status),
     )

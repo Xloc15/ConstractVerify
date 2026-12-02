@@ -67,6 +67,8 @@ def xirr_daily(flows: list[tuple[date, int]], iterations: int = 200) -> Decimal 
             base = 1 + r
             return sum(a / base**n for n, a in points)
 
+        if npv(Decimal(0)) == 0:
+            return Decimal(0)
         lo, hi = Decimal("-0.99"), Decimal("1")
         f_lo, f_hi = npv(lo), npv(hi)
         if f_lo == 0:

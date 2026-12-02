@@ -41,6 +41,9 @@ class Page(ContractModel):
     width: Annotated[int, Field(gt=0)]
     height: Annotated[int, Field(gt=0)]
     quality: PageQuality
+    pdf_text: str | None = None
+    """Original extracted PDF layer, internal only; never corrected by a model."""
+    pdf_text_issues: list[str] = []
 
 
 class PageSet(ContractModel):

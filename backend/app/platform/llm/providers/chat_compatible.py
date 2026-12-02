@@ -12,6 +12,7 @@ from pathlib import Path
 
 import openai
 from openai import OpenAI
+from pydantic import ValidationError
 
 from app.contracts.errors import AppError
 
@@ -124,11 +125,17 @@ class ChatCompletionsClient:
                 "Hợp đồng quá dài để phân tích trong một lần. Hãy thử lại với ít trang hơn.",
                 {"error_type": "finish_reason_length"},
             )
+        if choice.finish_reason != "stop":
+            raise AppError("LLM_NO_OUTPUT", "Dịch vụ AI không trả kết quả hoàn chỉnh.")
         text = choice.message.content
         if not text:
             return None
         # JSON hỏng hoặc sai schema → pydantic.ValidationError, module tự retry kèm feedback.
-        return response_model.model_validate_json(_extract_json(text))
+        try:
+            return response_model.model_validate_json(_extract_json(text))
+        except ValidationError as exc:
+            exc.llm_output = _extract_json(text)
+            raise
 
     def complete(self, *, prompt, images=(), response_model, feedback=None):
         full_prompt = prompt + ("\n" + feedback if feedback else "")

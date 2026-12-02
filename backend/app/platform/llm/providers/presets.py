@@ -26,6 +26,7 @@ class Preset:
 
 
 PRESETS: dict[str, Preset] = {
+    "gemini_native": Preset("native", None, "schema"),
     "openai": Preset("responses", None, "schema"),
     "gemini": Preset("chat", "https://generativelanguage.googleapis.com/v1beta/openai/", "json"),
     "groq": Preset("chat", "https://api.groq.com/openai/v1", "json"),

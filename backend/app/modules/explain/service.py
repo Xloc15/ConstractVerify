@@ -7,6 +7,7 @@ Mặc định dùng template. LLM #3 (tùy chọn) chỉ viết lại `headline`
 
 import json
 import logging
+import re
 
 from pydantic import BaseModel, ConfigDict
 
@@ -97,7 +98,11 @@ def _llm_headline(llm: LLMClient, aggregated: AggregatedResult, base: str) -> st
         "luận phạm tội, không khuyên kiện.\n" + json.dumps(facts, ensure_ascii=False, default=str)
     )
     try:
-        return llm.complete(prompt=prompt, images=[], response_model=HeadlineOutput).headline
+        proposed = llm.complete(prompt=prompt, images=[], response_model=HeadlineOutput).headline
+        # Numeric allowlists cannot prove semantic equivalence; only presentation changes pass.
+        if re.findall(r"\w+", proposed.casefold()) == re.findall(r"\w+", base.casefold()):
+            return proposed
+        return base
     except Exception:  # LLM #3 là tùy chọn: lỗi thì giữ template, không chặn báo cáo
         log.warning("explain: LLM #3 lỗi, dùng template")
         return base

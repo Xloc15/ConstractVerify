@@ -363,6 +363,58 @@
         }
       }
     },
+    "/api/sessions/{session_id}/confirm/review": {
+      "post": {
+        "tags": [
+          "confirm"
+        ],
+        "summary": "Review",
+        "operationId": "review_api_sessions__session_id__confirm_review_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEdits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sessions/{session_id}/report": {
       "get": {
         "tags": [
@@ -590,6 +642,31 @@
           },
           "branch_status": {
             "$ref": "#/components/schemas/BranchStatuses"
+          },
+          "clause_review": {
+            "$ref": "#/components/schemas/ReviewSummary",
+            "default": {
+              "status": "pending",
+              "reviewed_clauses": 0,
+              "total_clauses": 0,
+              "findings_count": 0,
+              "observations_count": 0,
+              "rejected_items": 0,
+              "scope_needs_verification": false,
+              "evidence_needs_review": false,
+              "pages_read": [],
+              "pages_sent": [],
+              "pages_reviewed": [],
+              "source_pages": []
+            }
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewObservation"
+            },
+            "type": "array",
+            "title": "Observations",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -602,7 +679,9 @@
           "verdict_reason_params",
           "findings",
           "coverage",
-          "branch_status"
+          "branch_status",
+          "clause_review",
+          "observations"
         ],
         "title": "AggregatedResult"
       },
@@ -626,7 +705,7 @@
           "max_pages": {
             "type": "integer",
             "title": "Max Pages",
-            "default": 5
+            "default": 10
           },
           "max_upload_mb": {
             "type": "integer",
@@ -1267,6 +1346,19 @@
             "title": "Unaccounted Decisions",
             "default": []
           },
+          "confirmed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Confirmed Fields",
+            "default": []
+          },
+          "review_required": {
+            "type": "boolean",
+            "title": "Review Required",
+            "default": false
+          },
           "confirmed_derived": {
             "items": {
               "type": "string"
@@ -1291,6 +1383,72 @@
         ],
         "title": "ConfirmEdits",
         "description": "Chỉ gửi những gì người dùng sửa hoặc xác nhận."
+      },
+      "ConfirmView": {
+        "properties": {
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "based_on_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On Version"
+          },
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count"
+          },
+          "pending": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pending"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "derived": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derived"
+          },
+          "confidence_threshold": {
+            "type": "number",
+            "title": "Confidence Threshold",
+            "default": 0.8
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "extraction_id",
+          "based_on_version",
+          "pending_count",
+          "pending",
+          "fields",
+          "derived",
+          "confidence_threshold"
+        ],
+        "title": "ConfirmView"
       },
       "ConfirmedLoanInfo-Input": {
         "properties": {
@@ -2635,6 +2793,94 @@
         ],
         "title": "ExtractionMeta"
       },
+      "ExtractionRecovery-Input": {
+        "properties": {
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "issue_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issue Codes"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "issue_codes"
+        ],
+        "title": "ExtractionRecovery"
+      },
+      "ExtractionRecovery-Output": {
+        "properties": {
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "issue_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issue Codes"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "evidence",
+          "field",
+          "issue_codes",
+          "page"
+        ],
+        "title": "ExtractionRecovery"
+      },
       "ExtractionResult-Input": {
         "properties": {
           "schema_version": {
@@ -2704,6 +2950,30 @@
             },
             "type": "array",
             "title": "Contract Type Signals",
+            "default": []
+          },
+          "page_readings": {
+            "items": {
+              "$ref": "#/components/schemas/PageReading-Input"
+            },
+            "type": "array",
+            "title": "Page Readings",
+            "default": []
+          },
+          "recovery_issues": {
+            "items": {
+              "$ref": "#/components/schemas/ExtractionRecovery-Input"
+            },
+            "type": "array",
+            "title": "Recovery Issues",
+            "default": []
+          },
+          "evidence_review_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Evidence Review Pages",
             "default": []
           }
         },
@@ -2789,6 +3059,30 @@
             "type": "array",
             "title": "Contract Type Signals",
             "default": []
+          },
+          "page_readings": {
+            "items": {
+              "$ref": "#/components/schemas/PageReading-Output"
+            },
+            "type": "array",
+            "title": "Page Readings",
+            "default": []
+          },
+          "recovery_issues": {
+            "items": {
+              "$ref": "#/components/schemas/ExtractionRecovery-Output"
+            },
+            "type": "array",
+            "title": "Recovery Issues",
+            "default": []
+          },
+          "evidence_review_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Evidence Review Pages",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -2805,7 +3099,10 @@
           "missing",
           "inconsistencies",
           "unaccounted_amounts",
-          "contract_type_signals"
+          "contract_type_signals",
+          "page_readings",
+          "recovery_issues",
+          "evidence_review_pages"
         ],
         "title": "ExtractionResult"
       },
@@ -2869,6 +3166,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -2932,6 +3249,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -2941,7 +3278,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]]"
       },
@@ -2993,6 +3331,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3054,6 +3412,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3063,7 +3441,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[DocumentKind]"
       },
@@ -3115,6 +3494,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3176,6 +3575,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3185,7 +3604,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[InterestTerms]"
       },
@@ -3237,6 +3657,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3298,6 +3738,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3307,7 +3767,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[LenderKind]"
       },
@@ -3359,6 +3820,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3420,6 +3901,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3429,7 +3930,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[PenaltyTerms]"
       },
@@ -3481,6 +3983,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3542,6 +4064,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3551,7 +4093,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[PrepaymentTerms]"
       },
@@ -3603,6 +4146,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3664,6 +4227,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3673,7 +4256,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[Repayment]"
       },
@@ -3725,6 +4309,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3786,6 +4390,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3795,7 +4419,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[SignatureBlocks]"
       },
@@ -3847,6 +4472,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3908,6 +4553,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -3917,7 +4582,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[Term]"
       },
@@ -3971,6 +4637,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -4034,6 +4720,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -4043,7 +4749,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[date]"
       },
@@ -4096,6 +4803,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -4158,6 +4885,26 @@
                 "type": "null"
               }
             ]
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "extracted",
+                  "blank",
+                  "not_found",
+                  "partial",
+                  "unreadable",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
           }
         },
         "additionalProperties": false,
@@ -4167,7 +4914,8 @@
           "status",
           "raw_text",
           "confidence",
-          "evidence"
+          "evidence",
+          "data_state"
         ],
         "title": "FieldValue[str]"
       },
@@ -5539,6 +6287,199 @@
         ],
         "title": "PageQuality"
       },
+      "PageReadSummary": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "pdf_text",
+              "ocr"
+            ],
+            "title": "Method"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "characters": {
+            "type": "integer",
+            "title": "Characters"
+          },
+          "clause_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Clause Ids"
+          },
+          "article_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Article Labels"
+          },
+          "quality_issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quality Issues"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "page",
+          "method",
+          "sha256",
+          "characters",
+          "clause_ids",
+          "article_labels",
+          "quality_issues"
+        ],
+        "title": "PageReadSummary"
+      },
+      "PageReading-Input": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "pdf_text",
+              "ocr"
+            ],
+            "title": "Method"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "characters": {
+            "type": "integer",
+            "title": "Characters"
+          },
+          "clause_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Clause Ids"
+          },
+          "article_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Article Labels"
+          },
+          "quality_issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quality Issues"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "uncertain_lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Uncertain Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "page",
+          "method",
+          "sha256",
+          "characters",
+          "raw_text"
+        ],
+        "title": "PageReading"
+      },
+      "PageReading-Output": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "pdf_text",
+              "ocr"
+            ],
+            "title": "Method"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "characters": {
+            "type": "integer",
+            "title": "Characters"
+          },
+          "clause_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Clause Ids"
+          },
+          "article_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Article Labels"
+          },
+          "quality_issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quality Issues"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "uncertain_lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Uncertain Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "page",
+          "method",
+          "sha256",
+          "characters",
+          "clause_ids",
+          "article_labels",
+          "quality_issues",
+          "raw_text",
+          "uncertain_lines"
+        ],
+        "title": "PageReading"
+      },
       "Parties-Input": {
         "properties": {
           "lender": {
@@ -5758,6 +6699,7 @@
       "PrepaymentFeeKind": {
         "type": "string",
         "enum": [
+          "unknown",
           "none",
           "rate",
           "fixed_amount"
@@ -6020,6 +6962,31 @@
           "branch_status": {
             "$ref": "#/components/schemas/BranchStatuses"
           },
+          "clause_review": {
+            "$ref": "#/components/schemas/ReviewSummary",
+            "default": {
+              "status": "pending",
+              "reviewed_clauses": 0,
+              "total_clauses": 0,
+              "findings_count": 0,
+              "observations_count": 0,
+              "rejected_items": 0,
+              "scope_needs_verification": false,
+              "evidence_needs_review": false,
+              "pages_read": [],
+              "pages_sent": [],
+              "pages_reviewed": [],
+              "source_pages": []
+            }
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ReportObservation"
+            },
+            "type": "array",
+            "title": "Observations",
+            "default": []
+          },
           "numbers": {
             "anyOf": [
               {
@@ -6075,6 +7042,8 @@
           "headline",
           "disclaimer",
           "branch_status",
+          "clause_review",
+          "observations",
           "numbers",
           "breakdown",
           "findings",
@@ -6302,6 +7271,11 @@
               }
             ],
             "title": "Cap Multiple"
+          },
+          "show_multiple": {
+            "type": "boolean",
+            "title": "Show Multiple",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -6312,10 +7286,133 @@
           "term",
           "legal_rate",
           "rate_zone",
-          "cap_multiple"
+          "cap_multiple",
+          "show_multiple"
         ],
         "title": "ReportNumbers",
         "description": "Con số chính. null cả khối khi ca OUT_OF_SCOPE_*."
+      },
+      "ReportObservation": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "template_blank",
+              "unselected_option",
+              "repayment_rule",
+              "prepayment_rule",
+              "conditional_cost",
+              "unclear_party",
+              "reference_check",
+              "recall_condition",
+              "missing_term"
+            ],
+            "title": "Kind"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "block": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
+          "impact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impact"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "legal_context": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewSource"
+            },
+            "type": "array",
+            "title": "Legal Context"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence-Output"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "applicability": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence-Output"
+            },
+            "type": "array",
+            "title": "Applicability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "subject",
+          "owner",
+          "group",
+          "block",
+          "impact",
+          "questions",
+          "legal_context",
+          "explanation",
+          "evidence",
+          "applicability"
+        ],
+        "title": "ReportObservation"
       },
       "ReportQuote": {
         "properties": {
@@ -6362,6 +7459,372 @@
           "highlights"
         ],
         "title": "ReportQuote"
+      },
+      "ReviewItem": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "found"
+          },
+          "data_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data State"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "extracted"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "value",
+          "status",
+          "data_state",
+          "source",
+          "page",
+          "quote",
+          "confidence",
+          "confirmed"
+        ],
+        "title": "ReviewItem"
+      },
+      "ReviewObservation": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "template_blank",
+              "unselected_option",
+              "repayment_rule",
+              "prepayment_rule",
+              "conditional_cost",
+              "unclear_party",
+              "reference_check",
+              "recall_condition",
+              "missing_term"
+            ],
+            "title": "Kind"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence-Output"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Evidence"
+          },
+          "applicability": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence-Output"
+            },
+            "type": "array",
+            "title": "Applicability"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "block": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
+          "detail_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail Code"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Params"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "evidence",
+          "applicability",
+          "subject",
+          "owner",
+          "group",
+          "block",
+          "detail_code",
+          "params"
+        ],
+        "title": "ReviewObservation"
+      },
+      "ReviewSource": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "applicability": {
+            "type": "string",
+            "title": "Applicability"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "source_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Sha256"
+          },
+          "articles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Articles"
+          },
+          "retrieval_status": {
+            "type": "string",
+            "title": "Retrieval Status",
+            "default": "not_recorded"
+          },
+          "review_status": {
+            "type": "string",
+            "const": "approve_pending_human",
+            "title": "Review Status",
+            "default": "approve_pending_human"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "url",
+          "summary",
+          "applicability",
+          "retrieved_at",
+          "source_sha256",
+          "articles",
+          "retrieval_status",
+          "review_status"
+        ],
+        "title": "ReviewSource"
+      },
+      "ReviewSummary": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "completed_with_findings",
+              "completed_no_findings",
+              "partial",
+              "error",
+              "timeout",
+              "skipped"
+            ],
+            "title": "Status",
+            "default": "pending"
+          },
+          "reviewed_clauses": {
+            "type": "integer",
+            "title": "Reviewed Clauses",
+            "default": 0
+          },
+          "total_clauses": {
+            "type": "integer",
+            "title": "Total Clauses",
+            "default": 0
+          },
+          "findings_count": {
+            "type": "integer",
+            "title": "Findings Count",
+            "default": 0
+          },
+          "observations_count": {
+            "type": "integer",
+            "title": "Observations Count",
+            "default": 0
+          },
+          "rejected_items": {
+            "type": "integer",
+            "title": "Rejected Items",
+            "default": 0
+          },
+          "scope_needs_verification": {
+            "type": "boolean",
+            "title": "Scope Needs Verification",
+            "default": false
+          },
+          "evidence_needs_review": {
+            "type": "boolean",
+            "title": "Evidence Needs Review",
+            "default": false
+          },
+          "pages_read": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Pages Read"
+          },
+          "pages_sent": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Pages Sent"
+          },
+          "pages_reviewed": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Pages Reviewed"
+          },
+          "source_pages": {
+            "items": {
+              "$ref": "#/components/schemas/PageReadSummary"
+            },
+            "type": "array",
+            "title": "Source Pages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "reviewed_clauses",
+          "total_clauses",
+          "findings_count",
+          "observations_count",
+          "rejected_items",
+          "scope_needs_verification",
+          "evidence_needs_review",
+          "pages_read",
+          "pages_sent",
+          "pages_reviewed",
+          "source_pages"
+        ],
+        "title": "ReviewSummary"
       },
       "RuleSet": {
         "type": "string",

@@ -1,0 +1,27 @@
+{
+  "case": "case01_clean",
+  "synthetic": true,
+  "model": "gemini-3.5-flash-lite",
+  "http_statuses": [
+    400,
+    200
+  ],
+  "ingest": "pass",
+  "extraction": "pass",
+  "principal": 10000000,
+  "received": 10000000,
+  "disbursement_date": "2026-01-01",
+  "repayment": {
+    "schedule": [
+      {
+        "due": "2026-04-03",
+        "amount": 10300000,
+        "principal_part": 10000000,
+        "interest_part": 300000
+      }
+    ],
+    "rule": null
+  },
+  "classification": "needs_verification",
+  "elapsed_seconds": 6.27
+}

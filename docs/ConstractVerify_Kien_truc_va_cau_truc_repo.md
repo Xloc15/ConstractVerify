@@ -87,7 +87,7 @@ Mỗi module mô tả theo: **Mục đích · Input · Output · Xử lý chính
   - PDF → ảnh bằng `pymupdf`; ảnh → xoay theo EXIF, nén về cạnh dài ~2000px.
   - Độ nét: phương sai Laplacian (Laplacian variance); dưới ngưỡng thì cảnh báo "nên tải lên ảnh rõ hơn".
   - Lóa: tỷ lệ điểm ảnh gần trắng tuyệt đối; chỉ cảnh báo, không chặn.
-  - Giới hạn: ≤ 5 trang, ≤ 10MB.
+  - Giới hạn: ≤ 10 trang, ≤ 10MB (cập nhật theo yêu cầu ngày 30/11/2026).
 - **Không được làm:** đọc hoặc kết luận gì về nội dung.
 - **Lỗi/biên:** ảnh quá mờ → trả lỗi kèm trang cần thay ảnh khác, **không** gọi extraction.
 
@@ -368,3 +368,52 @@ Xem `HUNG_HANDOFF.md`. Kiến trúc và 4 chữ ký module giữ nguyên. Route 
 port pipeline; chưa cài pipeline/storage của Lộc. Xem trước giá trị suy ra qua
 phản hồi có cấu trúc trước khi tạo confirmed. Missing dùng product_rules.yaml;
 áp dụng quyết định mới tại ADR 0001/0002.
+
+
+## Intake review — 30/11/2026
+
+Pipeline.review gọi confirm.service.run(..., preview=True) trong khóa phiên, không ghi state; API không import module. HTTP confirm bắt buộc explicit review. DocumentViewer/SplitPane là component dùng chung không phụ thuộc DTO nghiệp vụ. Đây là hook tích hợp của Hưng, Lộc cần review.
+
+
+## Ghi nhận tích hợp 30/11/2026
+
+Factory giữ chuỗi provider theo vai trò; extraction compact v2 được chuyển về DTO
+hiện hành trước classify/confirm. ReportScreen đọc Report sau output_guard và kiểm
+input_hash; không tính số hay kết luận luật ở frontend. Xem INTEGRATION_MAIN_HUNG.md
+để biết thay đổi dùng chung, kết quả kiểm chứng và phần Lộc/Hưng cần review.
+
+
+## Bổ sung luồng review mẫu trống — 01/12/2026
+
+Giữ nguyên 9 module và ranh giới import. Pipeline gọi `clause_analysis.run_detailed` thay cho kết quả list đơn thuần; `run` vẫn được giữ để tương thích caller cũ.
+
+`ingest → local OCR + Vision facts → adapter/context/postprocess → classify → confirm → rule_engine + clause_analysis → aggregate → explain/output_guard → Report`.
+
+`extraction/context.py` chỉ định vị đoạn trả khi đến hạn/trả trước hạn nếu model bỏ trường, giữ `partial/null` và nguyên văn, không tự tạo lịch/số tiền. Dữ liệu thiếu không chặn phân tích điều khoản đọc được trong scope được phép. Bên cho vay chưa rõ vẫn là needs_verification; không coi logo đơn vị phát hành mẫu là người cho vay.
+
+Nhánh clause trả thêm nhận xét có nguồn và độ bao phủ tự báo. Aggregate kiểm chứng lại nguồn và giới hạn kết luận; output_guard dùng template code để diễn đạt nhận xét. Kết quả đi qua cùng SessionStore/Report API đang có; cache gồm prompt nội dung, model, clauses, rule_set/lender_kind và hash kho traps/chunks để tránh tái dùng kết quả của phiên bản tri thức khác.
+
+Tính lãi, enum kết luận pháp lý và quyền bật verified không thay đổi. Nguồn OCR có thể sai; frontend phải cho đối chiếu ảnh, không coi API HTTP 200 là bằng chứng rà soát hoàn chỉnh. Chi tiết [review VN01](Hung/VN01_REVIEW_2026-12-01.md).
+
+
+## Cập nhật sau review agent 1 — 01/12/2026
+
+Ingest giữ `Page.pdf_text/pdf_text_issues` nội bộ. Extraction chọn layer đạt kiểm tra hoặc Tesseract vie fast theo trang, giữ `page_readings` gồm method/raw_text (PII masked)/hash/clause_ids/article_labels/quality_issues. Đọc thành công, gửi model và model báo đã xem là ba tín hiệu riêng; `ReviewSummary.pages_read/pages_sent/pages_reviewed/source_pages` không chứng minh độ đầy đủ pháp lý. Các field đều additive có default; dữ liệu cũ thiếu nguồn không được gọi là đã đọc đủ.
+
+Source observations có `subject/detail_code/params` do code lấy từ nguồn. Report thêm impact/questions/legal_context; nguồn nghiên cứu `approve_pending_human` tách khỏi Finding pháp lý, không tự bật verified. `source_notes` chỉ sinh điểm cần làm rõ, không thay rule luật hoặc công thức tính. [Báo cáo và file thay đổi](Hung/AGENT1_REVIEW_2026-12-01.md).
+
+
+## Bổ sung FIX-006 — ngữ cảnh cấu trúc và nhóm báo cáo
+
+Observations thêm `owner/group/block` optional để phân biệt bên/nhóm/điều, phạm vi lựa chọn được định vị từ nguồn và giữ qua trang đến ranh giới nhóm tiếp theo. Không dùng chunk làm scope của nhánh. Gộp trùng xét cùng vấn đề, vị trí và nhánh, giữ điều kiện thu hồi khác nhau riêng. ReportObservations nhóm ô thiếu, giữ toàn bộ dữ liệu chi tiết. ReviewSource thêm retrieval_status/retrieved_at/source_sha256/articles, tách việc tải/đối chiếu nguồn khỏi duyệt pháp lý. Các trường mới có default, không đổi hash xác nhận hay công thức tính. [Chi tiết FIX-006](Hung/REVIEW2_2026-12-01.md).
+
+
+### Bổ sung FIX-007 (01/12/2026): recovery ở biên extraction
+
+`ExtractionResult.recovery_issues[]` là trường additive mặc định rỗng, gồm field,
+issue_codes, page, evidence tùy chọn đã che PII. Sau một repair, trường sai giữ null
+và nguồn hợp lệ; phí có nguồn nhưng thiếu thuộc tính được chuyển thành
+unaccounted_amounts để Confirm buộc xử lý. Tín hiệu scope bị loại không cho phép
+tự áp luật dân sự; aggregate giữ partial thay SAFE. Không đổi ConfirmedLoanInfo
+hay hash/tính toán. Metadata này không chứng minh dữ liệu đã được người duyệt.
+Chi tiết: [FIX-007](Hung/FIX007_EXTRACTION_RECOVERY_2026-12-01.md).

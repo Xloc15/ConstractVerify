@@ -67,7 +67,7 @@ def _error_for(exc: Exception) -> AppError:
     if isinstance(exc, openai.NotFoundError | openai.BadRequestError):
         # Lỗi cấu hình/schema: giữ thông điệp của API (vd. trường schema bị từ chối) để sửa.
         # Không làm vậy với 401 vì thông điệp có thể chứa một phần API key.
-        detail["api_message"] = _api_message(exc)[:500]
+        detail["reason"] = "provider_rejected_request"
         return AppError(
             "LLM_BAD_REQUEST",
             "Cấu hình dịch vụ AI chưa đúng (model không tồn tại hoặc không hỗ trợ yêu cầu này).",

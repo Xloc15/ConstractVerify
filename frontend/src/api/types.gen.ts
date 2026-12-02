@@ -128,6 +128,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/confirm/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review */
+        post: operations["review_api_sessions__session_id__confirm_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/report": {
         parameters: {
             query?: never;
@@ -261,6 +278,26 @@ export interface components {
             findings: components["schemas"]["Finding"][];
             coverage: components["schemas"]["Coverage"];
             branch_status: components["schemas"]["BranchStatuses"];
+            /** @default {
+             *       "status": "pending",
+             *       "reviewed_clauses": 0,
+             *       "total_clauses": 0,
+             *       "findings_count": 0,
+             *       "observations_count": 0,
+             *       "rejected_items": 0,
+             *       "scope_needs_verification": false,
+             *       "evidence_needs_review": false,
+             *       "pages_read": [],
+             *       "pages_sent": [],
+             *       "pages_reviewed": [],
+             *       "source_pages": []
+             *     } */
+            clause_review: components["schemas"]["ReviewSummary"];
+            /**
+             * Observations
+             * @default []
+             */
+            observations: components["schemas"]["ReviewObservation"][];
         };
         /**
          * AmountBase
@@ -273,7 +310,7 @@ export interface components {
             session_ttl_min: number;
             /**
              * Max Pages
-             * @default 5
+             * @default 10
              */
             max_pages: number;
             /**
@@ -527,6 +564,16 @@ export interface components {
              */
             unaccounted_decisions: components["schemas"]["UnaccountedDecision"][];
             /**
+             * Confirmed Fields
+             * @default []
+             */
+            confirmed_fields: string[];
+            /**
+             * Review Required
+             * @default false
+             */
+            review_required: boolean;
+            /**
              * Confirmed Derived
              * @default []
              */
@@ -536,6 +583,28 @@ export interface components {
              * @default []
              */
             acknowledged_warnings: string[];
+        };
+        /** ConfirmView */
+        ConfirmView: {
+            /** Extraction Id */
+            extraction_id: string;
+            /** Based On Version */
+            based_on_version: number | null;
+            /** Pending Count */
+            pending_count: number;
+            /** Pending */
+            pending: string[];
+            /** Fields */
+            fields: components["schemas"]["ReviewItem"][];
+            /** Derived */
+            derived: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Confidence Threshold
+             * @default 0.8
+             */
+            confidence_threshold: number;
         };
         /**
          * ConfirmedLoanInfo
@@ -938,6 +1007,26 @@ export interface components {
              */
             created_at: string;
         };
+        /** ExtractionRecovery */
+        "ExtractionRecovery-Input": {
+            evidence?: components["schemas"]["Evidence-Input"] | null;
+            /** Field */
+            field: string;
+            /** Issue Codes */
+            issue_codes: string[];
+            /** Page */
+            page?: number | null;
+        };
+        /** ExtractionRecovery */
+        "ExtractionRecovery-Output": {
+            evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Field */
+            field: string;
+            /** Issue Codes */
+            issue_codes: string[];
+            /** Page */
+            page: number | null;
+        };
         /** ExtractionResult */
         "ExtractionResult-Input": {
             /**
@@ -979,6 +1068,31 @@ export interface components {
              * @default []
              */
             contract_type_signals: components["schemas"]["Signal-Input"][];
+            /**
+             * Page Readings
+             * @default []
+             */
+            page_readings: components["schemas"]["PageReading-Input"][];
+            /**
+             * Recovery Issues
+             * @default []
+             */
+            recovery_issues: components["schemas"]["ExtractionRecovery-Input"][];
+            /**
+             * Source Units
+             * @default []
+             */
+            source_units: components["schemas"]["SourceUnit-Input"][];
+            /**
+             * Source Facts
+             * @default []
+             */
+            source_facts: components["schemas"]["SourceFact-Input"][];
+            /**
+             * Evidence Review Pages
+             * @default []
+             */
+            evidence_review_pages: number[];
         };
         /** ExtractionResult */
         "ExtractionResult-Output": {
@@ -1021,6 +1135,31 @@ export interface components {
              * @default []
              */
             contract_type_signals: components["schemas"]["Signal-Output"][];
+            /**
+             * Page Readings
+             * @default []
+             */
+            page_readings: components["schemas"]["PageReading-Output"][];
+            /**
+             * Recovery Issues
+             * @default []
+             */
+            recovery_issues: components["schemas"]["ExtractionRecovery-Output"][];
+            /**
+             * Source Units
+             * @default []
+             */
+            source_units: components["schemas"]["SourceUnit-Output"][];
+            /**
+             * Source Facts
+             * @default []
+             */
+            source_facts: components["schemas"]["SourceFact-Output"][];
+            /**
+             * Evidence Review Pages
+             * @default []
+             */
+            evidence_review_pages: number[];
         };
         /**
          * FieldStatus
@@ -1037,6 +1176,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[Annotated[int, Strict(strict=True), FieldInfo(annotation=NoneType, required=True, metadata=[Ge(ge=0)])]] */
         "FieldValue_Annotated_int__Strict_strict_True___FieldInfo_annotation_NoneType__required_True__metadata__Ge_ge_0_____-Output": {
@@ -1048,6 +1189,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[DocumentKind] */
         "FieldValue_DocumentKind_-Input": {
@@ -1058,6 +1201,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[DocumentKind] */
         "FieldValue_DocumentKind_-Output": {
@@ -1068,6 +1213,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[InterestTerms] */
         "FieldValue_InterestTerms_-Input": {
@@ -1078,6 +1225,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[InterestTerms] */
         "FieldValue_InterestTerms_-Output": {
@@ -1088,6 +1237,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[LenderKind] */
         "FieldValue_LenderKind_-Input": {
@@ -1098,6 +1249,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[LenderKind] */
         "FieldValue_LenderKind_-Output": {
@@ -1108,6 +1261,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[PenaltyTerms] */
         "FieldValue_PenaltyTerms_-Input": {
@@ -1118,6 +1273,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[PenaltyTerms] */
         "FieldValue_PenaltyTerms_-Output": {
@@ -1128,6 +1285,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[PrepaymentTerms] */
         "FieldValue_PrepaymentTerms_-Input": {
@@ -1138,6 +1297,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[PrepaymentTerms] */
         "FieldValue_PrepaymentTerms_-Output": {
@@ -1148,6 +1309,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[Repayment] */
         "FieldValue_Repayment_-Input": {
@@ -1158,6 +1321,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[Repayment] */
         "FieldValue_Repayment_-Output": {
@@ -1168,6 +1333,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[SignatureBlocks] */
         "FieldValue_SignatureBlocks_-Input": {
@@ -1178,6 +1345,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[SignatureBlocks] */
         "FieldValue_SignatureBlocks_-Output": {
@@ -1188,6 +1357,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[Term] */
         "FieldValue_Term_-Input": {
@@ -1198,6 +1369,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[Term] */
         "FieldValue_Term_-Output": {
@@ -1208,6 +1381,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[date] */
         "FieldValue_date_-Input": {
@@ -1219,6 +1394,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[date] */
         "FieldValue_date_-Output": {
@@ -1230,6 +1407,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[str] */
         "FieldValue_str_-Input": {
@@ -1241,6 +1420,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Input"] | null;
+            /** Data State */
+            data_state?: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /** FieldValue[str] */
         "FieldValue_str_-Output": {
@@ -1252,6 +1433,8 @@ export interface components {
             /** Confidence */
             confidence: number | null;
             evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Data State */
+            data_state: ("extracted" | "blank" | "not_found" | "partial" | "unreadable" | "conflicting" | "not_applicable") | null;
         };
         /**
          * Fields
@@ -1628,6 +1811,74 @@ export interface components {
              */
             warnings: string[];
         };
+        /** PageReadSummary */
+        PageReadSummary: {
+            /** Page */
+            page: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "pdf_text" | "ocr";
+            /** Sha256 */
+            sha256: string;
+            /** Characters */
+            characters: number;
+            /** Clause Ids */
+            clause_ids: string[];
+            /** Article Labels */
+            article_labels: string[];
+            /** Quality Issues */
+            quality_issues: string[];
+        };
+        /** PageReading */
+        "PageReading-Input": {
+            /** Page */
+            page: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "pdf_text" | "ocr";
+            /** Sha256 */
+            sha256: string;
+            /** Characters */
+            characters: number;
+            /** Clause Ids */
+            clause_ids?: string[];
+            /** Article Labels */
+            article_labels?: string[];
+            /** Quality Issues */
+            quality_issues?: string[];
+            /** Raw Text */
+            raw_text: string;
+            /** Uncertain Lines */
+            uncertain_lines?: string[];
+        };
+        /** PageReading */
+        "PageReading-Output": {
+            /** Page */
+            page: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "pdf_text" | "ocr";
+            /** Sha256 */
+            sha256: string;
+            /** Characters */
+            characters: number;
+            /** Clause Ids */
+            clause_ids: string[];
+            /** Article Labels */
+            article_labels: string[];
+            /** Quality Issues */
+            quality_issues: string[];
+            /** Raw Text */
+            raw_text: string;
+            /** Uncertain Lines */
+            uncertain_lines: string[];
+        };
         /** Parties */
         "Parties-Input": {
             lender: components["schemas"]["LenderParty-Input"];
@@ -1696,7 +1947,7 @@ export interface components {
          * PrepaymentFeeKind
          * @enum {string}
          */
-        PrepaymentFeeKind: "none" | "rate" | "fixed_amount";
+        PrepaymentFeeKind: "unknown" | "none" | "rate" | "fixed_amount";
         /** PrepaymentTerms */
         "PrepaymentTerms-Input": {
             allowed: components["schemas"]["TriState"];
@@ -1767,6 +2018,26 @@ export interface components {
             /** Disclaimer */
             disclaimer: string;
             branch_status: components["schemas"]["BranchStatuses"];
+            /** @default {
+             *       "status": "pending",
+             *       "reviewed_clauses": 0,
+             *       "total_clauses": 0,
+             *       "findings_count": 0,
+             *       "observations_count": 0,
+             *       "rejected_items": 0,
+             *       "scope_needs_verification": false,
+             *       "evidence_needs_review": false,
+             *       "pages_read": [],
+             *       "pages_sent": [],
+             *       "pages_reviewed": [],
+             *       "source_pages": []
+             *     } */
+            clause_review: components["schemas"]["ReviewSummary"];
+            /**
+             * Observations
+             * @default []
+             */
+            observations: components["schemas"]["ReportObservation"][];
             numbers: components["schemas"]["ReportNumbers"] | null;
             breakdown: components["schemas"]["ReportBreakdown"] | null;
             /**
@@ -1874,6 +2145,34 @@ export interface components {
              */
             show_multiple: boolean;
         };
+        /** ReportObservation */
+        ReportObservation: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "template_blank" | "unselected_option" | "repayment_rule" | "prepayment_rule" | "conditional_cost" | "unclear_party" | "reference_check" | "recall_condition" | "missing_term";
+            /** Subject */
+            subject: string | null;
+            /** Owner */
+            owner: string | null;
+            /** Group */
+            group: string | null;
+            /** Block */
+            block: string | null;
+            /** Impact */
+            impact: string | null;
+            /** Questions */
+            questions: string[];
+            /** Legal Context */
+            legal_context: components["schemas"]["ReviewSource"][];
+            /** Explanation */
+            explanation: string;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence-Output"][];
+            /** Applicability */
+            applicability: components["schemas"]["Evidence-Output"][];
+        };
         /** ReportQuote */
         ReportQuote: {
             /** Text */
@@ -1889,6 +2188,142 @@ export interface components {
              * @default []
              */
             highlights: string[];
+        };
+        /** ReviewItem */
+        ReviewItem: {
+            /** Path */
+            path: string;
+            /** Value */
+            value: unknown;
+            /**
+             * Status
+             * @default found
+             */
+            status: string;
+            /** Data State */
+            data_state: string | null;
+            /**
+             * Source
+             * @default extracted
+             */
+            source: string;
+            /** Page */
+            page: number | null;
+            /** Quote */
+            quote: string | null;
+            /** Confidence */
+            confidence: number | null;
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
+        };
+        /** ReviewObservation */
+        ReviewObservation: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "template_blank" | "unselected_option" | "repayment_rule" | "prepayment_rule" | "conditional_cost" | "unclear_party" | "reference_check" | "recall_condition" | "missing_term";
+            /** Evidence */
+            evidence: components["schemas"]["Evidence-Output"][];
+            /** Applicability */
+            applicability: components["schemas"]["Evidence-Output"][];
+            /** Subject */
+            subject: string | null;
+            /** Owner */
+            owner: string | null;
+            /** Group */
+            group: string | null;
+            /** Block */
+            block: string | null;
+            /** Detail Code */
+            detail_code: string | null;
+            /** Params */
+            params: {
+                [key: string]: string;
+            };
+        };
+        /** ReviewSource */
+        ReviewSource: {
+            /** Label */
+            label: string;
+            /** Url */
+            url: string;
+            /** Summary */
+            summary: string;
+            /** Applicability */
+            applicability: string;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Source Sha256 */
+            source_sha256: string | null;
+            /** Articles */
+            articles: string[];
+            /**
+             * Retrieval Status
+             * @default not_recorded
+             */
+            retrieval_status: string;
+            /**
+             * Review Status
+             * @default approve_pending_human
+             * @constant
+             */
+            review_status: "approve_pending_human";
+        };
+        /** ReviewSummary */
+        ReviewSummary: {
+            /**
+             * Status
+             * @default pending
+             * @enum {string}
+             */
+            status: "pending" | "completed_with_findings" | "completed_no_findings" | "partial" | "error" | "timeout" | "skipped";
+            /**
+             * Reviewed Clauses
+             * @default 0
+             */
+            reviewed_clauses: number;
+            /**
+             * Total Clauses
+             * @default 0
+             */
+            total_clauses: number;
+            /**
+             * Findings Count
+             * @default 0
+             */
+            findings_count: number;
+            /**
+             * Observations Count
+             * @default 0
+             */
+            observations_count: number;
+            /**
+             * Rejected Items
+             * @default 0
+             */
+            rejected_items: number;
+            /**
+             * Scope Needs Verification
+             * @default false
+             */
+            scope_needs_verification: boolean;
+            /**
+             * Evidence Needs Review
+             * @default false
+             */
+            evidence_needs_review: boolean;
+            /** Pages Read */
+            pages_read: number[];
+            /** Pages Sent */
+            pages_sent: number[];
+            /** Pages Reviewed */
+            pages_reviewed: number[];
+            /** Source Pages */
+            source_pages: components["schemas"]["PageReadSummary"][];
         };
         /**
          * RuleSet
@@ -2030,6 +2465,82 @@ export interface components {
             trap_code: string;
             /** Reason */
             reason: string;
+        };
+        /** SourceFact */
+        "SourceFact-Input": {
+            /** Field */
+            field: string;
+            evidence: components["schemas"]["Evidence-Input"];
+            /**
+             * State
+             * @default partial
+             * @enum {string}
+             */
+            state: "partial" | "not_applicable" | "needs_review";
+        };
+        /** SourceFact */
+        "SourceFact-Output": {
+            /** Field */
+            field: string;
+            evidence: components["schemas"]["Evidence-Output"];
+            /**
+             * State
+             * @default partial
+             * @enum {string}
+             */
+            state: "partial" | "not_applicable" | "needs_review";
+        };
+        /** SourceUnit */
+        "SourceUnit-Input": {
+            evidence: components["schemas"]["Evidence-Input"];
+            /** Line Start */
+            line_start: number;
+            /** Line End */
+            line_end: number;
+            /** Article */
+            article?: string | null;
+            /** Provision */
+            provision?: string | null;
+            /** Owner */
+            owner?: ("lender" | "borrower") | null;
+            /** Party Label */
+            party_label?: string | null;
+            /**
+             * Kind
+             * @default content
+             * @enum {string}
+             */
+            kind: "content" | "party" | "option" | "header_footer";
+            /** Selection */
+            selection?: ("selected" | "not_applicable" | "unresolved") | null;
+            /** References */
+            references?: string[];
+        };
+        /** SourceUnit */
+        "SourceUnit-Output": {
+            evidence: components["schemas"]["Evidence-Output"];
+            /** Line Start */
+            line_start: number;
+            /** Line End */
+            line_end: number;
+            /** Article */
+            article: string | null;
+            /** Provision */
+            provision: string | null;
+            /** Owner */
+            owner: ("lender" | "borrower") | null;
+            /** Party Label */
+            party_label: string | null;
+            /**
+             * Kind
+             * @default content
+             * @enum {string}
+             */
+            kind: "content" | "party" | "option" | "header_footer";
+            /** Selection */
+            selection: ("selected" | "not_applicable" | "unresolved") | null;
+            /** References */
+            references: string[];
         };
         /** Term */
         "Term-Input": {
@@ -2387,6 +2898,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntakeSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_api_sessions__session_id__confirm_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEdits"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmView"];
                 };
             };
             /** @description Validation Error */

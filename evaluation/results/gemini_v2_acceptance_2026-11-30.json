@@ -1,0 +1,230 @@
+{
+  "checks": [
+    {
+      "case": "clean_1",
+      "pages": 1,
+      "session_id": "hEjdRkO5ErHpb-YajUz0mGScC1qWjNbj",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": 10000000,
+      "received": 10000000,
+      "money_amounts": [],
+      "unaccounted": 0,
+      "represented_pages": [
+        1
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 3.06
+    },
+    {
+      "case": "clean_2",
+      "pages": 1,
+      "session_id": "2LtkgF6Q54BBh9A-97CjcfX_RWz9ZfrQ",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": 10000000,
+      "received": 10000000,
+      "money_amounts": [],
+      "unaccounted": 1,
+      "represented_pages": [
+        1
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 2.98
+    },
+    {
+      "case": "clean_3",
+      "pages": 1,
+      "session_id": "2e5iP8kRQ9a0IyQtZyOJcJ7Ba-lGpYRq",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": 10000000,
+      "received": 10000000,
+      "money_amounts": [],
+      "unaccounted": 0,
+      "represented_pages": [
+        1
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 3.06
+    },
+    {
+      "case": "clean_4",
+      "pages": 1,
+      "session_id": "O6jsAz3AxGHlpY2ZrqOVFmPMVXUhruQ6",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": 10000000,
+      "received": 10000000,
+      "money_amounts": [],
+      "unaccounted": 1,
+      "represented_pages": [
+        1
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 2.91
+    },
+    {
+      "case": "clean_5",
+      "pages": 1,
+      "session_id": "QYZ4quQrmNNMFXJ0B-VwuGbyR_tXZjqp",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": 10000000,
+      "received": 10000000,
+      "money_amounts": [],
+      "unaccounted": 1,
+      "represented_pages": [
+        1
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 3.2
+    },
+    {
+      "case": "deduction",
+      "pages": 1,
+      "session_id": "dEoe2Tf8QJY9FCTOqMagQ-DTfuVE2Cw0",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": 10000000,
+      "received": null,
+      "money_amounts": [
+        2000000
+      ],
+      "unaccounted": 0,
+      "represented_pages": [
+        1
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 4.86
+    },
+    {
+      "case": "missing",
+      "pages": 1,
+      "session_id": "CA3o6liaGiY3qR1AtDFeXafyG-0SGV0z",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": 10000000,
+      "received": 10000000,
+      "money_amounts": [],
+      "unaccounted": 0,
+      "represented_pages": [
+        1
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 4.11
+    },
+    {
+      "case": "pages_2",
+      "pages": 2,
+      "session_id": "b81ChwBSkJeDXRhwJ0RK1wM-LKCr0Zgs",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": 10000000,
+      "received": 10000000,
+      "money_amounts": [],
+      "unaccounted": 0,
+      "represented_pages": [
+        1,
+        2
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 4.19
+    },
+    {
+      "case": "pages_5",
+      "pages": 5,
+      "session_id": "DqvXi8RvvY1jMwMHHsP7BpQgeL3FxItN",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": 10000000,
+      "received": 10000000,
+      "money_amounts": [],
+      "unaccounted": 0,
+      "represented_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 6.02
+    },
+    {
+      "case": "pages_10",
+      "pages": 10,
+      "session_id": "SMCWUr0m4yoWPFCMmuTTQN3SCdd2Oohb",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": 10000000,
+      "received": 10000000,
+      "money_amounts": [],
+      "unaccounted": 0,
+      "represented_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 7.16
+    },
+    {
+      "case": "phone_photo",
+      "pages": 1,
+      "session_id": "R0cNs2jNg4Ct3lmqSMfIfpdWe4e1Vy7r",
+      "upload_http": 200,
+      "extract_http": 200,
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "extract.v2",
+      "principal": null,
+      "received": null,
+      "money_amounts": [],
+      "unaccounted": 0,
+      "represented_pages": [
+        1
+      ],
+      "review_http": 200,
+      "passed": true,
+      "seconds": 3.64
+    }
+  ],
+  "all_passed": true
+}

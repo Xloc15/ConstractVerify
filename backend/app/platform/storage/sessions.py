@@ -4,9 +4,12 @@ Chạy 1 worker (dữ liệu nằm trong RAM của process). Mỗi phiên có kh
 cập nhật nguyên tử (compare-and-swap version ở bước confirm).
 """
 
+import contextlib
+import os
 import secrets
 import shutil
 import threading
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -28,6 +31,7 @@ class Session:
     expires_at: datetime
     lock: threading.RLock = field(default_factory=threading.RLock)
     status: str = "created"
+    deleted: bool = False
     generation: int = 0
     """Tăng mỗi lần upload: kết quả trích xuất của lượt cũ bị bỏ."""
     upload_hashes: list[str] = field(default_factory=list)
@@ -41,6 +45,8 @@ class Session:
     clause_task: Any = None
     """concurrent.futures.Future của clause_analysis (pipeline quản lý)."""
     clause_key: tuple | None = None
+    clause_generation: int = 0
+    """Tăng mỗi lần đổi clause_task; dùng làm khóa cache report thay cho id(Future)."""
     report: Report | None = None
     report_key: tuple | None = None
     error: dict | None = None
@@ -52,11 +58,37 @@ class SessionStore:
         self.ttl = timedelta(minutes=ttl_min)
         self.clock = clock
         self._sessions: dict[str, Session] = {}
-        self._expired: set[str] = set()
+        self._expired: dict[str, datetime] = {}
         self._lock = threading.Lock()
-        # Phiên chỉ sống trong RAM: thư mục còn sót từ lần chạy trước là rác, xóa hết.
-        shutil.rmtree(self.root, ignore_errors=True)
+        # Never recursively delete a configured path on startup. Each process owns a namespace.
         self.root.mkdir(parents=True, exist_ok=True)
+        self._purge_stale_instances()
+        self.root = self.root / ("instance-" + secrets.token_hex(16))
+        self.root.mkdir()
+
+    def _purge_stale_instances(self) -> None:
+        """Xóa thư mục `instance-*` do process cũ bỏ lại (crash, kill khi --reload).
+
+        Process đang chạy chạm (utime) thư mục của nó mỗi lần purge_expired, nên chỉ thư mục
+        không được chạm quá TTL mới bị coi là rác. Thư mục khác trong root không bị đụng tới.
+        """
+        cutoff = time.time() - self.ttl.total_seconds()
+        for child in self.root.glob("instance-*"):
+            try:
+                if child.is_dir() and not child.is_symlink() and child.stat().st_mtime < cutoff:
+                    shutil.rmtree(child, ignore_errors=True)
+            except OSError:
+                continue
+
+    def close(self) -> None:
+        """Shutdown: hủy mọi phiên và xóa thư mục instance của process này."""
+        with self._lock:
+            sessions = list(self._sessions.values())
+            self._sessions.clear()
+        for session in sessions:
+            self._dispose(session)
+        if not self.root.is_symlink():
+            shutil.rmtree(self.root, ignore_errors=True)
 
     def create(self) -> Session:
         self.purge_expired()
@@ -93,15 +125,25 @@ class SessionStore:
             dead = [s for s in self._sessions.values() if s.expires_at <= now]
             for session in dead:
                 del self._sessions[session.id]
-                self._expired.add(session.id)
+                self._expired[session.id] = now
+            self._expired = {k: v for k, v in self._expired.items() if now - v < self.ttl}
         for session in dead:
             self._dispose(session)
+        with contextlib.suppress(OSError):
+            os.utime(self.root)  # đánh dấu instance còn sống (xem _purge_stale_instances)
 
     def _dispose(self, session: Session) -> None:
-        task = session.clause_task
-        if task is not None:
-            task.cancel()
-        shutil.rmtree(session.directory, ignore_errors=True)
+        with session.lock:
+            session.deleted = True
+            session.generation += 1
+            task = session.clause_task
+            if task is not None:
+                task.cancel()
+            session.clause_task = None
+            session.extraction = session.confirmed = session.report = None
+        directory = session.directory.resolve()
+        if directory.parent == self.root.resolve() and not session.directory.is_symlink():
+            shutil.rmtree(directory, ignore_errors=True)
 
     def __len__(self) -> int:
         return len(self._sessions)

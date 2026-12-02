@@ -1,7 +1,8 @@
+import DraftEditor from "../common/DraftEditor";
 import { Select } from "./MoneyItemEditor";
 import { vi } from "../../i18n/vi";
 
-export default function TermsEditor({ value, onChange, penalty = false }: {
+function TermsForm({ value, onChange, penalty = false }: {
   value: Record<string, unknown> | null; onChange: (v: Record<string, unknown> | null) => void; penalty?: boolean;
 }) {
   function set(key: string, next: unknown) { onChange({ ...value, [key]: next }); }
@@ -18,4 +19,10 @@ export default function TermsEditor({ value, onChange, penalty = false }: {
       <Select label={vi.confirm.base} value={value?.base as string} options={vi.confirm.bases} onChange={v => set("base", v)} /></>}
     {!penalty && kind && kind !== "none" && <Select label={vi.confirm.method} value={value?.method as string} options={vi.confirm.methods} onChange={v => set("method", v)} />}
   </div>;
+}
+
+export default function TermsEditor({ value, onChange, penalty = false, onEditing }: {
+  value: Record<string, unknown> | null; onChange: (v: Record<string, unknown> | null) => void; penalty?: boolean; onEditing?: (active: boolean) => void;
+}) {
+  return <DraftEditor label={penalty ? vi.confirm.penalty : vi.confirm.interest} value={value} onSave={onChange} onEditing={onEditing}>{(draft, setDraft) => <TermsForm value={draft} onChange={setDraft} penalty={penalty} />}</DraftEditor>;
 }
