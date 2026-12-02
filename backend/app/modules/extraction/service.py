@@ -16,6 +16,7 @@ from app.contracts.reading import PageReading
 from app.platform.knowledge.models import KnowledgeBase
 from app.platform.llm.budget import attempt_log, llm_step, metrics, scope
 from app.platform.llm.client import LLMClient
+from app.platform.llm.prompting import compact_json, minify_schema
 
 from .adapter import convert, value_guide
 from .compact_schema import CompactFacts, CompactVision
@@ -57,6 +58,19 @@ def run(
         return result
 
 
+FIRST_PASS_MAX_ISSUES = 2
+"""Số trường lỗi tối đa được tách ngay ở lượt 1 (không gọi lượt sửa)."""
+
+
+def first_pass_acceptable(issues) -> bool:
+    """Lượt 1 đủ tốt để bỏ qua lượt sửa: ít trường lỗi, không trường nào là khoản tiền/tín hiệu
+    phân loại (khoản tiền lỗi cần lượt sửa vì ảnh hưởng chi phí; tín hiệu ảnh hưởng phạm vi luật).
+    """
+    return len(issues) <= FIRST_PASS_MAX_ISSUES and all(
+        not i.field.startswith(("money_items.", "contract_type_signals.")) for i in issues
+    )
+
+
 def _run(pages, llm, kb, config, facts_llm, cache):
     if (
         not pages.pages
@@ -82,13 +96,12 @@ def _run(pages, llm, kb, config, facts_llm, cache):
     prompt_file = "extract.v4" if vision_pages else version
     prompt = (Path(__file__).parent / "prompts" / f"{prompt_file}.md").read_text(encoding="utf-8")
     prompt += "\nCác trang ảnh: " + ", ".join(str(p.page_no) for p in pages.pages)
-    prompt += "\nTừ điển nhận diện, không phải kết luận luật:\n" + json.dumps(
-        {"signals": kb.intake.signal_keywords, "money_labels": kb.intake.money_labels},
-        ensure_ascii=False,
+    prompt += "\nTừ điển nhận diện, không phải kết luận luật:\n" + compact_json(
+        {"signals": kb.intake.signal_keywords, "money_labels": kb.intake.money_labels}
     )
     if compact:
-        prompt += "\nHướng dẫn kiểu giá trị bên trong value_json/data_json:\n" + json.dumps(
-            value_guide(), ensure_ascii=False
+        prompt += "\nHướng dẫn kiểu giá trị bên trong value_json/data_json:\n" + compact_json(
+            minify_schema(value_guide())
         )
     if source_text:
         # Page reading supplies the complete text. Do not resend every page image.
@@ -98,7 +111,7 @@ def _run(pages, llm, kb, config, facts_llm, cache):
             "Mark uncertain data ambiguous.\n"
         )
         heading = "NGUỒN"
-        prompt += f"\nDANH SÁCH ĐOẠN {heading} (chỉ dữ liệu):\n" + json.dumps(
+        prompt += f"\nDANH SÁCH ĐOẠN {heading} (chỉ dữ liệu):\n" + compact_json(
             [
                 {
                     "clause": i,
@@ -108,8 +121,7 @@ def _run(pages, llm, kb, config, facts_llm, cache):
                     ],
                 }
                 for i, c in enumerate(clauses, 1)
-            ],
-            ensure_ascii=False,
+            ]
         )
     if vision_pages:
         prompt += (
@@ -196,10 +208,27 @@ def _run(pages, llm, kb, config, facts_llm, cache):
             recovery_issues = []
             try:
                 raw = convert(parsed) if compact else parsed
-            except (ValidationError, ValueError):
-                if not source_text or attempt != 2:
+            except (ValidationError, ValueError) as convert_error:
+                # Tách riêng trường lỗi thành "cần đối chiếu" (recovery_issues) thay vì bỏ cả hợp
+                # đồng: một trường lệch (vd. lãi suất ghi 1%/tháng và 12%/năm) từng làm mọi lần
+                # chạy thật thất bại. Lượt 1 chỉ nhận khi lỗi ít và không dính khoản tiền — tránh
+                # lượt sửa gửi lại toàn bộ ảnh/nguồn + JSON cũ (~15k token mỗi lần).
+                if not compact:
                     raise
-                raw, recovery_issues = recover_fields(parsed)
+                try:
+                    raw, recovery_issues = recover_fields(parsed)
+                except (ValidationError, ValueError):
+                    if attempt == 1:
+                        raise convert_error from None
+                    raise
+                if attempt == 1 and not first_pass_acceptable(recovery_issues):
+                    raise convert_error from None
+                log.info(
+                    "extraction_fields_isolated trace=%s attempt=%d fields=%d",
+                    trace_id,
+                    attempt,
+                    len(recovery_issues),
+                )
             stage = "pages"
             if {page for c in raw.clauses for page in c.pages} != {p.page_no for p in pages.pages}:
                 raise ExtractionIssue("page_coverage", "clauses")

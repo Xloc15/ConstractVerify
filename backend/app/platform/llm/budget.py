@@ -52,6 +52,20 @@ def active_budget():
     return _current.get() is not None
 
 
+def configured_timeout(value, default: float = 60.0) -> float:
+    """Số giây chờ đọc của một client SDK.
+
+    OpenAI SDK giữ nguyên kiểu đã truyền vào: `float` khi dựng bằng số giây, `httpx.Timeout`
+    khi dựng bằng object. Đọc `.read` trên float từng làm vision_pages hỏng ngay lượt đầu.
+    """
+    read = getattr(value, "read", value)
+    try:
+        seconds = float(read)
+    except (TypeError, ValueError):
+        return default
+    return seconds if seconds > 0 else default
+
+
 def timeout_seconds(configured):
     budget = _current.get()
     if budget is None:

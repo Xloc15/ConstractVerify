@@ -31,6 +31,31 @@ def _json(value, path):
         raise ExtractionIssue("invalid_value_json", path) from None
 
 
+MIN_RELOCATE_CHARS = 12
+"""Câu trích ngắn hơn (vd. "đồng") dễ trùng ngẫu nhiên; không tự trỏ lại."""
+
+
+def relocate_quote(clauses, quote: str) -> tuple[int, str] | None:
+    """Tìm câu trích ở clause khác khi model ghi nhầm số clause (lỗi rất hay gặp trên dữ liệu thật).
+
+    Chỉ nhận khi câu trích xuất hiện ở ĐÚNG MỘT clause, cho phép khác biệt khoảng trắng/xuống
+    dòng. Trả (số clause, đoạn nguyên văn trong clause) — câu trích luôn lấy từ văn bản, không
+    lấy từ model. Không thấy hoặc thấy ở nhiều clause → None (vẫn báo quote_not_substring).
+    """
+    words = quote.split()
+    if len("".join(words)) < MIN_RELOCATE_CHARS:
+        return None
+    pattern = re.compile(r"\s+".join(re.escape(w) for w in words))
+    found = []
+    for index, clause in enumerate(clauses, 1):
+        matches = list(pattern.finditer(clause.text))
+        if len(matches) > 1:
+            return None
+        if matches:
+            found.append((index, matches[0].group(0)))
+    return found[0] if len(found) == 1 else None
+
+
 def evidence(raw, item, path):
     if item.clause > len(raw.clauses):
         raise ExtractionIssue("clause_reference", path)
@@ -51,7 +76,11 @@ def evidence(raw, item, path):
         # Model selects existing lines; code, not model, supplies the exact quote.
         item.quote = "\n".join(lines[start - 1 : end])
     if item.quote not in clause.text:
-        raise ExtractionIssue("quote_not_substring", path)
+        located = relocate_quote(raw.clauses, item.quote)
+        if located is None:
+            raise ExtractionIssue("quote_not_substring", path)
+        item.clause, item.quote = located
+        clause = raw.clauses[item.clause - 1]
     return {
         "page": clause.page,
         "clause_id": f"c{item.clause}",

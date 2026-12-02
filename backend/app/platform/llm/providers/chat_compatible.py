@@ -5,7 +5,6 @@ Không log prompt, ảnh, response hay API key.
 """
 
 import base64
-import json
 import logging
 import re
 from pathlib import Path
@@ -16,7 +15,14 @@ from pydantic import ValidationError
 
 from app.contracts.errors import AppError
 
-from ..budget import active_budget, http_attempt, record_usage, timeout_seconds
+from ..budget import (
+    active_budget,
+    configured_timeout,
+    http_attempt,
+    record_usage,
+    timeout_seconds,
+)
+from ..prompting import compact_json, minify_schema
 from .openai import DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT_S, _error_for
 from .presets import JSON_MODES
 
@@ -25,25 +31,8 @@ log = logging.getLogger(__name__)
 _FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
 
 
-def _strip_titles(node):
-    """Bỏ "title" (pydantic tự sinh, trùng tên trường) để giảm token — key free có hạn mức nhỏ."""
-    if isinstance(node, dict):
-        return {
-            k: _strip_titles(v)
-            for k, v in node.items()
-            if not (k == "title" and isinstance(v, str))
-        }
-    if isinstance(node, list):
-        return [_strip_titles(v) for v in node]
-    return node
-
-
 def _schema_instruction(response_model) -> str:
-    schema = json.dumps(
-        _strip_titles(response_model.model_json_schema()),
-        ensure_ascii=False,
-        separators=(",", ":"),
-    )
+    schema = compact_json(minify_schema(response_model.model_json_schema()))
     return (
         "\n\nCHỈ trả về MỘT JSON object hợp lệ theo JSON Schema dưới đây, "
         "không kèm giải thích hay markdown:\n" + schema
@@ -103,7 +92,7 @@ class ChatCompletionsClient:
         http_attempt()
         client = (
             self.client.with_options(
-                timeout=timeout_seconds(self.client.timeout.read), max_retries=0
+                timeout=timeout_seconds(configured_timeout(self.client.timeout)), max_retries=0
             )
             if active_budget() and isinstance(self.client, OpenAI)
             else self.client
