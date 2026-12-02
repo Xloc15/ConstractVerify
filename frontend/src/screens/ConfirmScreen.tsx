@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { errorMessage, readableMessage, fieldLabel } from "../i18n/errors";
 import { ApiError } from "../api/client";
 import { review, type ConfirmView, confirm, snapshot, type Edits, type Extraction, type LenderKind, type MoneyItem, type Snapshot } from "../api/intake";
 import IntakeLayout from "../components/common/IntakeLayout";
 import DocumentViewer from "../components/common/DocumentViewer";
 import SplitPane from "../components/common/SplitPane";
 import { ui } from "../i18n/intake";
+import FieldExplanation from "../components/confirm/FieldExplanation";
+import ConfirmationHistory from "../components/confirm/ConfirmationHistory";
 import FieldEditor from "../components/confirm/FieldEditor";
 import MoneyItemEditor, { decisionFor, Select } from "../components/confirm/MoneyItemEditor";
 import TermsEditor from "../components/confirm/TermsEditor";
@@ -18,12 +21,7 @@ import { vi } from "../i18n/vi";
 function initialEdits(data: Snapshot): Edits {
   const extraction = data.extraction!;
   const previous = data.confirmed;
-  const overrides: Record<string, unknown> = {};
-  if (previous) {
-    for (const name of ["principal_stated", "amount_received", "disbursement_date", "term", "late_interest", "breach_penalty", "prepayment", "signature_blocks"] as const) overrides[`fields.${name}`] = previous[name].value;
-    overrides["fields.interest"] = previous.stated_interest.value;
-    overrides["fields.repayment"] = { schedule: previous.repayment_schedule.items, rule: null };
-  }
+  const overrides: Record<string, unknown> = {}; // Reopening is not an edit.
   return { schema_version: "1.0", extraction_id: extraction.extraction_id, based_on_version: previous?.version ?? null,
     lender_kind: data.classification?.lender_kind_user ?? "unknown", field_overrides: overrides,
     money_item_decisions: extraction.money_items.map(item => {
@@ -50,7 +48,7 @@ export default function ConfirmScreen() {
   const [reload, setReload] = useState(0);
   useEffect(() => {
     let active = true; let timer: ReturnType<typeof setTimeout>;
-    setData(undefined); setEdits(undefined); setError(undefined); setSaved(false);
+    setData(undefined); setEdits(undefined); setView(undefined); setError(undefined); setSaved(false);
     async function load() {
       try {
         const result = await snapshot(sessionId);
@@ -68,7 +66,7 @@ export default function ConfirmScreen() {
     let active = true;
     setView(undefined); setReviewError("");
     const timer = setTimeout(() => {
-      review(sessionId, edits).then(v => { if (active) setView(v); }).catch(e => { if (active) setReviewError(e.message); });
+      review(sessionId, edits).then(v => { if (active) setView(v); }).catch(e => { if (active) setReviewError(errorMessage(e)); });
     }, 200);
     return () => { active = false; clearTimeout(timer); };
   }, [edits, sessionId, saved]);
@@ -86,7 +84,14 @@ export default function ConfirmScreen() {
   const extraction = data?.extraction;
   function value(name: keyof Extraction["fields"]): unknown {
     const key = `fields.${name}`;
-    return edits?.field_overrides && key in edits.field_overrides ? edits.field_overrides[key] : extraction?.fields[name].value;
+    if (edits?.field_overrides && key in edits.field_overrides) return edits.field_overrides[key];
+    const previous = data?.confirmed;
+    if (previous) {
+      if (name === "repayment") return previous.repayment_schedule.items.length ? { schedule: previous.repayment_schedule.items, rule: null } : null;
+      if (name === "interest") return previous.stated_interest.value;
+      if (name !== "principal_in_words") return previous[name].value;
+    }
+    return extraction?.fields[name].value;
   }
   async function save(next = edits) {
     if (!next) return;
@@ -102,26 +107,39 @@ export default function ConfirmScreen() {
   const extraItems: MoneyItem[] = (edits?.unaccounted_decisions ?? []).flatMap(d => d.action === "add_as_money_item" && d.money_item ? [{ ...d.money_item, id: `m_from_${d.id}` } as MoneyItem] : []);
   const highlights = (view?.fields ?? []).filter(f => f.page).map(f => ({ id: f.path, page: f.page!, label: ui.fieldLabels[f.path] ?? f.path }));
   const pages = (data?.page_urls ?? []).filter(url => url.startsWith(`/api/sessions/${encodeURIComponent(sessionId)}/`));
+  const confirmReason = busy ? "Đang lưu dữ liệu…" : hasDraft ? ui.unsaved : !view ? "Đợi hệ thống kiểm tra dữ liệu hiện tại." : view.pending_count > 0 ? ui.pending(view.pending_count) : !accepted ? "Đánh dấu đã kiểm tra các dữ kiện để tiếp tục." : "";
+  function goToPending(path: string) {
+    setOnlyPending(false);
+    requestAnimationFrame(() => {
+      const target = document.getElementById(path) ?? document.getElementById(path.replace(/^unaccounted_amounts/, "unaccounted"));
+      target?.scrollIntoView({ block: "center", behavior: "smooth" });
+      target?.focus({ preventScroll: true });
+    });
+  }
   return <IntakeLayout step={2}><SplitPane document={<DocumentViewer pages={pages} highlights={highlights} activePage={activePage} onPageChange={setActivePage} onSelect={id => { setOnlyPending(false); requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center", behavior: "smooth" })); }} />}>
     {!data && !error && <p role="status">{vi.confirm.loading}</p>}
-    {error && <div className="error" role="alert">{error.message}<div className="actions"><button onClick={() => setReload(n => n + 1)}>{vi.confirm.retry}</button></div></div>}
+    {error && <div className="error" role="alert">{errorMessage(error)}<div className="actions"><button onClick={() => { if (extraction && edits) { setError(undefined); setEdits({ ...edits }); } else setReload(n => n + 1); }}>{extraction && edits ? "Kiểm tra lại dữ liệu" : vi.confirm.retry}</button></div></div>}
     {data?.classification?.scope === "out_of_scope" ? <section className="panel"><h1>{vi.confirm.outside}</h1><Link to={`/sessions/${sessionId}/report`}>Xem lý do ngoài phạm vi</Link><Link to="/upload">{vi.confirm.back}</Link></section> : extraction && edits && <>
       {!!extraction.recovery_issues?.length && <div className="notice" role="status"><strong>Một số trường AI trả về chưa hợp lệ.</strong><p>Đã giữ văn bản và các trường hợp lệ. Giá trị lỗi được để trống; hãy đối chiếu ảnh và bổ sung hoặc xác nhận chưa có thông tin.</p><ul>{extraction.recovery_issues.map(item => <li key={item.field}>{item.issue_codes.includes("money_words_unreadable") ? "Số tiền bằng chữ chưa đọc được; hãy đối chiếu và sửa theo bản gốc" : item.issue_codes.includes("unsupported_optional_interest_amount") ? "Số tiền lãi chưa có bằng chứng trong đoạn trích; giữ lịch trả và kiểm tra nguồn" : ui.fieldLabels[item.field] ?? (item.field.startsWith("money_items.") ? "Khoản phí/tiền cần xác minh" : item.field.startsWith("contract_type_signals.") ? "Tín hiệu phân loại bên cho vay" : item.field === "document" ? "Lượt sửa AI tạm gián đoạn; đang dùng phần đã kiểm tra" : item.field)}{item.page ? ` · Trang ${item.page}` : " · Chưa xác minh được vị trí trích dẫn"}</li>)}</ul></div>}
       {!!extraction.evidence_review_pages?.length && <p className="notice">{ui.ocrReview} {extraction.evidence_review_pages.join(", ")}</p>}
       {Object.values(extraction.fields).some(f => f.data_state === "blank") && <p className="notice">{ui.templateIncomplete}</p>}
       <section className="panel review-summary" aria-live="polite">
         <h2>{view ? ui.pending(view.pending_count) : ui.checking}</h2>
-        {reviewError && <p role="alert">{reviewError}<button onClick={() => setEdits({ ...edits })}>{vi.confirm.retry}</button></p>}
+        {reviewError && <p role="alert">{readableMessage(reviewError)}<button onClick={() => setEdits({ ...edits })}>{vi.confirm.retry}</button></p>}
         <label><input type="checkbox" checked={onlyPending} onChange={e => setOnlyPending(e.target.checked)} />{ui.onlyPending}</label>
-        {(view?.fields ?? []).filter(f => !onlyPending || !f.confirmed).map(f => <article id={f.path} key={f.path} className={`review-field ${f.source === "derived" ? "inferred" : f.status !== "found" ? "missing" : f.confidence != null && f.confidence < view!.confidence_threshold ? "low" : ""}`}>
+        {(view?.fields ?? []).filter(f => !onlyPending || !f.confirmed).map(f => <article id={f.path} tabIndex={-1} key={f.path} className={`review-field ${f.source === "derived" ? "inferred" : f.status !== "found" ? "missing" : f.confidence != null && f.confidence < view!.confidence_threshold ? "low" : ""}`}>
           <strong>{ui.fieldLabels[f.path]}</strong><p>{typeof f.value === "number" ? f.value.toLocaleString("vi-VN") : typeof f.value === "string" ? f.value : f.value == null ? ui.noValue : summarize(f.value)}</p><span>{f.confirmed ? ui.confirmed : ui.status[f.data_state ?? f.status] ?? f.status}</span>
           <button disabled={busy || hasDraft || f.confirmed} onClick={() => acknowledge(f.path)}>{f.value == null ? ui.acceptMissing : ui.accept}</button>
           {f.page && <button onClick={() => setActivePage(f.page!)}>{ui.page(f.page)}</button>}
-          {f.quote && <blockquote>{f.quote}</blockquote>}
+          {f.quote && <><p className="muted">Nguồn trích xuất ban đầu — không tự chứng minh giá trị bạn đã sửa.</p><blockquote>{f.quote}</blockquote></>}
+          {f.explanation && <FieldExplanation explanation={f.explanation} onPage={setActivePage} />}
         </article>)}
         {!!extraction.inconsistencies.length && <div className="notice"><h3>{ui.inconsistencies}</h3>{extraction.inconsistencies.map((item, i) => <p key={i}>{item.detail_code === "WORDS_DIGITS_MISMATCH" ? `Số và chữ khác nhau: ${value("principal_stated")} đồng; bằng chữ: ${value("principal_in_words")}. Hãy đối chiếu bản gốc.` : item.detail_code === "RECEIVED_DIFFERS" ? "Tiền thực nhận khác tiền gốc ghi giấy. Hãy kiểm tra các khoản khấu trừ." : "Số liệu cần đối chiếu với bản gốc."}</p>)}</div>}
       </section>
+      {!!view?.additional_explanations?.length && <details className="panel"><summary>Nguồn của các điều kiện khác</summary>{view.additional_explanations.map(item => <FieldExplanation key={item.path} explanation={item} onPage={setActivePage} />)}</details>}
+      {data?.confirmed?.intake_explanation && <ConfirmationHistory explanation={data.confirmed.intake_explanation} />}
       <section className="panel"><h1>{vi.confirm.heading}</h1><p className="muted">{vi.confirm.help}</p>
+        <details><summary>Vì sao có phạm vi rà soát này?</summary>{!view && !saved ? <p>Đang kiểm tra phạm vi theo lựa chọn hiện tại…</p> : (view?.scope_explanations ?? data?.classification?.reason_explanations ?? []).map((text, i) => <p key={i}>{text}</p>)}<p>Đây là phân loại phạm vi xử lý, không phải xác minh danh tính bên cho vay hay kết luận hợp đồng hợp pháp.</p></details>
         {data?.classification?.scope === "needs_verification" && <p className="notice">{vi.confirm.warningScope}</p>}
         {data?.classification?.scope === "needs_verification" && data.classification.lender_kind !== "unknown" && <p className="notice">Tài liệu khai báo loại bên cho vay: {({ individual: "cá nhân", pawn_shop: "tiệm cầm đồ", app_lender: "app vay", credit_institution: "tổ chức tín dụng" } as Record<string, string>)[data.classification.lender_kind] ?? data.classification.lender_kind}. Hãy đối chiếu và chọn loại bên cho vay để xác nhận phạm vi; đây không phải xác minh danh tính thực tế.</p>}
         {!!extraction.source_facts?.length && <details className="panel"><summary>Thông tin một phần cần đối chiếu</summary><p>Giữ nguyên phần đã đọc; chưa dùng các đoạn này để tự tạo ngày hoặc dòng tiền.</p>{extraction.source_facts.map((fact, i) => <blockquote key={i}><p>{({term: "Thời hạn vay", signing_date: "Ngày giao kết", disbursement_plan: "Kế hoạch giao tiền"} as Record<string,string>)[fact.field] ?? fact.field} · Trang {fact.evidence.page}</p><p>{fact.evidence.quote}</p><button type="button" onClick={() => setActivePage(fact.evidence.page)}>Xem trang gốc</button></blockquote>)}</details>}
@@ -133,13 +151,13 @@ export default function ConfirmScreen() {
         </fieldset></section>
       <section className="panel" hidden={onlyPending && edits.confirmed_fields?.includes("fields.repayment")}><h2>{vi.confirm.schedule}</h2><blockquote className="evidence">{extraction.fields.repayment.raw_text}</blockquote>
         <fieldset disabled={busy}><DraftEditor label={vi.confirm.schedule} value={repayment as RepaymentDraft} onSave={v => field("repayment", v)} onEditing={editing("repayment")}>{(draft, setDraft) => <RepaymentEditor value={draft} onChange={setDraft} />}</DraftEditor></fieldset></section>
-      <section className="panel"><h2>{vi.confirm.fees}</h2>{!extraction.money_items.length && !extraItems.length && <p>{ui.noFeesFound}</p>}<fieldset disabled={busy}>{[...extraction.money_items, ...extraItems].map(item => <MoneyItemEditor key={item.id} item={item}
-        onEditing={editing(item.id)} onConfirm={() => { if (!hasDraft) acknowledge(`money_items[${item.id}]`); }} confirmed={edits.confirmed_fields?.includes(`money_items[${item.id}]`)} value={edits.money_item_decisions?.find(d => d.id === item.id) ?? decisionFor(item)} onChange={next => change({ ...edits, money_item_decisions: [...(edits.money_item_decisions ?? []).filter(d => d.id !== item.id), next] })} />)}</fieldset></section>
-      {!!extraction.unaccounted_amounts.length && <section className="panel"><h2>{vi.confirm.unknownAmounts}</h2>{extraction.unaccounted_amounts.map(amount => {
+      <section className="panel"><h2>{vi.confirm.fees}</h2>{!extraction.money_items.length && !extraItems.length && <p>{ui.noFeesFound}</p>}<fieldset disabled={busy}>{[...extraction.money_items, ...extraItems].map(item => <div key={item.id} id={`money_items[${item.id}]`} tabIndex={-1}><MoneyItemEditor item={item}
+        onEditing={editing(item.id)} onConfirm={() => { if (!hasDraft) acknowledge(`money_items[${item.id}]`); }} confirmed={edits.confirmed_fields?.includes(`money_items[${item.id}]`)} value={edits.money_item_decisions?.find(d => d.id === item.id) ?? decisionFor(item)} onChange={next => change({ ...edits, money_item_decisions: [...(edits.money_item_decisions ?? []).filter(d => d.id !== item.id), next] })} /></div>)}</fieldset></section>
+      {!!extraction.unaccounted_amounts.length && <section className="panel"><h2>{vi.confirm.unknownAmounts}</h2><p className="muted">Đối chiếu từng khoản với câu gốc: chọn số liệu đã chứa khoản này, thêm khoản thu riêng, hoặc giải thích vì sao không phải tiền phải trả. Không gán phí bằng 0 vào tiền thực nhận.</p>{extraction.unaccounted_amounts.map(amount => {
         const selected = edits.unaccounted_decisions?.find(d => d.id === amount.id);
         function decision(next: NonNullable<Edits["unaccounted_decisions"]>[number]) { change({ ...edits!, unaccounted_decisions: [...(edits!.unaccounted_decisions ?? []).filter(d => d.id !== amount.id), next], money_item_decisions: (edits!.money_item_decisions ?? []).filter(d => d.id !== `m_from_${amount.id}`) }); }
-        return <div className="money-card" key={amount.id}><blockquote className="evidence">{amount.context}</blockquote><Select label={vi.confirm.chooseAction} value={selected?.action}
-          options={{ ignore: "Không phải khoản thu / ghi rõ lý do (kể cả phí bằng 0)", part_of_field: vi.confirm.part, add_as_money_item: vi.confirm.newItem }} onChange={action => {
+        return <div className="money-card" id={`unaccounted[${amount.id}]`} tabIndex={-1} key={amount.id}><blockquote className="evidence">{amount.context}</blockquote><Select label={vi.confirm.chooseAction} value={selected?.action}
+          options={{ ignore: "Không phải tiền phải trả (kể cả phí bằng 0)", part_of_field: vi.confirm.part, add_as_money_item: vi.confirm.newItem }} onChange={action => {
             const item: MoneyItem = { id: `m_from_${amount.id}`, label_in_contract: amount.raw_text, raw_text: amount.raw_text, evidence: { page: amount.page, clause_id: amount.clause_id, quote: amount.raw_text, bbox: null }, amount_kind: "fixed", amount: amount.amount, percent: null, percent_base: null, payee_designated_by_lender: null, frequency: null, occurrences: null, payer: "unknown", payee: "unknown", mandatory: "unclear", refundable: "unclear", timing: "at_disbursement", deducted_from_disbursement: "unclear", nature: "unknown", nature_reason: "", confidence: 0 };
             decision({ id: amount.id, action: action as "ignore" | "part_of_field" | "add_as_money_item", reason: "", field: null, money_item: action === "add_as_money_item" ? Object.fromEntries(Object.entries(item).filter(([key]) => key !== "id")) as typeof item : null });
           }} />
@@ -159,11 +177,13 @@ export default function ConfirmScreen() {
         <button disabled={busy || hasDraft} onClick={() => { const next = { ...edits, confirmed_derived: derived.fields as string[] }; setView(undefined); setEdits(next); }}>{vi.confirm.acceptDerived}</button></section>}
       {warning && <button disabled={busy || hasDraft} onClick={() => { const next = { ...edits, acknowledged_warnings: [...(edits.acknowledged_warnings ?? []), warning] }; setEdits(next); save(next); }}>{vi.confirm.acknowledge}</button>}
       {saved && <section className="panel" role="status"><h2>{vi.confirm.saved}</h2><p>{vi.confirm.awaitingReport}</p>
-        {!!data?.confirmed?.unresolved.length && <p className="notice">{vi.confirm.unresolved}: {data.confirmed.unresolved.map(u => u.field).join(", ")}</p>}
+        {!!data?.confirmed?.unresolved.length && <p className="notice">{vi.confirm.unresolved}: {data.confirmed.unresolved.map(u => fieldLabel(u.field)).join(", ")}</p>}
         <Link to={`/sessions/${sessionId}/report`}>{vi.confirm.goReport}</Link></section>}
-      {hasDraft && <p role="status" className="notice">{ui.unsaved}</p>}
-      <div className="sticky"><label><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} />{vi.confirm.confirmAll}</label>
-        <div className="actions"><button className="primary" disabled={!accepted || busy || hasDraft || !view || view.pending_count > 0} onClick={() => save()}>{busy ? vi.confirm.saving : vi.confirm.submit}</button></div></div>
+      <div className="sticky confirm-actions"><label className="consent-line"><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} />{vi.confirm.confirmAll}</label>
+        <div className="actions"><button className="primary" aria-describedby={confirmReason ? "confirm-reason" : undefined} disabled={!accepted || busy || hasDraft || !view || view.pending_count > 0} onClick={() => save()}>{busy ? vi.confirm.saving : vi.confirm.submit}</button></div>
+        {confirmReason && <p id="confirm-reason" role="status" className="muted">{confirmReason}</p>}
+        {!!view?.pending?.length && <div className="pending-links" aria-label="Chuyển đến mục cần xác nhận">{view.pending.map(path => <button key={path} onClick={() => goToPending(path)}>{fieldLabel(path)}</button>)}</div>}
+      </div>
     </>}
     {data && !extraction && <p role="status">{vi.confirm.noExtraction}</p>}
   </SplitPane></IntakeLayout>;

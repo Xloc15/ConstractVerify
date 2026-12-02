@@ -99,7 +99,9 @@ def test_replay_roundtrip(tmp_path):
     from app.platform.llm.fake import FakeLLM
 
     inner = FakeLLM({"HeadlineOutput": {"headline": "ok"}})
-    RecordingLLM(inner, tmp_path).complete(prompt="p", response_model=HeadlineOutput)
+    RecordingLLM(inner, tmp_path, synthetic_only=True).complete(
+        prompt="p", response_model=HeadlineOutput
+    )
     replay = ReplayLLM(tmp_path)
     assert replay.complete(prompt="p", response_model=HeadlineOutput).headline == "ok"
     with pytest.raises(AppError, match="LLM_REPLAY_MISS"):

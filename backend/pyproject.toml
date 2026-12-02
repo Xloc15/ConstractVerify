@@ -16,7 +16,6 @@ dependencies = [
     "openai>=1.68",
     "httpx>=0.27",
     "python-dotenv>=1.0",
-    "tesserocr==2.13.0",
 ]
 
 [dependency-groups]

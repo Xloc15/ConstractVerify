@@ -37,7 +37,15 @@ class Settings:
     extraction_transport: str = field(
         default_factory=lambda: _env("EXTRACTION_TRANSPORT", "compact")
     )
-    """ocr | compact | legacy. Only real extraction; old replay caches retain their own format."""
+    """vision_pages | compact | legacy. Old replay caches retain their own format."""
+    vision_image_models: str = field(default_factory=lambda: _env("VISION_IMAGE_MODELS"))
+    vision_request_budget_s: float = field(
+        default_factory=lambda: float(_env("VISION_REQUEST_BUDGET_S", "90"))
+    )
+    vision_request_max_calls: int = field(
+        default_factory=lambda: int(_env("VISION_REQUEST_MAX_CALLS", "0"))
+    )
+    vision_concurrency: int = field(default_factory=lambda: int(_env("VISION_CONCURRENCY", "2")))
     extraction_mode: str = field(default_factory=lambda: _env("EXTRACTION_MODE", "fixture"))
     """fixture (trả extraction.json theo ảnh fixture) | real (gọi Vision LLM)."""
     demo_mode: bool = field(default_factory=lambda: _bool("DEMO_MODE"))
@@ -75,6 +83,7 @@ class Settings:
     replay_dir: Path = field(
         default_factory=lambda: Path(_env("REPLAY_DIR") or REPO_ROOT / "demo/cache/llm")
     )
+    replay_synthetic_only: bool = field(default_factory=lambda: _bool("REPLAY_SYNTHETIC_ONLY"))
     record_replay: bool = field(default_factory=lambda: _bool("RECORD_REPLAY"))
     session_dir: Path = field(
         default_factory=lambda: Path(

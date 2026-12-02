@@ -26,6 +26,7 @@ from app.contracts.enums import (
     UnaccountedAction,
     ValueSource,
 )
+from app.contracts.explanation import IntakeExplanation
 from app.contracts.extraction import (
     InterestTerms,
     MoneyItemData,
@@ -184,7 +185,27 @@ class ConfirmedLoanInfo(FrozenContractModel):
     # Còn thiếu
     unresolved: tuple[UnresolvedField, ...] = ()
 
-    HASH_EXCLUDE: ClassVar[set[str]] = {"version", "hash"}
+    intake_explanation: IntakeExplanation | None = None
+    """Code-owned XAI metadata, bound to version/hash; not an input to calculations."""
+
+    HASH_EXCLUDE: ClassVar[set[str]] = {"version", "hash", "intake_explanation"}
+
+    @model_validator(mode="after")
+    def _explanation_binding(self):
+        trace = self.intake_explanation
+        if trace is not None and (
+            trace.extraction_id != self.extraction_id
+            or trace.confirmed_version != self.version
+            or trace.confirmed_hash != self.hash
+            or trace.classification_hash != self.classification_hash
+            or any(
+                f.extraction_id != self.extraction_id or f.confirmed_version != self.version
+                for f in trace.fields
+            )
+            or any(c.version > self.version for c in trace.changes)
+        ):
+            raise ValueError("Intake explanation belongs to a different confirmation")
+        return self
 
     def compute_hash(self) -> str:
         """Hash đúng quy ước §7. Module `confirm` gọi hàm này để điền `hash`."""

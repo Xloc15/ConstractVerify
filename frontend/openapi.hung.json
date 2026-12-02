@@ -1104,6 +1104,14 @@
             "type": "boolean",
             "title": "Conflict"
           },
+          "reason_explanations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reason Explanations",
+            "default": []
+          },
           "reason_codes": {
             "items": {
               "type": "string"
@@ -1164,6 +1172,14 @@
             "type": "boolean",
             "title": "Conflict"
           },
+          "reason_explanations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reason Explanations",
+            "default": []
+          },
           "reason_codes": {
             "items": {
               "type": "string"
@@ -1186,6 +1202,7 @@
           "scope",
           "rule_set",
           "conflict",
+          "reason_explanations",
           "reason_codes",
           "input_hash"
         ],
@@ -1431,6 +1448,33 @@
             ],
             "title": "Derived"
           },
+          "additional_explanations": {
+            "items": {
+              "$ref": "#/components/schemas/FieldExplanation-Output"
+            },
+            "type": "array",
+            "title": "Additional Explanations",
+            "default": []
+          },
+          "classification_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification Hash"
+          },
+          "scope_explanations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scope Explanations",
+            "default": []
+          },
           "confidence_threshold": {
             "type": "number",
             "title": "Confidence Threshold",
@@ -1446,9 +1490,47 @@
           "pending",
           "fields",
           "derived",
+          "additional_explanations",
+          "classification_hash",
+          "scope_explanations",
           "confidence_threshold"
         ],
         "title": "ConfirmView"
+      },
+      "ConfirmationChange": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "before_json": {
+            "type": "string",
+            "title": "Before Json"
+          },
+          "after_json": {
+            "type": "string",
+            "title": "After Json"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "path",
+          "before_json",
+          "after_json",
+          "source"
+        ],
+        "title": "ConfirmationChange"
       },
       "ConfirmedLoanInfo-Input": {
         "properties": {
@@ -1529,6 +1611,16 @@
             "type": "array",
             "title": "Unresolved",
             "default": []
+          },
+          "intake_explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeExplanation-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -1634,6 +1726,16 @@
             "type": "array",
             "title": "Unresolved",
             "default": []
+          },
+          "intake_explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeExplanation-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -1658,7 +1760,8 @@
           "breach_penalty",
           "prepayment",
           "signature_blocks",
-          "unresolved"
+          "unresolved",
+          "intake_explanation"
         ],
         "title": "ConfirmedLoanInfo",
         "description": "Bất biến; mỗi lần sửa tạo version mới. `hash` không tính `version` và `hash`."
@@ -2968,6 +3071,22 @@
             "title": "Recovery Issues",
             "default": []
           },
+          "source_units": {
+            "items": {
+              "$ref": "#/components/schemas/SourceUnit-Input"
+            },
+            "type": "array",
+            "title": "Source Units",
+            "default": []
+          },
+          "source_facts": {
+            "items": {
+              "$ref": "#/components/schemas/SourceFact-Input"
+            },
+            "type": "array",
+            "title": "Source Facts",
+            "default": []
+          },
           "evidence_review_pages": {
             "items": {
               "type": "integer"
@@ -3076,6 +3195,22 @@
             "title": "Recovery Issues",
             "default": []
           },
+          "source_units": {
+            "items": {
+              "$ref": "#/components/schemas/SourceUnit-Output"
+            },
+            "type": "array",
+            "title": "Source Units",
+            "default": []
+          },
+          "source_facts": {
+            "items": {
+              "$ref": "#/components/schemas/SourceFact-Output"
+            },
+            "type": "array",
+            "title": "Source Facts",
+            "default": []
+          },
           "evidence_review_pages": {
             "items": {
               "type": "integer"
@@ -3102,9 +3237,213 @@
           "contract_type_signals",
           "page_readings",
           "recovery_issues",
+          "source_units",
+          "source_facts",
           "evidence_review_pages"
         ],
         "title": "ExtractionResult"
+      },
+      "FieldExplanation-Input": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "original_value_json": {
+            "type": "string",
+            "title": "Original Value Json"
+          },
+          "current_value_json": {
+            "type": "string",
+            "title": "Current Value Json"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source"
+          },
+          "changed_from_extraction": {
+            "type": "boolean",
+            "title": "Changed From Extraction"
+          },
+          "source_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Text"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceReference-Input"
+            },
+            "type": "array",
+            "title": "Sources",
+            "default": []
+          },
+          "component_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Component Paths",
+            "default": []
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reason Codes",
+            "default": []
+          },
+          "dependency_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dependency Paths",
+            "default": []
+          },
+          "confirmed_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "extraction_id",
+          "original_value_json",
+          "current_value_json",
+          "source",
+          "changed_from_extraction"
+        ],
+        "title": "FieldExplanation"
+      },
+      "FieldExplanation-Output": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "original_value_json": {
+            "type": "string",
+            "title": "Original Value Json"
+          },
+          "current_value_json": {
+            "type": "string",
+            "title": "Current Value Json"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "user_edited",
+              "derived"
+            ],
+            "title": "Source"
+          },
+          "changed_from_extraction": {
+            "type": "boolean",
+            "title": "Changed From Extraction"
+          },
+          "source_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Text"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceReference-Output"
+            },
+            "type": "array",
+            "title": "Sources",
+            "default": []
+          },
+          "component_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Component Paths",
+            "default": []
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reason Codes",
+            "default": []
+          },
+          "dependency_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dependency Paths",
+            "default": []
+          },
+          "confirmed_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "extraction_id",
+          "original_value_json",
+          "current_value_json",
+          "source",
+          "changed_from_extraction",
+          "source_text",
+          "sources",
+          "component_paths",
+          "reason_codes",
+          "dependency_paths",
+          "confirmed_version"
+        ],
+        "title": "FieldExplanation"
       },
       "FieldStatus": {
         "type": "string",
@@ -5284,6 +5623,146 @@
         ],
         "title": "InconsistencyType"
       },
+      "IntakeExplanation-Input": {
+        "properties": {
+          "explanation_version": {
+            "type": "string",
+            "const": "intake-v1",
+            "title": "Explanation Version",
+            "default": "intake-v1"
+          },
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "confirmed_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Confirmed Version"
+          },
+          "confirmed_hash": {
+            "type": "string",
+            "title": "Confirmed Hash"
+          },
+          "classification_hash": {
+            "type": "string",
+            "title": "Classification Hash"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldExplanation-Input"
+            },
+            "type": "array",
+            "title": "Fields",
+            "default": []
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmationChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "default": []
+          },
+          "dispositions_json": {
+            "type": "string",
+            "title": "Dispositions Json",
+            "default": "{}"
+          },
+          "history_truncated": {
+            "type": "boolean",
+            "title": "History Truncated",
+            "default": false
+          },
+          "history_complete": {
+            "type": "boolean",
+            "title": "History Complete",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "extraction_id",
+          "confirmed_version",
+          "confirmed_hash",
+          "classification_hash"
+        ],
+        "title": "IntakeExplanation"
+      },
+      "IntakeExplanation-Output": {
+        "properties": {
+          "explanation_version": {
+            "type": "string",
+            "const": "intake-v1",
+            "title": "Explanation Version",
+            "default": "intake-v1"
+          },
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "confirmed_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Confirmed Version"
+          },
+          "confirmed_hash": {
+            "type": "string",
+            "title": "Confirmed Hash"
+          },
+          "classification_hash": {
+            "type": "string",
+            "title": "Classification Hash"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldExplanation-Output"
+            },
+            "type": "array",
+            "title": "Fields",
+            "default": []
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmationChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "default": []
+          },
+          "dispositions_json": {
+            "type": "string",
+            "title": "Dispositions Json",
+            "default": "{}"
+          },
+          "history_truncated": {
+            "type": "boolean",
+            "title": "History Truncated",
+            "default": false
+          },
+          "history_complete": {
+            "type": "boolean",
+            "title": "History Complete",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "explanation_version",
+          "extraction_id",
+          "confirmed_version",
+          "confirmed_hash",
+          "classification_hash",
+          "fields",
+          "changes",
+          "dispositions_json",
+          "history_truncated",
+          "history_complete"
+        ],
+        "title": "IntakeExplanation"
+      },
       "IntakeSnapshot": {
         "properties": {
           "schema_version": {
@@ -6297,7 +6776,8 @@
             "type": "string",
             "enum": [
               "pdf_text",
-              "ocr"
+              "ocr",
+              "vision"
             ],
             "title": "Method"
           },
@@ -6329,6 +6809,59 @@
             },
             "type": "array",
             "title": "Quality Issues"
+          },
+          "reader_attempts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reader Attempts"
+          },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit",
+            "default": false
+          },
+          "reader_metrics": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Reader Metrics"
+          },
+          "reader_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Model"
+          },
+          "image_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Sha256"
+          },
+          "reader_prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Prompt Version"
           }
         },
         "additionalProperties": false,
@@ -6340,7 +6873,13 @@
           "characters",
           "clause_ids",
           "article_labels",
-          "quality_issues"
+          "quality_issues",
+          "reader_attempts",
+          "cache_hit",
+          "reader_metrics",
+          "reader_model",
+          "image_sha256",
+          "reader_prompt_version"
         ],
         "title": "PageReadSummary"
       },
@@ -6354,7 +6893,8 @@
             "type": "string",
             "enum": [
               "pdf_text",
-              "ocr"
+              "ocr",
+              "vision"
             ],
             "title": "Method"
           },
@@ -6386,6 +6926,59 @@
             },
             "type": "array",
             "title": "Quality Issues"
+          },
+          "reader_attempts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reader Attempts"
+          },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit",
+            "default": false
+          },
+          "reader_metrics": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Reader Metrics"
+          },
+          "reader_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Model"
+          },
+          "image_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Sha256"
+          },
+          "reader_prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Prompt Version"
           },
           "raw_text": {
             "type": "string",
@@ -6420,7 +7013,8 @@
             "type": "string",
             "enum": [
               "pdf_text",
-              "ocr"
+              "ocr",
+              "vision"
             ],
             "title": "Method"
           },
@@ -6453,6 +7047,59 @@
             "type": "array",
             "title": "Quality Issues"
           },
+          "reader_attempts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reader Attempts"
+          },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit",
+            "default": false
+          },
+          "reader_metrics": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Reader Metrics"
+          },
+          "reader_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Model"
+          },
+          "image_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Sha256"
+          },
+          "reader_prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Prompt Version"
+          },
           "raw_text": {
             "type": "string",
             "title": "Raw Text"
@@ -6475,6 +7122,12 @@
           "clause_ids",
           "article_labels",
           "quality_issues",
+          "reader_attempts",
+          "cache_hit",
+          "reader_metrics",
+          "reader_model",
+          "image_sha256",
+          "reader_prompt_version",
           "raw_text",
           "uncertain_lines"
         ],
@@ -7527,6 +8180,16 @@
             "type": "boolean",
             "title": "Confirmed",
             "default": false
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FieldExplanation-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -7540,7 +8203,8 @@
           "page",
           "quote",
           "confidence",
-          "confirmed"
+          "confirmed",
+          "explanation"
         ],
         "title": "ReviewItem"
       },
@@ -8259,6 +8923,410 @@
           "reason"
         ],
         "title": "SkippedTrap"
+      },
+      "SourceFact-Input": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Input"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "partial",
+              "not_applicable",
+              "needs_review"
+            ],
+            "title": "State",
+            "default": "partial"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "evidence"
+        ],
+        "title": "SourceFact"
+      },
+      "SourceFact-Output": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Output"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "partial",
+              "not_applicable",
+              "needs_review"
+            ],
+            "title": "State",
+            "default": "partial"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "evidence",
+          "state"
+        ],
+        "title": "SourceFact"
+      },
+      "SourceReference-Input": {
+        "properties": {
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Input"
+          },
+          "location_checked": {
+            "type": "boolean",
+            "title": "Location Checked"
+          },
+          "context_only": {
+            "type": "boolean",
+            "title": "Context Only",
+            "default": true
+          },
+          "reading_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading Method"
+          },
+          "reader_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Model"
+          },
+          "image_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "extraction_id",
+          "evidence",
+          "location_checked"
+        ],
+        "title": "SourceReference"
+      },
+      "SourceReference-Output": {
+        "properties": {
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Output"
+          },
+          "location_checked": {
+            "type": "boolean",
+            "title": "Location Checked"
+          },
+          "context_only": {
+            "type": "boolean",
+            "title": "Context Only",
+            "default": true
+          },
+          "reading_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading Method"
+          },
+          "reader_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Model"
+          },
+          "image_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "extraction_id",
+          "evidence",
+          "location_checked",
+          "context_only",
+          "reading_method",
+          "reader_model",
+          "image_sha256"
+        ],
+        "title": "SourceReference"
+      },
+      "SourceUnit-Input": {
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Input"
+          },
+          "line_start": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Line Start"
+          },
+          "line_end": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Line End"
+          },
+          "article": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article"
+          },
+          "provision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provision"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lender",
+                  "borrower"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "party_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Label"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "content",
+              "party",
+              "option",
+              "header_footer"
+            ],
+            "title": "Kind",
+            "default": "content"
+          },
+          "selection": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "selected",
+                  "not_applicable",
+                  "unresolved"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "References"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "evidence",
+          "line_start",
+          "line_end"
+        ],
+        "title": "SourceUnit"
+      },
+      "SourceUnit-Output": {
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Output"
+          },
+          "line_start": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Line Start"
+          },
+          "line_end": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Line End"
+          },
+          "article": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article"
+          },
+          "provision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provision"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lender",
+                  "borrower"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "party_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Label"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "content",
+              "party",
+              "option",
+              "header_footer"
+            ],
+            "title": "Kind",
+            "default": "content"
+          },
+          "selection": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "selected",
+                  "not_applicable",
+                  "unresolved"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "References"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "evidence",
+          "line_start",
+          "line_end",
+          "article",
+          "provision",
+          "owner",
+          "party_label",
+          "kind",
+          "selection",
+          "references"
+        ],
+        "title": "SourceUnit"
       },
       "Term-Input": {
         "properties": {

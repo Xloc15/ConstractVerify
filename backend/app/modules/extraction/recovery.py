@@ -2,7 +2,7 @@
 Scope signals without evidence remain unverified.
 
 Never retain an invalid value, invent a quote, or silently drop a fee. Recovery
-requires code-owned OCR clauses and a valid compact envelope. Provider/network,
+requires code-owned source clauses and a valid compact envelope. Provider/network,
 unreadable pages, ungrounded fees and malformed JSON remain explicit errors.
 """
 

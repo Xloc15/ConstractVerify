@@ -12,11 +12,11 @@ export default function PageList({ files, onChange }: { files: File[]; onChange:
   function move(index: number, direction: number) {
     const next = [...files]; [next[index], next[index + direction]] = [next[index + direction], next[index]]; onChange(next);
   }
-  return <div>{files.map((file, index) => <div className="file-row" key={`${file.name}-${index}`}>
+  return <div className="file-list">{files.map((file, index) => <div className="file-row" key={`${file.name}-${index}`}>
     <Thumbnail file={file} /><span className="filename">{index + 1}. {file.name}</span>
     <button type="button" disabled={!index} onClick={() => move(index, -1)} aria-label={vi.upload.up}>↑</button>
     <button type="button" disabled={index === files.length - 1} onClick={() => move(index, 1)} aria-label={vi.upload.down}>↓</button>
-    <label>{ui.replace}<input type="file" accept="image/jpeg,image/png,image/heic,image/heif,application/pdf,.heic,.heif" onChange={e => { const replacement = e.target.files?.[0]; if (replacement) onChange(files.map((f, i) => i === index ? replacement : f)); e.target.value = ""; }} /></label>
+    <label className="replace-file"><span>{ui.replace}</span><input type="file" accept="image/jpeg,image/png,image/heic,image/heif,application/pdf,.heic,.heif" onChange={e => { const replacement = e.target.files?.[0]; if (replacement) onChange(files.map((f, i) => i === index ? replacement : f)); e.target.value = ""; }} /></label>
     <button type="button" onClick={() => onChange(files.filter((_, i) => i !== index))}>{vi.upload.remove}</button>
   </div>)}</div>;
 }

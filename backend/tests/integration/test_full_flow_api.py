@@ -229,6 +229,9 @@ def test_real_provider_503_then_manual_retry_preserves_upload(client):
         httpx.Client(transport=httpx.MockTransport(handle)) as http,
         patch("app.platform.llm.providers.gemini.time.sleep"),
     ):
+        from app.modules.extraction.config import ExtractionConfig
+
+        pipeline.extraction_config = ExtractionConfig(transport="legacy")
         pipeline.vision_llm = GeminiClient(api_key="test", model="test", client=http)
         pipeline.vision_llm.compact_extraction = False
         sid = client.post("/api/sessions").json()["session_id"]
@@ -280,6 +283,9 @@ def test_duplicate_extraction_is_rejected_without_second_model_call(client):
 
     sid, _ = scan(client, "case01_clean", "individual")
     pipeline.extraction_mode = "real"
+    from app.modules.extraction.config import ExtractionConfig
+
+    pipeline.extraction_config = ExtractionConfig(transport="legacy")
     pipeline.vision_llm = BlockingClient()
     path = f"/api/sessions/{sid}/extraction"
     with ThreadPoolExecutor(1) as executor:

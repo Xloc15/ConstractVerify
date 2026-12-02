@@ -17,6 +17,7 @@ from app.contracts.loan import (
 )
 
 from .linking import valid_link
+from .provenance import attach, selected
 from .review import build as review_view
 from .schedule import advance, expand
 from .validation import checked_overrides
@@ -49,6 +50,8 @@ def run(
         raise AppError("CONFIRM_RECLASSIFY_REQUIRED", "Pipeline cần phân loại lại bên cho vay.")
     overrides = checked_overrides(edits.field_overrides)
     view = review_view(extraction, edits, previous, overrides)
+    view.classification_hash = classification.input_hash
+    view.scope_explanations = list(classification.reason_explanations)
     if preview:
         if not view.pending_count:
             try:
@@ -70,27 +73,9 @@ def run(
         raise AppError(
             "CONFIRM_REVIEW_REQUIRED", "Còn mục cần bạn xác nhận.", view.model_dump(mode="json")
         )
-    mapping = {"interest": "stated_interest"}
     values, sources = {}, {}
     for name in type(extraction.fields).model_fields:
-        original = getattr(extraction.fields, name)
-        prev_name = mapping.get(name, name)
-        prev_value = getattr(previous, prev_name, None) if previous else None
-        values[name] = overrides.get(
-            name,
-            prev_value.value
-            if prev_value is not None and hasattr(prev_value, "value")
-            else original.value,
-        )
-        sources[name] = (
-            "user_edited"
-            if name in overrides
-            else (
-                prev_value.source
-                if prev_value is not None and hasattr(prev_value, "source")
-                else "extracted"
-            )
-        )
+        values[name], sources[name] = selected(extraction, previous, overrides, name)
     schedule_anchor_changed = (
         previous is not None
         and previous.repayment_schedule.source == "derived"
@@ -392,4 +377,5 @@ def run(
         unresolved=tuple(unresolved),
     )
     result = ConfirmedLoanInfo.model_validate(payload)
-    return result.model_copy(update={"hash": result.compute_hash()})
+    result = result.model_copy(update={"hash": result.compute_hash()})
+    return attach(extraction, classification, edits, previous, result)

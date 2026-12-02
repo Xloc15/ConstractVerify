@@ -3,6 +3,7 @@
 from typing import Any
 
 from app.contracts.base import ContractModel
+from app.contracts.explanation import FieldExplanation
 
 
 class ReviewItem(ContractModel):
@@ -15,6 +16,7 @@ class ReviewItem(ContractModel):
     quote: str | None = None
     confidence: float | None = None
     confirmed: bool = False
+    explanation: FieldExplanation | None = None
 
 
 class ConfirmView(ContractModel):
@@ -24,4 +26,7 @@ class ConfirmView(ContractModel):
     pending: list[str]
     fields: list[ReviewItem]
     derived: dict[str, Any] | None = None
+    additional_explanations: list[FieldExplanation] = []
+    classification_hash: str | None = None
+    scope_explanations: list[str] = []
     confidence_threshold: float = 0.8  # provisional display threshold, not a correctness score

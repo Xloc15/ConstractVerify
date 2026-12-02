@@ -7,7 +7,7 @@ export const reviewText = {
   limited: "Các ghi chú dưới đây không phải kết luận vi phạm pháp luật. Chỉ áp dụng nghĩa vụ thuộc nhánh đã được các bên lựa chọn.",
   missingMoney: "Chưa đủ dữ liệu để tính lãi suất; nội dung điều khoản vẫn được giữ để đối chiếu.",
   unknownScope: "Loại tài sản hoặc bên cho vay chưa được xác định đầy đủ; phạm vi pháp lý cần xác minh.",
-  uncertain: "Có dòng OCR cần đối chiếu ảnh gốc; không xem đây là rà soát đầy đủ tài liệu.",
+  uncertain: "Có dòng văn bản cần đối chiếu ảnh gốc; không xem đây là rà soát đầy đủ tài liệu.",
   coverage: (checked: number, total: number) => `Đã ghi nhận xử lý ${checked}/${total} đoạn văn bản. Số đoạn không phải tỷ lệ chính xác pháp lý.`,
   legacy: "Chưa có dữ liệu về phạm vi rà soát; không thể xác nhận đã kiểm tra đầy đủ.",
   states: {pending:"Phân tích đang chờ hoặc đang chạy.",completed_with_findings:"Đã xử lý các đoạn trong phạm vi và có nội dung cần chú ý.",completed_no_findings:"Đã xử lý các đoạn trong phạm vi; chưa phát hiện vấn đề theo tiêu chí đã kiểm tra. Không phải xác nhận hợp đồng hợp pháp.",partial:"Rà soát chưa đầy đủ; xem bằng chứng và các giới hạn bên dưới.",error:"Phân tích điều khoản gặp lỗi.",timeout:"Hết thời gian chờ phân tích điều khoản.",skipped:"Phân tích điều khoản không được thực hiện."} as Record<string,string>,

@@ -207,3 +207,62 @@ it("shows retained partial source facts on confirmation", async () => {
   expect(screen.getByText("Thời hạn vay: .... (một) năm")).toBeInTheDocument();
   expect(screen.getByText(/Tài liệu khai báo loại bên cho vay/)).toBeInTheDocument();
 });
+
+
+it("reopens confirmed values without resending them as user overrides", async () => {
+  const previous = (await import("../../backend/tests/fixtures/cases/case01_clean/confirmed.json")).default;
+  api.snapshot.mockResolvedValue({ session_id: "s1", status: "confirmed", extraction: raw,
+    classification: { scope: "in_scope", lender_kind_user: "individual", lender_kind: "individual" },
+    confirmed: { ...previous, amount_received: { ...previous.amount_received, value: 9000000, source: "user_edited" } } });
+  api.review.mockResolvedValue({ extraction_id: raw.extraction_id, pending_count: 0, pending: [], fields: [] });
+  render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen />} /></Routes></MemoryRouter>);
+  expect(await screen.findByText("9.000.000")).toBeInTheDocument();
+  await waitFor(() => expect(api.review).toHaveBeenCalled());
+  const edits = api.review.mock.calls[0][1];
+  expect(edits.based_on_version).toBe(previous.version);
+  expect(edits.field_overrides).toEqual({});
+});
+
+it("links a pending confirmation to its visible source field without accepting it", async () => {
+  confirmation();
+  await screen.findByRole("button", { name: "Lịch trả", exact: true });
+  const scroll = vi.fn();
+  HTMLElement.prototype.scrollIntoView = scroll;
+  fireEvent.click(screen.getByRole("button", { name: "Lịch trả", exact: true }));
+  await waitFor(() => expect(document.activeElement).toBe(document.getElementById("fields.repayment")));
+  expect(scroll).toHaveBeenCalled();
+  expect(api.confirm).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: text.confirm.submit })).toHaveAttribute("aria-describedby", "confirm-reason");
+});
+
+it("tracks actual upload callbacks and preserves selected files after extraction fails", async () => {
+  let fail: (error: Error) => void = () => {};
+  api.scan.mockImplementation((_files, _lender, _signal, onPages, onPrepared) => {
+    onPrepared({ originalBytes: 100, preparedBytes: 90, fallbackNames: [], files: [] });
+    onPages({ session_id: "stage-test", page_quality: [] });
+    return new Promise((_resolve, reject) => { fail = reject; });
+  });
+  const { container } = render(<MemoryRouter><UploadScreen /></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText(text.upload.choose), { target: { files: [png("giu-lai.png")] } });
+  chooseLender(); fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: text.upload.start }));
+  await waitFor(() => expect(container.querySelector('.analysis-progress [aria-current="step"]')).toHaveTextContent("Đọc và trích xuất dữ liệu"));
+  fail(new ApiError("TIMEOUT", "Dịch vụ đọc tài liệu chưa phản hồi."));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Dịch vụ đọc tài liệu chưa phản hồi.");
+  expect(screen.getByText(/giu-lai.png/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: text.upload.start })).toBeEnabled();
+});
+
+it("keeps reviewed inputs when retrying a failed confirmation instead of reloading the session", async () => {
+  api.confirm.mockRejectedValue(new ApiError("TEMPORARY", "Máy chủ tạm thời chưa lưu được dữ liệu."));
+  confirmation();
+  await acceptFields();
+  fireEvent.click(screen.getByLabelText(text.confirm.confirmAll));
+  fireEvent.click(screen.getByRole("button", {name:text.confirm.submit}));
+  const retry = await screen.findByRole("button", {name:"Kiểm tra lại dữ liệu"});
+  fireEvent.click(retry);
+  await waitFor(() => expect(screen.getByRole("button", {name:text.confirm.submit})).toBeEnabled());
+  expect(api.snapshot).toHaveBeenCalledTimes(1);
+  expect(api.review.mock.calls.at(-1)?.[1].confirmed_fields).toHaveLength(5);
+  expect(api.confirm).toHaveBeenCalledTimes(1);
+});

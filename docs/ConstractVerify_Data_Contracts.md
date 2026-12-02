@@ -922,3 +922,13 @@ Kiểm tra bằng code trước khi trả lời (tối đa 2 lượt gọi, lư�
 `clause_id` ∈ điều khoản của phiên, `chunk_id` ∈ căn cứ báo cáo đã trích, khóa glossary có thật, mọi
 con số trong câu trả lời có trong ngữ cảnh hoặc trong câu hỏi. Lỗi mã: `REPORT_NOT_READY` (409),
 `CHAT_LIMIT_REACHED` (429, `CHAT_MAX_QUESTIONS`, mặc định 20), `LLM_NOT_CONFIGURED` (503).
+
+## Phần mở rộng XAI đầu vào (2026-12-02)
+
+Schema bổ sung ở `contracts/explanation.py`; xem `Hung/XAI_INTAKE_V1.md`.
+`ConfirmedLoanInfo.intake_explanation` mặc định null; metadata này không tham gia hash nghiệp vụ (`HASH_EXCLUDE` thêm `intake_explanation`). Bundle gắn extraction_id, confirmed_version/hash, classification_hash. Không thay đổi công thức, luật hoặc chữ ký bàn giao. `ConfirmView` bổ sung explanation cho từng trường, additional_explanations, classification_hash và scope_explanations. Classification bổ sung reason_explanations từ template đã được chọn.
+Nguồn đã khớp vị trí vẫn chỉ là ngữ cảnh, không chứng minh từng thành phần hay hiệu lực pháp lý. OpenAPI/types phải được sinh lại khi schema đổi.
+
+## Vision theo trang (2026-12-02)
+
+PageReadSummary.method thêm vision; reader_model/image_sha256/reader_prompt_version và reader_attempts có default. SourceReference thêm reading_method/reader_model/image_sha256 có default. Nguồn vẫn chỉ kiểm vị trí, không xác minh nghĩa/ảnh. Không đổi ConfirmedLoanInfo business hash. Xem Hung/VISION_XAI_PAGES.md.

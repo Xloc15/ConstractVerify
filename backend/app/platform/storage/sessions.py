@@ -24,6 +24,8 @@ from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
 from app.contracts.report import Report
 from app.contracts.session_api import StepTiming
 
+from .reading_cache import ReadingCache
+
 TIMINGS_LIMIT = 200
 
 
@@ -54,6 +56,7 @@ class Session:
     report: Report | None = None
     report_key: tuple | None = None
     error: dict | None = None
+    reading_cache: ReadingCache = field(default_factory=ReadingCache)
     timings: list[StepTiming] = field(default_factory=list)
     """Thời gian từng bước (A2). Giới hạn TIMINGS_LIMIT bản ghi, xóa cùng phiên."""
     timings_truncated: bool = False
@@ -166,6 +169,7 @@ class SessionStore:
     def _dispose(self, session: Session) -> None:
         with session.lock:
             session.deleted = True
+            session.reading_cache.close()
             session.generation += 1
             task = session.clause_task
             if task is not None:

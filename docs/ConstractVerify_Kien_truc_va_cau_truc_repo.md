@@ -417,3 +417,19 @@ unaccounted_amounts để Confirm buộc xử lý. Tín hiệu scope bị loại
 tự áp luật dân sự; aggregate giữ partial thay SAFE. Không đổi ConfirmedLoanInfo
 hay hash/tính toán. Metadata này không chứng minh dữ liệu đã được người duyệt.
 Chi tiết: [FIX-007](Hung/FIX007_EXTRACTION_RECOVERY_2026-12-01.md).
+
+
+## XAI đầu vào — triển khai đợt 1 (2026-12-02)
+
+Giữ nguyên luồng pipeline. Hưng dựng metadata truy nguồn trong module confirm, lưu cùng ConfirmedLoanInfo và trình bày ở ConfirmScreen. Không thêm request LLM, worker, endpoint hoặc storage riêng. Metadata có version/hash và không làm thay đổi hash tính toán. Lộc nối tiếp trace tính toán/luật/báo cáo trong đợt riêng; xem `Hung/XAI_INTAKE_V1.md` để biết giới hạn và hợp đồng bàn giao.
+
+## Vision theo trang — nhánh tùy chọn (2026-12-02)
+
+Giữ 9 module; extraction nội bộ đọc từng ảnh qua client được truyền, sau đó trích xuất facts từ toàn văn. Factory đăng ký vision_pages; platform quản ngân sách context-local và replay v4. OCR/compact/legacy giữ lại. Lộc review file dùng chung và nhãn nguồn ReportScreen. Xem Hung/VISION_XAI_PAGES.md.
+
+
+## Cập nhật Vision sau review PR #11 — 02/12/2026
+
+Không còn engine OCR local/Tesseract. `compact` là Vision trực tiếp mặc định trong giai đoạn benchmark; `vision_pages` đọc ảnh song song giới hạn 1–3, ưu tiên lớp chữ PDF hợp lệ, rồi dùng TEXT_LLM trích facts. ExtractionConfig được truyền từ composition root, cache đọc trang do SessionStore sở hữu và xóa khi thay tài liệu/xóa phiên/TTL. Budget dùng chung mọi provider, bao gồm schema fallback; timeout mỗi request bị chặn theo thời gian còn lại. Không hủy kết quả hợp lệ đã hoàn tất vì quá hạn ở bước cuối.
+
+Metadata thêm `reader_metrics` và `cache_hit`; giữ `reader_attempts` và enum `ocr` chỉ để đọc dữ liệu/replay lịch sử. Runtime mới không sinh method OCR. Không đổi luật, công thức hoặc ngưỡng verified. Xem `docs/Hung/BAO_CAO_VISION_HARDENING_2026-12-02.md`.
