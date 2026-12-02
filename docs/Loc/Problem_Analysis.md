@@ -8,6 +8,24 @@
 - Lưu ý: chẩn đoán lỗi AI ở mục A1 suy ra từ việc đọc code, **chưa có log chạy thật**. Cần làm
   bước đo (A1, bước 1) để khẳng định.
 
+## Trạng thái khắc phục — cập nhật 02/12/2026
+
+Áp dụng cho phần **A. Vấn đề hệ thống** (phần B UI/UX tạm hoãn). Code nằm ở PR #12
+(`fix/known-issues`, đã gộp PR #11 của Hưng). Ký hiệu: ✅ đã khắc phục · 🟡 một phần · ⏳ chưa làm
+· ❌ không làm (đổi hướng).
+
+| Mục | Trạng thái | Đã làm | Còn lại |
+|---|---|---|---|
+| A1. Token và lỗi AI | 🟡 | Số đo mỗi lượt gọi (step, phase, token, thời gian); chế độ `vision_pages`; gỡ OCR local | Benchmark API thật; nới kiểm tra trang; đổi thứ tự model; giảm ảnh |
+| A2. Số liệu hiệu năng | 🟡 | Timings 11 bước theo phiên + API; `run_latency.py` p50/p95 | Số liệu API thật; extraction chạy nền |
+| A3. XAI hệ thống | 🟡 | Vết đánh giá, khoản bị loại kèm lý do, mọi câu trích, provenance, trạng thái duyệt luật, XAI đầu vào (Hưng), `run.py` | bbox, lý do LLM #2, câu phản thực tế, hiển thị trên UI |
+| A4. Lịch sử, chatbot, tài khoản | 🟡 | ADR 0004 đã chốt; chatbot theo hợp đồng (backend) | UI chatbot; đăng nhập, DB, lịch sử |
+| A5. Mở rộng, web search | ✅ | Đã phân tích, chốt hoãn sau cuộc thi | — |
+| A6. Phần "3. Kết quả" | ✅ | `ReportScreen` đã dựng (Hưng) | — |
+
+Lỗi tồn đọng khác đã sửa trong cùng đợt: kết luận "An toàn" khi còn ghi chú cần làm rõ
+(→ `NEEDS_CLARIFICATION`), V9–V12 của review 28/11.
+
 ---
 
 ## Mục lục
@@ -26,7 +44,7 @@
 
 ## A. Vấn đề hệ thống
 
-### A1. Tốn token và lỗi dịch vụ AI
+### A1. Tốn token và lỗi dịch vụ AI — 🟡 một phần
 
 > Problem.md: "Usage của Fosta: hôm nay 31 request · 1,38M token; 7 ngày 41 request · 1,71M token.
 > Tần suất lỗi rất lớn." / "Schema trả về có phải JSON không? Lỗi ở bước gửi request hay bước nhận
@@ -104,7 +122,7 @@ nhóm lỗi:
 
 #### Hướng giải quyết (theo thứ tự)
 
-1. **Đo trước khi sửa.**
+1. ✅ **Đo trước khi sửa.** *(Đã làm: `budget.event` ghi step/phase/fallback_index/token; lưu ở `meta.llm_metrics` và `reader_metrics`; tổng hợp trong `run_latency.py`. Chưa chạy với API thật.)*
    - Mỗi lần gọi LLM ghi một dòng log có cấu trúc: `provider`, `model`, `schema`,
      `phase` (`request` | `parse` | `validate` | `page_check`), `latency_ms`,
      `usage.prompt_tokens`, `usage.completion_tokens`, `reasoning_tokens` (nếu có),
@@ -112,22 +130,22 @@ nhóm lỗi:
    - Viết script (ví dụ `evaluation/run_llm_health.py`) chạy 3–5 hợp đồng mẫu × mỗi provider,
      xuất bảng: tỉ lệ lỗi theo phase, token vào/ra trung bình, p50/p95 latency.
    - Chỉ cần bảng này là trả lời dứt điểm câu hỏi "lỗi ở request hay response".
-2. **Nới điều kiện kiểm tra trang.** Trang không có clause → ghi cảnh báo (và đánh dấu trang đó
+2. ⏳ **Nới điều kiện kiểm tra trang.** *(Chưa làm: `page_coverage` trong `extraction/service.py` vẫn chặt.)* Trang không có clause → ghi cảnh báo (và đánh dấu trang đó
    trong `coverage`), không đánh lỗi cả lần trích xuất.
-3. **Giảm token:**
+3. 🟡 **Giảm token:** *(Schema rút gọn `compact` có từ PR #10; `vision_pages` thêm che PII, cache trang, ngân sách. Chưa giảm ảnh, chưa đặt `reasoning_effort`.)*
    - Rút gọn schema gửi đi: bỏ `description` dài, bỏ trường code tự tính được.
    - Giới hạn `quote` khoảng ≤150 ký tự.
    - Giảm ảnh xuống ~1600px hoặc dùng `detail: "auto"`; đo lại độ chính xác trước khi chốt.
    - Đặt `reasoning_effort` thấp/tắt nếu provider hỗ trợ.
    - Retry gửi kèm feedback ngắn gọn, không cần gửi lại phần không đổi nếu provider hỗ trợ cache
      prompt.
-4. **Tách đôi bước extraction:**
+4. ✅ **Tách đôi bước extraction:** *(Chế độ tùy chọn `vision_pages`: Vision chép từng trang song song, bước dữ kiện chạy trên `TEXT_LLM`. Mặc định vẫn `compact` cho tới khi có benchmark.)*
    - Bước 1 — Vision LLM chỉ chép chữ: OCR thành text theo trang. Output là text thuần, không lỗi
      schema.
    - Bước 2 — model chữ nhanh, rẻ (Groq) dựng JSON có cấu trúc từ text.
    - Lợi ích: bước dễ lỗi nhất chạy trên model rẻ; retry rẻ; có kết quả từng phần (text từng
      trang) để hiển thị tiến độ (B3).
-5. **Đổi thứ tự model.**
+5. ⏳ **Đổi thứ tự model.** *(Chưa làm: `.env.example` vẫn để Fosta đứng đầu `VISION_LLM`; chờ benchmark.)*
    - Đưa Fosta khỏi vị trí đầu của `VISION_LLM`: chính `.env.example` ghi Fosta mất 75–90 giây
      mỗi hợp đồng, và đây là cổng trung gian bán lại model.
    - Dùng Gemini Flash(-Lite) trước.
@@ -136,7 +154,7 @@ nhóm lỗi:
 
 ---
 
-### A2. Hiệu năng: chưa có số liệu theo từng module
+### A2. Hiệu năng: chưa có số liệu theo từng module — 🟡 một phần
 
 > Problem.md: "Tốc độ đọc và phân tích hợp đồng khá lâu, không có số liệu thời gian cụ thể. Cần một
 > bộ số liệu đo tốc độ xử lý ở từng module."
@@ -168,18 +186,18 @@ người dùng kiểm tra số liệu là tốt, nên giữ.
 
 #### Hướng giải quyết
 
-1. Mỗi phiên lưu `timings: [{step, started_at, ms, provider, attempt, tokens_in, tokens_out, ok}]`.
+1. ✅ Mỗi phiên lưu `timings: [{step, started_at, ms, provider, attempt, tokens_in, tokens_out, ok}]`.
    Trả về trong snapshot/report (phần `meta`). Màn tiến độ (B3) dùng chính dữ liệu này.
-2. Bọc `timed()` cho cả `aggregate`, `explain`, `output_guard`; đo từng lần gọi LLM trong
+2. ✅ Bọc `timed()` cho cả `aggregate`, `explain`, `output_guard`; đo từng lần gọi LLM trong
    `FallbackLLM`.
-3. Script `evaluation/run_latency.py`: chạy các case mẫu, xuất **p50/p95 theo từng module và từng
+3. ✅ Script `evaluation/run_latency.py`: chạy các case mẫu, xuất **p50/p95 theo từng module và từng
    provider** thành bảng Markdown/JSON để đưa vào tài liệu dự thi.
-4. Đổi extraction sang **job bất đồng bộ**: `POST /extraction` trả `202` ngay, chạy trong executor;
+4. ⏳ Đổi extraction sang **job bất đồng bộ**: `POST /extraction` trả `202` ngay, chạy trong executor;
    frontend poll `GET /extraction` (đã có cơ chế poll 1,2 giây trong `ConfirmScreen`) hoặc nhận SSE.
 
 ---
 
-### A3. XAI ở tầng hệ thống (trọng tâm)
+### A3. XAI ở tầng hệ thống (trọng tâm) — 🟡 một phần (backend)
 
 > Problem.md: "Cuộc thi nhấn mạnh Explainable AI (XAI). Tìm hiểu các phương án để hệ thống có thêm
 > nhiều XAI."
@@ -202,19 +220,19 @@ Phần lớn những thứ này **chưa được đưa ra giao diện** (xem A6,
 
 | Hướng XAI | Cách làm | Ghi chú |
 |---|---|---|
-| **Chỉ đúng chỗ trên ảnh** | `bbox` hiện luôn `null` (prompt ghi "bbox luôn null"). Chạy OCR cục bộ (PaddleOCR hoặc Tesseract `vie`) lấy toạ độ từng từ, dò `quote` (fuzzy match) để ra bbox. | Không phụ thuộc LLM, không tốn token. |
-| **Lý do của LLM #2** | Thêm trường `reason` ngắn (≤2 câu) vào `ClauseFindingRaw`. `aggregate` kiểm tra `quote` có thật sự nằm trong text của `clause_id` đó (grounding check). | Đo được tỉ lệ grounding. |
-| **Vết suy luận của luật** | Mỗi finding của `rule_engine` trả `params`: điều kiện, giá trị đầu vào, ngưỡng, kết quả. Ví dụ: "Lãi thực 87%/năm > trần 20%/năm × 5". | `Finding.params` đã có, cần chuẩn hoá. |
-| **Phản thực tế / độ nhạy** | Từ `zone_depends_on`: "Nếu phí m2 được hoàn lại thì lãi thực còn X%, kết luận đổi thành ...". Chạy lại `rule_engine` với giả định thay đổi (code thuần, rẻ). | Kiểu giải thích được giám khảo XAI đánh giá cao. |
-| **Nguồn gốc từng con số** | Gắn nhãn: *AI đọc* / *Bạn đã sửa* / *Hệ thống tính*. So `extraction` với `confirmed` là biết. | |
-| **Giải thích phần chưa kiểm** | Từ `coverage`: "Đã kiểm 12/14 dấu hiệu; 2 dấu hiệu chưa kiểm vì thiếu ngày giải ngân". | Giải thích "âm" — tránh người dùng hiểu nhầm là an toàn. |
-| **Độ tin cậy dễ hiểu** | Hiển thị theo mức (Chắc chắn / Cần xem lại / Không đọc được), không hiện số thô. | |
-| **Trạng thái căn cứ pháp lý** | Hiện rõ rule/chunk `verified: false` là "chưa được chuyên gia xác minh" (đúng ADR 0002). | Minh bạch giới hạn. |
-| **Đo lường để chứng minh** | `evaluation/run.py`: grounding rate, recall bẫy, tỉ lệ báo oan trên 12 case. | Bằng chứng định lượng cho XAI. |
+| ❌ **Chỉ đúng chỗ trên ảnh** (cách dùng OCR local không còn phù hợp sau khi chốt Vision; cần cách khác) | `bbox` hiện luôn `null` (prompt ghi "bbox luôn null"). Chạy OCR cục bộ (PaddleOCR hoặc Tesseract `vie`) lấy toạ độ từng từ, dò `quote` (fuzzy match) để ra bbox. | Không phụ thuộc LLM, không tốn token. |
+| ⏳ **Lý do của LLM #2** (đã có bước `LLM_CLAUSE_MATCH` trong trace, chưa có câu lý do) | Thêm trường `reason` ngắn (≤2 câu) vào `ClauseFindingRaw`. `aggregate` kiểm tra `quote` có thật sự nằm trong text của `clause_id` đó (grounding check). | Đo được tỉ lệ grounding. |
+| ✅ **Vết suy luận của luật** (`Finding.trace`) | Mỗi finding của `rule_engine` trả `params`: điều kiện, giá trị đầu vào, ngưỡng, kết quả. Ví dụ: "Lãi thực 87%/năm > trần 20%/năm × 5". | `Finding.params` đã có, cần chuẩn hoá. |
+| ⏳ **Phản thực tế / độ nhạy** (số liệu `sensitivity` đã có, chưa dựng câu) | Từ `zone_depends_on`: "Nếu phí m2 được hoàn lại thì lãi thực còn X%, kết luận đổi thành ...". Chạy lại `rule_engine` với giả định thay đổi (code thuần, rẻ). | Kiểu giải thích được giám khảo XAI đánh giá cao. |
+| 🟡 **Nguồn gốc từng con số** (có ở màn Xác nhận nhờ XAI đầu vào của Hưng) | Gắn nhãn: *AI đọc* / *Bạn đã sửa* / *Hệ thống tính*. So `extraction` với `confirmed` là biết. | |
+| 🟡 **Giải thích phần chưa kiểm** (`coverage` có trong báo cáo, chưa hiển thị) | Từ `coverage`: "Đã kiểm 12/14 dấu hiệu; 2 dấu hiệu chưa kiểm vì thiếu ngày giải ngân". | Giải thích "âm" — tránh người dùng hiểu nhầm là an toàn. |
+| ⏳ **Độ tin cậy dễ hiểu** | Hiển thị theo mức (Chắc chắn / Cần xem lại / Không đọc được), không hiện số thô. | |
+| ✅ **Trạng thái căn cứ pháp lý** (`provenance.rules_review_status`, câu trace khi quy tắc chưa duyệt) | Hiện rõ rule/chunk `verified: false` là "chưa được chuyên gia xác minh" (đúng ADR 0002). | Minh bạch giới hạn. |
+| ✅ **Đo lường để chứng minh** (`evaluation/run.py`) | `evaluation/run.py`: grounding rate, recall bẫy, tỉ lệ báo oan trên 12 case. | Bằng chứng định lượng cho XAI. |
 
 ---
 
-### A4. Lịch sử hợp đồng, chatbot, tài khoản
+### A4. Lịch sử hợp đồng, chatbot, tài khoản — 🟡 một phần
 
 > Problem.md: "Muốn bổ sung xem lịch sử hợp đồng đã phân tích và chatbot trao đổi về hợp đồng đang
 > phân tích → cần phân quyền, xác minh tài khoản → cần sửa kiến trúc."
@@ -229,30 +247,30 @@ Phần lớn những thứ này **chưa được đưa ra giao diện** (xem A6,
 
 #### Thay đổi kiến trúc
 
-1. **Database:** SQLite khi phát triển, Postgres khi chạy thật (SQLAlchemy + Alembic).
+1. ⏳ **Database:** SQLite khi phát triển, Postgres khi chạy thật (SQLAlchemy + Alembic).
    - `users`
    - `analyses`: `user_id`, `created_at`, `Report`, `confirmed`, `extraction` (đã che PII), ảnh
      lưu **tuỳ chọn** và mã hoá.
    - `chat_messages`: `analysis_id`, `role`, `content`, `citations`.
-2. **Xác thực:** không tự viết. Dùng thư viện (`fastapi-users`) hoặc dịch vụ ngoài (Google OAuth,
+2. ⏳ **Xác thực:** không tự viết. Dùng thư viện (`fastapi-users`) hoặc dịch vụ ngoài (Google OAuth,
    OTP qua email). Mọi route `/api/sessions/*` kiểm tra quyền sở hữu.
-3. **Giữ chế độ khách làm mặc định** để không phá lời hứa quyền riêng tư. Nút "Lưu vào lịch sử"
+3. ✅ **Giữ chế độ khách làm mặc định** để không phá lời hứa quyền riêng tư. Nút "Lưu vào lịch sử"
    yêu cầu đăng nhập và có checkbox đồng ý riêng. Có nút xoá từng bản ghi.
-4. **Chatbot theo hợp đồng:**
+4. ✅ **Chatbot theo hợp đồng:** *(Backend xong; trả lời một lần, không stream vì phải kiểm nguồn và số trước khi hiện — ADR 0004 §6.)*
    - Ngữ cảnh: `Report`, `confirmed`, `clauses`, các đoạn luật đã dùng.
    - Bắt buộc trích `clause_id` / `chunk_id`; mọi con số phải lấy từ `calc`, dùng lại bộ kiểm số
      của `output_guard` (`modules/output_guard/numbers.py`).
    - Từ chối câu hỏi ngoài hợp đồng hoặc yêu cầu tư vấn pháp lý vượt phạm vi.
    - Trả lời stream qua SSE; giới hạn tần suất theo người dùng; dùng model chữ rẻ.
    - Chatbot cũng là một kênh XAI: người dùng hỏi "vì sao" và nhận câu trả lời có trích dẫn.
-5. **Tổ chức code:** module mới `auth`, `history`, `chat` và `platform/db`. Không trộn vào
+5. 🟡 **Tổ chức code:** *(đã có module `chat`; `auth`, `history`, `platform/db` chưa có)* module mới `auth`, `history`, `chat` và `platform/db`. Không trộn vào
    `pipeline/orchestrator.py`. Cập nhật `.importlinter` cho ranh giới mới.
 6. **Job nền:** `ThreadPoolExecutor` hiện tại đủ cho MVP; nếu nhiều người dùng đồng thời thì cân
    nhắc hàng đợi (RQ/Celery/arq).
 
 ---
 
-### A5. Mở rộng loại hợp đồng và web search
+### A5. Mở rộng loại hợp đồng và web search — ✅ đã chốt hướng
 
 > Problem.md: "Mở rộng hợp đồng thuê, bất động sản. Bổ sung API DeepSeek cho web search. Có thay đổi
 > kiến trúc RAG ban đầu không?"
@@ -296,7 +314,7 @@ Làm xong và làm chắc phạm vi hợp đồng vay cho cuộc thi trước. C
 
 ---
 
-### A6. Phần "3. Kết quả" chưa có gì
+### A6. Phần "3. Kết quả" chưa có gì — ✅ đã khắc phục
 
 - `frontend/src/screens/ReportScreen.tsx` mới là stub:
 
@@ -438,16 +456,16 @@ tiếp một "trường" (`fields.principal_stated`, `fields.amount_received`, `
 
 ## C. Thứ tự đề xuất
 
-| Ưu tiên | Việc | Mục |
-|---|---|---|
-| **P0** | Đo LLM theo phase và token; script health check | A1.1, A2 |
-| **P0** | Nới điều kiện kiểm tra trang; đổi thứ tự model (Fosta xuống sau) | A1.2, A1.5 |
-| **P0** | Danh mục mã lỗi, thông báo lỗi dễ hiểu, chặn "Xem báo cáo" khi thiếu dữ liệu | B5 |
-| **P0** | `ReportScreen` bản cơ bản | A6 |
-| **P1** | Giảm token; tách extraction thành OCR + dựng JSON | A1.3, A1.4 |
-| **P1** | Extraction bất đồng bộ + màn tiến độ | A2.4, B3 |
-| **P1** | XAI: bbox, lý do LLM #2, vết suy luận, phản thực tế, coverage, nhãn nguồn gốc | A3, B2 |
-| **P1** | UX màn Confirm (câu hỏi bằng lời thường, gợi ý) | B4 |
-| **P1** | Màu sắc, bố cục | B1 |
-| **P2** | Database, tài khoản, lịch sử, chatbot | A4 |
-| **P3** | Plugin `contract_type`, mở rộng loại hợp đồng, web search | A5 |
+| Ưu tiên | Việc | Mục | Trạng thái (02/12) |
+|---|---|---|---|
+| **P0** | Đo LLM theo phase và token; script health check | A1.1, A2 | ✅ công cụ xong, chưa chạy API thật |
+| **P0** | Nới điều kiện kiểm tra trang; đổi thứ tự model (Fosta xuống sau) | A1.2, A1.5 | ⏳ |
+| **P0** | Danh mục mã lỗi, thông báo lỗi dễ hiểu, chặn "Xem báo cáo" khi thiếu dữ liệu | B5 | (UI/UX, tạm hoãn) |
+| **P0** | `ReportScreen` bản cơ bản | A6 | ✅ |
+| **P1** | Giảm token; tách extraction thành bước chép chữ (Vision) + dựng JSON | A1.3, A1.4 | 🟡 `vision_pages` (tùy chọn) |
+| **P1** | Extraction bất đồng bộ + màn tiến độ | A2.4, B3 | ⏳ |
+| **P1** | XAI: bbox, lý do LLM #2, vết suy luận, phản thực tế, coverage, nhãn nguồn gốc | A3, B2 | 🟡 vết suy luận, provenance, khoản bị loại |
+| **P1** | UX màn Confirm (câu hỏi bằng lời thường, gợi ý) | B4 | (UI/UX, tạm hoãn) |
+| **P1** | Màu sắc, bố cục | B1 | (UI/UX, tạm hoãn) |
+| **P2** | Database, tài khoản, lịch sử, chatbot | A4 | 🟡 chatbot backend xong |
+| **P3** | Plugin `contract_type`, mở rộng loại hợp đồng, web search | A5 | ✅ chốt hoãn |
