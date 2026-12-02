@@ -288,6 +288,10 @@ def run(
     # their established result, but the public detailed pipeline supplies coverage.
     if (detail is not None or extraction.recovery_issues) and partial and verdict is Verdict.SAFE:
         verdict, reason, params = Verdict.INSUFFICIENT, "REVIEW_PARTIAL", {}
+    # Ghi chú đã qua kiểm chứng nguồn (ô trống, lựa chọn chưa chốt, chi phí có điều kiện…) là
+    # điểm người dùng phải hỏi lại trước khi ký: không được kết luận "an toàn" bên cạnh chúng.
+    if verdict is Verdict.SAFE and detail is not None and detail.observations:
+        verdict, reason, params = Verdict.CAUTION, "NEEDS_CLARIFICATION", {}
     return AggregatedResult(
         clause_review=review,
         observations=detail.observations if detail else [],

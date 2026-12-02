@@ -116,6 +116,51 @@ def test_missing_cashflow_does_not_remove_grounded_clause_findings(kb):
     assert not result.findings[0].validation_errors
 
 
+def complete_review(extraction, observations=()):
+    from app.contracts.review import ClauseReviewResult
+
+    return ClauseReviewResult(
+        partial=False,
+        total_clauses=len(extraction.clauses),
+        reviewed_clause_ids=[c.id for c in extraction.clauses],
+        sent_clause_ids=[c.id for c in extraction.clauses],
+        observations=list(observations),
+    )
+
+
+def test_complete_review_without_notes_stays_safe(kb):
+    extraction, classification, calc = objects()
+    result = run([], complete_review(extraction), calc, classification, extraction, kb)
+    assert result.verdict == "safe" and result.verdict_reason_code == "SAFE"
+
+
+def test_verified_observation_prevents_safe_verdict(kb):
+    from app.contracts.review import ReviewObservation
+
+    extraction, classification, calc = objects()
+    note = ReviewObservation(
+        kind="conditional_cost",
+        evidence=[Evidence(page=1, clause_id="c5", quote="Bên A có quyền điều chỉnh lãi suất")],
+    )
+    result = run([], complete_review(extraction, [note]), calc, classification, extraction, kb)
+    assert result.verdict == "caution"
+    assert result.verdict_reason_code == "NEEDS_CLARIFICATION"
+    assert len(result.observations) == 1
+
+
+def test_rejected_observation_is_partial_not_clarification(kb):
+    from app.contracts.review import ReviewObservation
+
+    extraction, classification, calc = objects()
+    invented = ReviewObservation(
+        kind="conditional_cost",
+        evidence=[Evidence(page=1, clause_id="c5", quote="câu không có trong hợp đồng")],
+    )
+    result = run([], complete_review(extraction, [invented]), calc, classification, extraction, kb)
+    assert result.observations == []
+    assert result.verdict == "insufficient" and result.verdict_reason_code == "REVIEW_PARTIAL"
+
+
 def test_recovered_extraction_cannot_be_certified_safe(kb):
     from app.contracts.extraction import ExtractionRecovery
     from app.contracts.review import ClauseReviewResult

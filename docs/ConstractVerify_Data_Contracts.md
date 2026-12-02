@@ -764,7 +764,9 @@ Các trường bắt buộc của mỗi mã bẫy trong `traps.json`, được k
 | 1 | Có finding `fraud_signal` sau kiểm chứng | ❌ `high_risk` |
 | 2 | Một nhánh lỗi hoặc timeout, hoặc `rate_zone = unknown` | ❓ `insufficient` |
 | 3 | Có finding `legal_risk` hoặc `unfavorable` | ⚠️ `caution` |
-| 4 | Còn lại | ✅ `safe` |
+| 4 | Phân tích điều khoản chưa đầy đủ (`partial`: có mục bị loại khi kiểm chứng, trang cần đối chiếu, trường phải khôi phục) | ❓ `insufficient` (`REVIEW_PARTIAL`) |
+| 5 | Còn observation đã qua kiểm chứng nguồn (ô trống, lựa chọn chưa chốt, chi phí có điều kiện…) | ⚠️ `caution` (`NEEDS_CLARIFICATION`) |
+| 6 | Còn lại | ✅ `safe` |
 
 - Dòng 1 đứng trước dòng 2 để không bỏ sót ca ❌ khi thiếu dữ liệu. Finding chỉ đến từ LLM bị giới hạn bởi `max_type`, nên mã bẫy không được thiết kế để ra 🚨 thì không thể kéo kết luận lên ❌.
 - `out_of_scope` không chạy bước này: `pipeline` trả thẳng báo cáo ❓ với `verdict_reason_code = OUT_OF_SCOPE_*`.
