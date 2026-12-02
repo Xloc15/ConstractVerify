@@ -44,6 +44,8 @@ class Session:
     classification: Classification | None = None
     confirmed: ConfirmedLoanInfo | None = None
     edits: ConfirmEdits | None = None
+    draft: ConfirmEdits | None = None
+    draft_revision: int = 0
     clause_task: Any = None
     """concurrent.futures.Future của clause_analysis (pipeline quản lý)."""
     clause_key: tuple | None = None

@@ -10,7 +10,15 @@ export class ApiError extends Error {
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`/api${path}`, init);
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  init.signal?.addEventListener("abort", abort, { once: true });
+  if (init.signal?.aborted) controller.abort();
+  const timer = setTimeout(abort, path.includes("/confirm") ? 30000 : 600000);
+  let res: Response;
+  try { res = await fetch(`/api${path}`, { ...init, signal: controller.signal }); }
+  catch (error) { if (controller.signal.aborted && !init.signal?.aborted) throw new ApiError("REQUEST_TIMEOUT", "Máy chủ chưa phản hồi. Dữ liệu trên màn hình vẫn được giữ; hãy kiểm tra trạng thái trước khi gửi lại."); throw error; }
+  finally { clearTimeout(timer); init.signal?.removeEventListener("abort", abort); }
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     const detail = body?.detail;

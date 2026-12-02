@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { vi as text } from "../src/i18n/vi";
@@ -85,8 +85,9 @@ describe("Upload", () => {
 async function acceptFields() {
   for (let i = 0; i < 5; i++) {
     const buttons = await screen.findAllByRole("button", { name: "Đúng", exact: true });
-    fireEvent.click(buttons.find(b => !b.hasAttribute("disabled"))!);
-    await waitFor(() => expect(screen.queryByText("Đang kiểm tra các mục cần xác nhận…")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Đúng", exact: true }).some(b=>!b.hasAttribute("disabled"))).toBe(true));
+    fireEvent.click(screen.getAllByRole("button", { name: "Đúng", exact: true }).find(b => !b.hasAttribute("disabled"))!);
+    await waitFor(() => expect(screen.queryByText("Đang kiểm tra thay đổi…")).not.toBeInTheDocument());
   }
 }
 describe("Confirm", () => {
@@ -114,7 +115,7 @@ describe("Confirm", () => {
     expect(api.confirm).toHaveBeenCalledTimes(1);
     api.confirm.mockRejectedValueOnce(new ApiError("TEST", "Kết thúc kiểm thử"));
     fireEvent.click(screen.getByRole("button", { name: text.confirm.acceptDerived }));
-    await waitFor(() => expect(screen.getByText("Còn 0 mục cần xác nhận")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", {name:text.confirm.submit})).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: text.confirm.submit }));
     await waitFor(() => expect(api.confirm).toHaveBeenCalledTimes(2));
     expect(api.confirm.mock.calls[1][1].confirmed_derived).toEqual(["fields.amount_received"]);
@@ -216,7 +217,7 @@ it("reopens confirmed values without resending them as user overrides", async ()
     confirmed: { ...previous, amount_received: { ...previous.amount_received, value: 9000000, source: "user_edited" } } });
   api.review.mockResolvedValue({ extraction_id: raw.extraction_id, pending_count: 0, pending: [], fields: [] });
   render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen />} /></Routes></MemoryRouter>);
-  expect(await screen.findByText("9.000.000")).toBeInTheDocument();
+  expect((await screen.findAllByText("9.000.000")).length).toBeGreaterThan(0);
   await waitFor(() => expect(api.review).toHaveBeenCalled());
   const edits = api.review.mock.calls[0][1];
   expect(edits.based_on_version).toBe(previous.version);
@@ -265,4 +266,59 @@ it("keeps reviewed inputs when retrying a failed confirmation instead of reloadi
   expect(api.snapshot).toHaveBeenCalledTimes(1);
   expect(api.review.mock.calls.at(-1)?.[1].confirmed_fields).toHaveLength(5);
   expect(api.confirm).toHaveBeenCalledTimes(1);
+});
+
+
+it("requires decisions beyond the final checkbox and reaches report after explicit link and zero confirmation", async () => {
+  const principal = raw.fields.principal_stated.value;
+  const extraction = {...raw, unaccounted_amounts:[
+    {id:"u1",amount:principal,page:1,clause_id:"c1",raw_text:`${principal} đồng`,context:`Lãi đơn trên gốc ${principal} đồng`},
+    {id:"u2",amount:0,page:1,clause_id:"c1",raw_text:"0 đồng",context:"Phí hồ sơ bằng 0 đồng"}
+  ]};
+  const snapshot = {session_id:"s1", status:"ready", extraction, confirmed:null,
+    classification:{scope:"in_scope", lender_kind_user:"individual",lender_kind:"individual"},
+    draft:{extraction_id:raw.extraction_id,confirmed_fields:["principal_stated","amount_received","disbursement_date","interest","repayment"].map(n=>`fields.${n}`),field_overrides:{},money_item_decisions:[],unaccounted_decisions:[],review_required:true}};
+  api.snapshot.mockResolvedValue(snapshot);
+  api.review.mockImplementation(async (_id,edits)=>{
+    const decisions=edits.unaccounted_decisions??[];
+    const linked=decisions.some((d:{id:string;action:string;field?:string})=>d.id==="u1" && d.action==="part_of_field" && d.field==="fields.principal_stated");
+    const ignored=decisions.some((d:{id:string;action:string;reason?:string})=>d.id==="u2" && d.action==="ignore" && d.reason?.trim());
+    const issues=[...(!linked?[{field:"unaccounted_amounts[u1]",message:"Khoản u1: chọn số liệu phù hợp",candidate_fields:["fields.principal_stated"]}]:[]),...(!ignored?[{field:"unaccounted_amounts[u2]",message:"Khoản u2: xác nhận phí bằng 0",candidate_fields:[]}]:[])];
+    return {fields:[],pending:issues.map(i=>i.field),pending_count:issues.length,issues};
+  });
+  const previous=(await import("../../backend/tests/fixtures/cases/case01_clean/confirmed.json")).default;
+  api.confirm.mockResolvedValue({...snapshot,status:"confirmed",draft:null,confirmed:previous});
+  render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen/>}/></Routes></MemoryRouter>);
+  const link=await screen.findByRole("button",{name:/Liên kết với Gốc/});
+  const submit=()=>screen.getByRole("button",{name:text.confirm.submit});
+  fireEvent.click(screen.getByLabelText(text.confirm.confirmAll));
+  expect(submit()).toBeDisabled(); expect(api.confirm).not.toHaveBeenCalled();
+  const zero=within(document.getElementById("unaccounted[u2]")!);
+  fireEvent.change(zero.getByLabelText(text.confirm.chooseAction),{target:{value:"part_of_field"}});
+  fireEvent.change(zero.getByLabelText(text.confirm.linkField),{target:{value:"fields.amount_received"}});
+  await waitFor(()=>expect(screen.queryByText("Đang kiểm tra thay đổi…")).not.toBeInTheDocument());
+  expect(submit()).toBeDisabled();
+  await waitFor(()=>expect(link).toBeEnabled());
+  fireEvent.click(link);
+  await waitFor(()=>expect(screen.getAllByText("Đã xử lý khoản này theo lựa chọn của bạn.")).toHaveLength(1));
+  fireEvent.click(zero.getByRole("button",{name:"Tôi xác nhận khoản này bằng 0, không phải trả"}));
+  await waitFor(()=>expect(screen.getAllByText("Đã xử lý khoản này theo lựa chọn của bạn.")).toHaveLength(2));
+  expect(submit()).toBeDisabled(); // final consent must reflect the new decisions
+  fireEvent.click(screen.getByLabelText(text.confirm.confirmAll));
+  expect(submit()).toBeEnabled(); fireEvent.click(submit());
+  await screen.findByRole("link",{name:text.confirm.goReport});
+  const sent=api.confirm.mock.calls[0][1];
+  expect(sent.unaccounted_decisions.find((d:{id:string})=>d.id==="u1").field).toBe("fields.principal_stated");
+  expect(sent.unaccounted_decisions.find((d:{id:string})=>d.id==="u2")).toMatchObject({action:"ignore",field:null});
+  expect(sent.money_item_decisions).toEqual([]);
+});
+
+it("shows the recovery source page without claiming the removed amount is verified",async()=>{
+  api.snapshot.mockResolvedValue({session_id:"s1",status:"ready",extraction:{...raw,recovery_issues:[
+    {field:"fields.interest",issue_codes:["unsupported_optional_interest_amount"],page:null,evidence:{page:3,clause_id:"c3",quote:"Lãi suất 12%/năm"}}
+  ]},classification:{scope:"in_scope",lender_kind_user:"individual"},confirmed:null});
+  api.review.mockResolvedValue({fields:[],pending:[],pending_count:0});
+  render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen/>}/></Routes></MemoryRouter>);
+  expect(await screen.findByText(/Đoạn nguồn tại trang 3; cần đối chiếu giá trị/)).toBeInTheDocument();
+  expect(screen.queryByText(/Chưa xác minh được vị trí trích dẫn/)).not.toBeInTheDocument();
 });

@@ -3,6 +3,8 @@
 import re
 from decimal import Decimal, InvalidOperation
 
+from app.contracts.numeric_input import finite_decimal
+
 from .diagnostics import ExtractionIssue
 
 UNITS = {"ngay": "day", "tuan": "week", "thang": "month", "nam": "year"}
@@ -13,6 +15,8 @@ def normalize_rate(value, path, quote):
         return value
     if path not in {"fields.interest", "fields.late_interest", "fields.breach_penalty"}:
         return value
+    if value.get("rate") is not None:
+        finite_decimal(value["rate"])
     # Reject the proposed percentage only when it is the relative multiplier;
     # a longer evidence span can also mention an independent, valid annual rate.
     relative = re.findall(

@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import time
+from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
@@ -43,6 +44,19 @@ def run(
         max_calls=getattr(llm, "request_max_calls", None),
         budget_s=getattr(llm, "request_budget_s", 90),
     )
+    # A fully usable PDF layer needs no image model call. Keep compact as the
+    # default for photos and mixed/unusable PDF layers; use the existing text
+    # facts pipeline only when every page passed the ingest text checks.
+    if (
+        config.transport == "compact"
+        and pages.pages
+        and all(
+            getattr(page, "pdf_text", None) and not getattr(page, "pdf_text_issues", [])
+            for page in pages.pages
+        )
+    ):
+        config = replace(config, transport="vision_pages")
+        log.info("extraction_pdf_text_route pages=%d images=0", len(pages.pages))
     with scope(config.max_calls or (2 * len(pages.pages) + 2), config.budget_s) as budget:
         result = _run(pages, llm, kb, config, facts_llm or llm, cache)
         budget.finish()

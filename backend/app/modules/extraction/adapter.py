@@ -158,6 +158,7 @@ def convert(raw: CompactVision) -> VisionExtraction:
             notice = re.search(r"(?:truoc|truc)\s+(\d{1,3})\s+ngay", quote_fold)
             if notice and value.get("notice_days") is None:
                 value["notice_days"] = int(notice.group(1))
+        value = normalize_rate(value, item.path, quote_fold)
         # A numeric value cannot come from a visibly empty slot or a legal ceiling note.
         if item.path in {
             "fields.principal_stated",

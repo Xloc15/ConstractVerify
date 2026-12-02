@@ -1,8 +1,8 @@
 """Literal zero normalization shared by intake and confirmation."""
 
 import re
-from decimal import Decimal
 
+from app.contracts.numeric_input import finite_decimal
 from app.contracts.source_text import fold
 
 
@@ -10,8 +10,11 @@ def normalize_prepayment(value, quote=None):
     if not isinstance(value, dict):
         return value
     value = dict(value)
-    key = {"fixed_amount": "fee_amount", "rate": "fee_rate"}.get(value.get("fee_kind"))
-    if key and value.get(key) is not None and Decimal(str(value[key])) == 0:
+    kind = value.get("fee_kind")
+    if not isinstance(kind, str):
+        raise ValueError("invalid_fee_kind")
+    key = {"fixed_amount": "fee_amount", "rate": "fee_rate"}.get(kind)
+    if key and value.get(key) is not None and finite_decimal(value[key]) == 0:
         # Preserve the explicit literal zero for downstream/UI compatibility.
         value["fee_kind"] = "none"
     if quote is not None and value.get("fee_kind") == "none" and value.get("allowed") != "no":

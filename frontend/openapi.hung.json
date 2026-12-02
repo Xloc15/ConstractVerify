@@ -311,6 +311,58 @@
         }
       }
     },
+    "/api/sessions/{session_id}/confirm/draft": {
+      "put": {
+        "tags": [
+          "confirm"
+        ],
+        "summary": "Save Draft",
+        "operationId": "save_draft_api_sessions__session_id__confirm_draft_put",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeSnapshot"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sessions/{session_id}/confirm": {
       "post": {
         "tags": [
@@ -334,7 +386,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConfirmEdits"
+                "$ref": "#/components/schemas/ConfirmEdits-Input"
               }
             }
           }
@@ -386,7 +438,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConfirmEdits"
+                "$ref": "#/components/schemas/ConfirmEdits-Input"
               }
             }
           }
@@ -1307,7 +1359,7 @@
         ],
         "title": "ClauseKind"
       },
-      "ConfirmEdits": {
+      "ConfirmEdits-Input": {
         "properties": {
           "schema_version": {
             "type": "string",
@@ -1341,6 +1393,14 @@
               }
             ]
           },
+          "manual_money_items": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyItemData-Input"
+            },
+            "type": "array",
+            "title": "Manual Money Items",
+            "default": []
+          },
           "field_overrides": {
             "additionalProperties": true,
             "type": "object",
@@ -1349,7 +1409,7 @@
           },
           "money_item_decisions": {
             "items": {
-              "$ref": "#/components/schemas/MoneyItemDecision"
+              "$ref": "#/components/schemas/MoneyItemDecision-Input"
             },
             "type": "array",
             "title": "Money Item Decisions",
@@ -1357,7 +1417,7 @@
           },
           "unaccounted_decisions": {
             "items": {
-              "$ref": "#/components/schemas/UnaccountedDecision"
+              "$ref": "#/components/schemas/UnaccountedDecision-Input"
             },
             "type": "array",
             "title": "Unaccounted Decisions",
@@ -1397,6 +1457,119 @@
         "type": "object",
         "required": [
           "extraction_id"
+        ],
+        "title": "ConfirmEdits",
+        "description": "Chỉ gửi những gì người dùng sửa hoặc xác nhận."
+      },
+      "ConfirmEdits-Output": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "extraction_id": {
+            "type": "string",
+            "title": "Extraction Id"
+          },
+          "based_on_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On Version"
+          },
+          "lender_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LenderKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "manual_money_items": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyItemData-Output"
+            },
+            "type": "array",
+            "title": "Manual Money Items",
+            "default": []
+          },
+          "field_overrides": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Field Overrides",
+            "default": {}
+          },
+          "money_item_decisions": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyItemDecision-Output"
+            },
+            "type": "array",
+            "title": "Money Item Decisions",
+            "default": []
+          },
+          "unaccounted_decisions": {
+            "items": {
+              "$ref": "#/components/schemas/UnaccountedDecision-Output"
+            },
+            "type": "array",
+            "title": "Unaccounted Decisions",
+            "default": []
+          },
+          "confirmed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Confirmed Fields",
+            "default": []
+          },
+          "review_required": {
+            "type": "boolean",
+            "title": "Review Required",
+            "default": false
+          },
+          "confirmed_derived": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Confirmed Derived",
+            "default": []
+          },
+          "acknowledged_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Acknowledged Warnings",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "extraction_id",
+          "based_on_version",
+          "lender_kind",
+          "manual_money_items",
+          "field_overrides",
+          "money_item_decisions",
+          "unaccounted_decisions",
+          "confirmed_fields",
+          "review_required",
+          "confirmed_derived",
+          "acknowledged_warnings"
         ],
         "title": "ConfirmEdits",
         "description": "Chỉ gửi những gì người dùng sửa hoặc xác nhận."
@@ -1475,6 +1648,37 @@
             "title": "Scope Explanations",
             "default": []
           },
+          "issues": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Issues",
+            "default": []
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
           "confidence_threshold": {
             "type": "number",
             "title": "Confidence Threshold",
@@ -1493,6 +1697,9 @@
           "additional_explanations",
           "classification_hash",
           "scope_explanations",
+          "issues",
+          "warning",
+          "scope",
           "confidence_threshold"
         ],
         "title": "ConfirmView"
@@ -2560,7 +2767,7 @@
           "edits": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ConfirmEdits"
+                "$ref": "#/components/schemas/ConfirmEdits-Input"
               },
               {
                 "type": "null"
@@ -2741,6 +2948,24 @@
           "unclear"
         ],
         "title": "DocumentKind"
+      },
+      "DraftRequest": {
+        "properties": {
+          "edits": {
+            "$ref": "#/components/schemas/ConfirmEdits-Input"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edits",
+          "revision"
+        ],
+        "title": "DraftRequest"
       },
       "EconomicRate": {
         "properties": {
@@ -5816,6 +6041,31 @@
               }
             ]
           },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmEdits-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draft_revision": {
+            "type": "integer",
+            "title": "Draft Revision",
+            "default": 0
+          },
+          "saved_edits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmEdits-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "page_urls": {
             "items": {
               "type": "string"
@@ -5840,6 +6090,9 @@
           "extraction",
           "classification",
           "confirmed",
+          "draft",
+          "draft_revision",
+          "saved_edits",
           "page_urls",
           "page_quality"
         ],
@@ -6453,7 +6706,7 @@
         ],
         "title": "MoneyItem"
       },
-      "MoneyItemData": {
+      "MoneyItemData-Input": {
         "properties": {
           "label_in_contract": {
             "type": "string",
@@ -6590,11 +6843,189 @@
         "title": "MoneyItemData",
         "description": "Mọi trường của MoneyItem trừ `id`.\n\nDùng trực tiếp ở `UnaccountedDecision.money_item` (Data_Contracts §6: \"không có id\").\nCác trường đánh dấu ✔ ở §4.4 quyết định chi phí vay, màn Confirm phải bắt xác nhận."
       },
-      "MoneyItemDecision": {
+      "MoneyItemData-Output": {
+        "properties": {
+          "label_in_contract": {
+            "type": "string",
+            "title": "Label In Contract"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence-Output"
+          },
+          "amount_kind": {
+            "$ref": "#/components/schemas/MoneyAmountKind"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "percent_base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountBase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "payee": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "mandatory": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "payee_designated_by_lender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timing": {
+            "$ref": "#/components/schemas/MoneyTiming"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occurrences": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrences"
+          },
+          "deducted_from_disbursement": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "refundable": {
+            "$ref": "#/components/schemas/TriState"
+          },
+          "nature": {
+            "$ref": "#/components/schemas/MoneyNature"
+          },
+          "nature_reason": {
+            "type": "string",
+            "title": "Nature Reason"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label_in_contract",
+          "raw_text",
+          "evidence",
+          "amount_kind",
+          "amount",
+          "percent",
+          "percent_base",
+          "payer",
+          "payee",
+          "mandatory",
+          "payee_designated_by_lender",
+          "timing",
+          "frequency",
+          "occurrences",
+          "deducted_from_disbursement",
+          "refundable",
+          "nature",
+          "nature_reason",
+          "confidence"
+        ],
+        "title": "MoneyItemData",
+        "description": "Mọi trường của MoneyItem trừ `id`.\n\nDùng trực tiếp ở `UnaccountedDecision.money_item` (Data_Contracts §6: \"không có id\").\nCác trường đánh dấu ✔ ở §4.4 quyết định chi phí vay, màn Confirm phải bắt xác nhận."
+      },
+      "MoneyItemDecision-Input": {
         "properties": {
           "id": {
             "type": "string",
             "title": "Id"
+          },
+          "amount_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyAmountKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "percent_base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountBase"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "payer": {
             "anyOf": [
@@ -6705,6 +7136,173 @@
         "type": "object",
         "required": [
           "id"
+        ],
+        "title": "MoneyItemDecision",
+        "description": "Xác nhận dữ kiện của một khoản tiền. Trường để null = giữ giá trị trích xuất."
+      },
+      "MoneyItemDecision-Output": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "amount_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyAmountKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "examples": [
+                  "0.2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "percent_base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmountBase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Party"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Party"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mandatory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payee_designated_by_lender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refundable": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deducted_from_disbursement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "occurrences": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrences"
+          },
+          "timing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyTiming"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "amount_kind",
+          "percent",
+          "percent_base",
+          "payer",
+          "payee",
+          "mandatory",
+          "payee_designated_by_lender",
+          "refundable",
+          "deducted_from_disbursement",
+          "amount",
+          "occurrences",
+          "timing",
+          "frequency"
         ],
         "title": "MoneyItemDecision",
         "description": "Xác nhận dữ kiện của một khoản tiền. Trường để null = giữ giá trị trích xuất."
@@ -9457,7 +10055,7 @@
         ],
         "title": "UnaccountedAmount"
       },
-      "UnaccountedDecision": {
+      "UnaccountedDecision-Input": {
         "properties": {
           "id": {
             "type": "string",
@@ -9469,7 +10067,7 @@
           "money_item": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/MoneyItemData"
+                "$ref": "#/components/schemas/MoneyItemData-Input"
               },
               {
                 "type": "null"
@@ -9498,6 +10096,53 @@
         "required": [
           "id",
           "action"
+        ],
+        "title": "UnaccountedDecision"
+      },
+      "UnaccountedDecision-Output": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "action": {
+            "$ref": "#/components/schemas/UnaccountedAction"
+          },
+          "money_item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyItemData-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "action",
+          "money_item",
+          "field",
+          "reason"
         ],
         "title": "UnaccountedDecision"
       },

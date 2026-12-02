@@ -11,9 +11,11 @@ import hashlib
 import json
 import logging
 import re
+import traceback
 from concurrent.futures import CancelledError, Executor, Future
 from concurrent.futures import TimeoutError as FutureTimeout
 from pathlib import Path
+from uuid import uuid4
 
 from app.contracts.calc import CalculationResult
 from app.contracts.classification import Classification
@@ -154,14 +156,31 @@ class Pipeline:
                 if generation == session.generation:
                     session.status, session.error = "failed", {"code": exc.code}
             raise
-        except Exception:
+        except Exception as exc:
+            token = uuid4().hex
+            trace_id = "err_" + "_".join(token[i : i + 4] for i in (0, 4, 8))
+            frames = [
+                {"file": Path(frame.filename).name, "line": frame.lineno, "function": frame.name}
+                for frame in traceback.extract_tb(exc.__traceback__)[-12:]
+            ]
+            log.error(
+                "extraction_internal_failed trace=%s exception=%s frames=%s",
+                trace_id,
+                type(exc).__name__,
+                json.dumps(frames),
+            )
             # A bad provider payload must not leave the session stuck in extracting.
             with session.lock:
                 if generation == session.generation:
-                    session.status, session.error = "failed", {"code": "EXTRACTION_INTERNAL_ERROR"}
+                    session.status, session.error = (
+                        "failed",
+                        {"code": "EXTRACTION_INTERNAL_ERROR", "trace_id": trace_id},
+                    )
             raise AppError(
                 "EXTRACTION_INTERNAL_ERROR",
-                "Không xử lý được kết quả đọc ảnh. Dữ liệu chưa được xác nhận; hãy thử lại.",
+                "Không xử lý được kết quả đọc ảnh. Dữ liệu chưa được xác nhận. "
+                f"Mã chẩn đoán: {trace_id}. Hãy giữ mã này để kiểm tra lỗi.",
+                {"trace_id": trace_id},
             ) from None
         with session.lock:
             if session.deleted or generation != session.generation:
@@ -179,6 +198,27 @@ class Pipeline:
         with session.lock:
             return self._snapshot(session)
 
+    def save_draft(self, session_id: str, edits: ConfirmEdits, revision: int):
+        session = self.store.get(session_id)
+        with session.lock:
+            if (
+                session.extraction is None
+                or edits.extraction_id != session.extraction.extraction_id
+            ):
+                raise AppError(
+                    "CONFIRM_EXTRACTION_STALE", "Dữ liệu trích xuất đã đổi. Hãy tải lại."
+                )
+            if revision != session.draft_revision or edits.based_on_version != (
+                session.confirmed.version if session.confirmed else None
+            ):
+                raise AppError(
+                    "CONFIRM_VERSION_CONFLICT",
+                    "Phiên đã được sửa ở nơi khác. Hãy tải bản mới trước khi tiếp tục.",
+                )
+            session.draft = edits.model_copy(deep=True)
+            session.draft_revision += 1
+            return self._snapshot(session)
+
     def review(self, session_id: str, edits: ConfirmEdits):
         """Hưng review port: read-only, uses the same session lock/version as confirm."""
         session = self.store.get(session_id)
@@ -191,6 +231,17 @@ class Pipeline:
                 and edits.lender_kind != classification.lender_kind_user
             ):
                 classification = classify.run(session.extraction, edits.lender_kind, self.kb)
+            if classification.scope == "out_of_scope":
+                from app.contracts.confirmation import ConfirmView
+
+                return ConfirmView(
+                    extraction_id=session.extraction.extraction_id,
+                    pending_count=0,
+                    pending=[],
+                    fields=[],
+                    scope="out_of_scope",
+                    scope_explanations=list(classification.reason_explanations),
+                )
             return confirm.run(
                 session.extraction, classification, edits, session.confirmed, preview=True
             )
@@ -216,6 +267,8 @@ class Pipeline:
                 confirmed = confirm.run(
                     session.extraction, classification, edits, session.confirmed
                 )
+            session.draft = None
+            session.draft_revision += 1
             session.classification, session.confirmed, session.edits = (
                 classification,
                 confirmed,
@@ -371,6 +424,8 @@ class Pipeline:
             session.reading_cache = type(session.reading_cache)()
             session.page_set, session.upload_hashes = None, []
         session.extraction = session.classification = session.confirmed = None
+        session.draft = None
+        session.draft_revision += 1
         session.edits = session.report = session.report_key = session.error = None
         session.fixture_case = None
         self._cancel_clause(session)
@@ -449,6 +504,13 @@ class Pipeline:
             confirmed=session.confirmed,
             page_urls=[f"/api/sessions/{session.id}/pages/{p.page_no}/image" for p in pages],
             page_quality=[p.quality for p in pages],
+            draft=session.draft
+            if session.draft
+            and session.extraction
+            and session.draft.extraction_id == session.extraction.extraction_id
+            else None,
+            draft_revision=session.draft_revision,
+            saved_edits=session.edits,
         )
 
 

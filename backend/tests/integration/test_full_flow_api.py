@@ -316,3 +316,125 @@ def test_unexpected_provider_error_does_not_leave_session_busy(client):
     response = client.post(path, json={"lender_kind": "individual"})
     assert response.status_code == 500 and "sensitive-input" not in response.text
     assert client.get(path).json()["status"] == "failed"
+
+
+def test_confirmation_draft_restore_conflict_and_clear(client):
+    sid, snap = scan(client, "case01_clean", "individual")
+    body = edits_for("case01_clean")
+    path = f"/api/sessions/{sid}/confirm/draft"
+    revision = snap["draft_revision"]
+    saved = client.put(path, json={"revision": revision, "edits": body})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["draft_revision"] == revision + 1
+    restored = client.get(f"/api/sessions/{sid}/extraction").json()
+    assert restored["draft"]["confirmed_fields"] == body["confirmed_fields"]
+    assert client.put(path, json={"revision": revision, "edits": body}).status_code == 409
+    confirmed = client.post(f"/api/sessions/{sid}/confirm", json=body)
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["draft"] is None
+    assert confirmed.json()["saved_edits"]["confirmed_fields"] == body["confirmed_fields"]
+
+
+def test_review_outside_scope_allows_confirming_classification(client):
+    sid, _ = scan(client, "case01_clean", "individual")
+    body = {**edits_for("case01_clean"), "lender_kind": "credit_institution"}
+    reviewed = client.post(f"/api/sessions/{sid}/confirm/review", json=body)
+    assert reviewed.status_code == 200, reviewed.text
+    assert reviewed.json()["scope"] == "out_of_scope"
+    saved = client.post(f"/api/sessions/{sid}/confirm", json=body)
+    assert saved.status_code == 200 and saved.json()["status"] == "out_of_scope"
+
+
+def test_user_added_fee_is_confirmed_and_used_in_report(client):
+    sid, _ = scan(client, "case01_clean", "individual")
+    body = edits_for("case01_clean")
+    item = dict(
+        label_in_contract="Phí bổ sung",
+        raw_text="Người dùng đối chiếu",
+        evidence=dict(page=1, clause_id="user", quote=None, bbox=None),
+        amount_kind="fixed",
+        amount=100000,
+        percent=None,
+        percent_base=None,
+        payer="borrower",
+        payee="lender",
+        mandatory="yes",
+        refundable="no",
+        deducted_from_disbursement="no",
+        timing="at_disbursement",
+        nature="unknown",
+        nature_reason="Người dùng bổ sung",
+        confidence=0,
+    )
+    body["manual_money_items"] = [item]
+    body["money_item_decisions"] = [
+        dict(
+            id="manual_1",
+            payer="borrower",
+            payee="lender",
+            amount=100000,
+            deducted_from_disbursement="no",
+        )
+    ]
+    body["confirmed_fields"].append("money_items[manual_1]")
+    reviewed = client.post(f"/api/sessions/{sid}/confirm/review", json=body)
+    assert reviewed.status_code == 200 and not reviewed.json()["issues"], reviewed.text
+    saved = client.post(f"/api/sessions/{sid}/confirm", json=body)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["confirmed"]["money_items"][0]["amount"] == 100000
+    report = client.get(f"/api/sessions/{sid}/report")
+    assert report.status_code == 200 and report.json()["numbers"]["total_paid"] == 10400000
+
+
+def test_resolve_repeated_principal_and_zero_fee_then_get_report(client):
+    from app.contracts.extraction import UnaccountedAmount
+
+    sid, snap = scan(client, "case01_clean", "individual")
+    session = client.app.state.pipeline.store.get(sid)
+    principal = session.extraction.fields.principal_stated.value
+    session.extraction.unaccounted_amounts = [
+        UnaccountedAmount(
+            id="repeated",
+            amount=principal,
+            raw_text=f"{principal} đồng",
+            context=f"Lãi đơn trên gốc {principal} đồng",
+            page=1,
+            clause_id="c1",
+        ),
+        UnaccountedAmount(
+            id="zero",
+            amount=0,
+            raw_text="0 đồng",
+            context="Phí hồ sơ bằng 0 đồng; không có khoản thu riêng",
+            page=1,
+            clause_id="c1",
+        ),
+    ]
+    body = edits_for("case01_clean")
+    body["review_required"] = True
+    url = f"/api/sessions/{sid}/confirm"
+    # Checking all core fields cannot skip unresolved occurrences.
+    assert client.post(url, json=body).status_code == 422
+    body["unaccounted_decisions"] = [
+        {"id": "repeated", "action": "part_of_field", "field": "fields.principal_stated"},
+        {"id": "zero", "action": "part_of_field", "field": "fields.amount_received"},
+    ]
+    review = client.post(url + "/review", json=body).json()
+    assert review["pending"] == ["unaccounted_amounts[zero]"]
+    assert len(review["issues"]) == 1
+    assert client.post(url, json=body).status_code == 422
+    body["unaccounted_decisions"][1] = {
+        "id": "zero",
+        "action": "ignore",
+        "reason": "Nguồn ghi phí bằng 0, không phát sinh tiền phải trả.",
+    }
+    review = client.post(url + "/review", json=body).json()
+    assert review["pending_count"] == 0 and not review["issues"]
+    result = client.post(url, json=body)
+    assert result.status_code == 200, result.text
+    loan = result.json()["confirmed"]
+    assert not loan["money_items"]
+    report = client.get(f"/api/sessions/{sid}/report")
+    assert report.status_code == 200, report.text
+    assert report.json()["input_hash"] == loan["hash"]
+    assert report.json()["numbers"]["amount_received"] == principal

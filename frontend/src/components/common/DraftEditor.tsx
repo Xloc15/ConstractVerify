@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ui } from "../../i18n/intake";
 
 /** A local draft never changes the submitted payload until Save. */
-export default function DraftEditor<T>({ label, value, onSave, onEditing, children }: {
-  label: string; value: T; onSave: (value: T) => void;
+export default function DraftEditor<T>({ label, value, onSave, onEditing, children, compact = false }: {
+  compact?: boolean; label: string; value: T; onSave: (value: T) => void;
   onEditing?: (active: boolean) => void;
   children: (draft: T, setDraft: (draft: T) => void) => ReactNode;
 }) {
@@ -13,17 +13,21 @@ export default function DraftEditor<T>({ label, value, onSave, onEditing, childr
   const callback = useRef(onEditing); callback.current = onEditing;
   useEffect(() => () => callback.current?.(false), []);
   function finish(save: boolean) {
-    if (save) onSave(draft);
+    if (save) {
+      const inputs = Array.from(document.getElementById(id)?.parentElement?.querySelectorAll("input") ?? []);
+      if (inputs.some(input => !input.reportValidity())) return;
+      onSave(draft);
+    }
     setEditing(false); onEditing?.(false);
   }
   return <section className="draft-editor" aria-labelledby={id} onKeyDown={e => {
     if (!editing) return;
     if (e.key === "Escape") { e.stopPropagation(); finish(false); }
     if (e.key === "Enter" && e.target instanceof HTMLInputElement) { e.preventDefault(); finish(true); }
-  }}><h3 id={id}>{label}</h3>
+  }}><h3 id={id} hidden={compact}>{label}</h3>
     {editing ? <><div className="stack">{children(draft, setDraft)}</div><div className="actions">
       <button type="button" onClick={() => finish(true)}>{ui.save}</button><button type="button" onClick={() => finish(false)}>{ui.cancel}</button>
-    </div></> : <><pre className="value-summary">{value == null ? ui.noValue : summarize(value)}</pre><button type="button" aria-label={ui.edit(label)} onClick={() => { setDraft(structuredClone(value)); setEditing(true); onEditing?.(true); }}>{ui.editLabel}</button></>}
+    </div></> : <><pre hidden={compact} className="value-summary">{value == null ? ui.noValue : summarize(value)}</pre><button type="button" aria-label={ui.edit(label)} onClick={() => { setDraft(structuredClone(value)); setEditing(true); onEditing?.(true); }}>{ui.editLabel}</button></>}
   </section>;
 }
 

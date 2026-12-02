@@ -120,7 +120,10 @@ class OpenAIVisionClient:
             http_attempt()
             client = (
                 self.client.with_options(
-                    timeout=timeout_seconds(self.client.timeout.read), max_retries=0
+                    timeout=timeout_seconds(
+                        getattr(self.client.timeout, "read", self.client.timeout)
+                    ),
+                    max_retries=0,
                 )
                 if active_budget() and isinstance(self.client, OpenAI)
                 else self.client

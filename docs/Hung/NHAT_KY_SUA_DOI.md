@@ -204,3 +204,34 @@ Sửa số–chữ do dấu câu, chặn liên kết khoản tiền sai, bao ph�
 - Lỗi hồi quy trong triển khai: test giả lập còn dựa cấu hình LLM động và ghi replay không điều kiện; chuyển sang ExtractionConfig và synthetic recording opt-in; test cũ engine OCR được chuyển sang Vision/PDF/safety.
 - Kiểm chứng: backend toàn bộ 441 đạt; frontend 49 đạt; build/lint/schema đạt; 5 quy tắc import kiến trúc giữ, 0 vi phạm. Không gọi API thật. API benchmark và thống nhất telemetry A1/A2 với Lộc còn riêng.
 - Báo cáo: BAO_CAO_VISION_HARDENING_2026-12-02.md. Chưa commit/push.
+
+
+## 02/12/2026 — Sửa trạng thái và UX bước xác nhận
+
+Đã sửa reset xác nhận, giữ lựa chọn theo nhánh, gom sửa/xác nhận, bổ sung lịch trả và phí, review theo trường, lưu bản nháp phiên với revision. Xem [báo cáo riêng](BAO_CAO_CONFIRM_UX_2026-12-02.md) cho nguyên nhân, cách sửa, kiểm thử và giới hạn.
+
+
+## 02/12/2026 — TEST-001 lỗi đọc hợp đồng
+
+Tái hiện AttributeError do timeout SDK là số; sửa chung Chat Completions/Responses. Kiểm tra dữ liệu số trước Decimal, bổ sung mã chẩn đoán an toàn, ưu tiên lớp chữ PDF đạt kiểm tra. API thật vẫn bị timeout/HTTP 413/lỗi kết nối; chưa ghi nhận end-to-end thành công. Xem [báo cáo riêng](BAO_CAO_TEST001_EXTRACTION_2026-12-02.md).
+
+
+## 02/12/2026 — Làm rõ hai khoản chặn bước xác nhận
+
+- Nội dung: lỗi có ID/field, bỏ thông báo trùng, gợi ý liên kết được server kiểm tra,
+  thao tác chủ động xác nhận phí 0, hiển thị trang nguồn recovery, kiểm tra lại xác nhận suy ra.
+- Lý do: checkbox cuối trang không giải quyết u1/u2, nhưng UI chưa chỉ rõ cách hoàn thành.
+- Cách khắc phục: giữ kiểm tra server, hướng dẫn ngay tại từng khoản, không tự bỏ khoản thu.
+- Kiểm chứng và hướng dẫn: [Báo cáo](BAO_CAO_CONFIRM_AMOUNTS_2026-12-02.md).
+
+
+## 02/12/2026 — Đưa khoản tiền chưa giải thích lên đầu màn xác nhận
+
+- Nội dung: chuyển toàn bộ nhóm unaccounted_amounts (bao gồm u1/u2 khi có) ngay
+  dưới tiêu đề, hướng dẫn và số mục cần xử lý, trước các trường số liệu chính.
+- Lý do: người dùng dễ bỏ sót các khoản chặn bước báo cáo khi chúng nằm cuối trang.
+- Cách thực hiện: di chuyển nhóm UI hiện hữu, giữ ID, state, kiểm tra server và
+  các lựa chọn; không tạo ô u1/u2 cố định cho hợp đồng không có khoản chưa rõ.
+- Note theo thứ tự: xử lý khoản chưa rõ → kiểm tra/sửa/xác nhận số liệu và phí →
+  kiểm tra phần suy ra/cảnh báo, tích ô cuối và xác nhận. Nếu trường đích sai/thiếu,
+  hướng dẫn sửa trường rồi quay lại liên kết, tránh tạo ngõ cụt thao tác.
