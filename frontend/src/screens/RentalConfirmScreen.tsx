@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, CircleHelp, FileText, MinusCircle } from "lucide-react";
+import { AlertTriangle, FileText } from "lucide-react";
+import StatusBadge from "../components/common/StatusBadge";
 import { confirmRental, rentalSnapshot, type RentalFieldSpec, type RentalSnapshot, type RentalValue } from "../api/rental";
 import IntakeLayout from "../components/common/IntakeLayout";
 import DocumentViewer from "../components/common/DocumentViewer";
@@ -14,9 +15,9 @@ const GROUPS: { title: string; paths: string[] }[] = [
   { title: "Điều khoản nên đọc kỹ", paths: ["deposit_forfeit_terms", "rent_increase_terms", "utilities_terms"] },
 ];
 const STATUS = {
-  found: { label: "Có trong hợp đồng", Icon: CheckCircle2, cls: "found" },
-  ambiguous: { label: "Cần đối chiếu lại", Icon: CircleHelp, cls: "ambiguous" },
-  not_stated: { label: "Hợp đồng không ghi", Icon: MinusCircle, cls: "missing" },
+  found: { label: "Có trong hợp đồng", tone: "found", cls: "found" },
+  ambiguous: { label: "Cần đối chiếu lại", tone: "review", cls: "ambiguous" },
+  not_stated: { label: "Hợp đồng không ghi", tone: "missing", cls: "missing" },
 } as const;
 const TYPE_WARNING: Record<string, string> = {
   loan: "Văn bản có vẻ là hợp đồng vay tiền, không phải hợp đồng thuê nhà.",
@@ -103,7 +104,7 @@ export default function RentalConfirmScreen({ sessionId }: { sessionId: string }
           const edited = f && values[path] !== f.value;
           return <div key={path} id={`field-${path}`} className={`rental-field status-${st.cls}`} tabIndex={-1}>
             <div className="rental-field-head"><label htmlFor={`rental-${path}`}>{spec.label}{spec.required && " *"}</label>
-              <span className={`rental-badge ${st.cls}`}><st.Icon size={14} aria-hidden="true" />{edited ? "Bạn đã sửa" : st.label}</span></div>
+              <StatusBadge tone={edited ? "derived" : st.tone} label={edited ? "Bạn đã sửa" : st.label} /></div>
             <Editor spec={spec} value={values[path] ?? null} onChange={v => { setValues(cur => ({ ...cur, [path]: v })); setReviewed(false); }} />
             {f?.note && <p className="rental-note">{f.note}</p>}
             {f?.evidence?.quote && spec.kind !== "text" && <blockquote className="rental-quote"><p>{f.evidence.quote}</p>

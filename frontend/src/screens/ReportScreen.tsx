@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, apiRequest } from "../api/client";
 import type { Snapshot } from "../api/intake";
 import type { components } from "../api/types.gen";
-import ContractChat from "../components/report/ContractChat";
+import ChatBubble from "../components/report/ChatBubble";
 import ReportBody from "../components/report/ReportBody";
 import SaveToHistory from "../components/report/SaveToHistory";
 import AppShell from "../components/common/AppShell";
@@ -71,7 +71,7 @@ export default function ReportScreen() {
     {report && <>
       <ReportBody report={report} busy={busy} onRetry={() => setRequest(r => ({ serial: r.serial + 1, retry: true }))} />
       <SaveToHistory sessionId={sessionId} />
-      <ContractChat chatPath={`${base}/chat`} report={report} />
+      <ChatBubble chatPath={`${base}/chat`} report={report} />
       <p className="notice report-disclaimer">{report.disclaimer}</p>
     </>}
     <nav className="actions report-actions" aria-label="Hành động báo cáo"><Link to={`${base}/confirm`}><ArrowLeft size={16} aria-hidden="true" />Quay lại xác nhận số liệu</Link><Link to="/upload">Kiểm tra hợp đồng mới<ArrowRight size={16} aria-hidden="true" /></Link></nav>

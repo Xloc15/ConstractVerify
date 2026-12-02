@@ -83,3 +83,20 @@ it("restores the conversation from history; zero questions left hides the form",
   expect(screen.getByText(/đã dùng hết số câu hỏi/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
 });
+
+it("chat bubble opens a floating panel on demand, keeps the conversation and closes with Escape", async () => {
+  const { default: ChatBubble } = await import("../src/components/report/ChatBubble");
+  api.apiRequest.mockResolvedValue({ session_id: "s1", questions_left: 20, turns: [
+    { role: "assistant", content: "Trả lời cũ", citations: [], outcome: "answered", created_at: "2026-12-02T00:00:00Z" },
+  ] });
+  render(<ChatBubble chatPath="/sessions/s1/chat" report={report} />);
+  expect(api.apiRequest).not.toHaveBeenCalled(); // chưa mở thì chưa tải lịch sử
+  fireEvent.click(screen.getByRole("button", { name: /Hỏi về hợp đồng này/ }));
+  expect(await screen.findByText("Trả lời cũ")).toBeInTheDocument();
+  expect(screen.getByRole("dialog", { name: "Hỏi về hợp đồng này" })).toBeVisible();
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: /Hỏi về hợp đồng này/ }));
+  expect(screen.getByText("Trả lời cũ")).toBeInTheDocument();
+  expect(api.apiRequest).toHaveBeenCalledTimes(1); // mở lại không tải lại
+});

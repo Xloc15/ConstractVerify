@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { historyDetail, type HistoryDetail } from "../api/account";
 import { useAuth } from "../auth/AuthProvider";
 import AppShell from "../components/common/AppShell";
-import ContractChat from "../components/report/ContractChat";
+import ChatBubble from "../components/report/ChatBubble";
 import ReportBody from "../components/report/ReportBody";
 import { errorMessage } from "../i18n/errors";
 
@@ -33,7 +33,7 @@ export default function HistoryDetailScreen() {
     {user && !detail && !error && <p className="muted" role="status">Đang tải báo cáo…</p>}
     {detail && <>
       <ReportBody report={detail.report} />
-      <ContractChat chatPath={`/history/${encodeURIComponent(analysisId)}/chat`} report={detail.report} saved />
+      <ChatBubble chatPath={`/history/${encodeURIComponent(analysisId)}/chat`} report={detail.report} saved />
     </>}
     <nav className="actions report-actions" aria-label="Điều hướng"><Link to="/history"><ArrowLeft size={16} aria-hidden="true" />Về danh sách lịch sử</Link></nav>
   </div></AppShell>;
