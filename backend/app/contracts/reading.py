@@ -10,6 +10,8 @@ from app.contracts.base import ContractModel
 class PageReadSummary(ContractModel):
     page: int
     method: Literal["pdf_text", "ocr", "vision"]
+    """`ocr` đã ngừng dùng (OCR local bị gỡ 02/12/2026); chỉ giữ để đọc metadata/replay cũ.
+    Runtime chỉ sinh `pdf_text` hoặc `vision`."""
     sha256: str
     characters: int
     clause_ids: list[str] = Field(default_factory=list)

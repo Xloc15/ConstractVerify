@@ -74,24 +74,39 @@ Phần của Lộc **nhiều module hơn**, nhưng phần lớn là code tất �
 ```python
 # Hưng
 ingest.run(files: list[UploadedFile], order: list[int]) -> PageSet
-extraction.run(pages: PageSet, llm: LLMClient, kb: KnowledgeBase) -> ExtractionResult
+extraction.run(pages: PageSet, llm: LLMClient, kb: KnowledgeBase, *,
+               config: ExtractionConfig | None = None,  # transport, ngân sách, số trang song song
+               facts_llm: LLMClient | None = None,      # vision_pages: chuỗi TEXT_LLM cho bước dữ kiện
+               cache: ReadingCache | None = None) -> ExtractionResult  # cache đọc trang của phiên
 classify.run(extraction: ExtractionResult, user_lender_kind: LenderKind, kb: KnowledgeBase) -> Classification
 confirm.run(extraction: ExtractionResult, classification: Classification,
-            edits: ConfirmEdits, previous: ConfirmedLoanInfo | None) -> ConfirmedLoanInfo
+            edits: ConfirmEdits, previous: ConfirmedLoanInfo | None, *,
+            preview: bool = False) -> ConfirmedLoanInfo   # preview=True: trả ConfirmView, không lưu
 
 # Lộc
 rule_engine.run(confirmed: ConfirmedLoanInfo, classification: Classification,
                 kb: KnowledgeBase) -> tuple[CalculationResult, list[Finding]]
-clause_analysis.run(clauses: list[Clause], classification: Classification,
-                    llm: LLMClient, kb: KnowledgeBase) -> list[Finding]
-aggregate.run(rule_findings: list[Finding], clause_findings: list[Finding] | None,
-              calc: CalculationResult, classification: Classification,
-              extraction: ExtractionResult, kb: KnowledgeBase) -> AggregatedResult
-explain.run(aggregated: AggregatedResult, calc: CalculationResult,
+clause_analysis.run_detailed(clauses: list[Clause], classification: Classification,
+                             llm: LLMClient, kb: KnowledgeBase, *,
+                             use_cache: bool = False) -> ClauseReviewResult
+clause_analysis.run(...) -> list[Finding]   # bản tương thích, gọi run_detailed
+aggregate.run(rule_findings: list[Finding],
+              clause_findings: ClauseReviewResult | list[Finding] | None,
+              calc: CalculationResult | None,    # None khi out_of_scope
+              classification: Classification, extraction: ExtractionResult,
+              kb: KnowledgeBase, clause_status: BranchStatus | None = None) -> AggregatedResult
+explain.run(aggregated: AggregatedResult, calc: CalculationResult | None,
             kb: KnowledgeBase, llm: LLMClient | None) -> ReportDraft
-output_guard.run(draft: ReportDraft, calc: CalculationResult,
-                 confirmed: ConfirmedLoanInfo, kb: KnowledgeBase) -> Report
+output_guard.run(draft: ReportDraft, aggregated: AggregatedResult,
+                 calc: CalculationResult | None, confirmed: ConfirmedLoanInfo | None,
+                 kb: KnowledgeBase) -> Report
+chat.run(question: str, history: list[ChatTurn], report: Report,
+         confirmed: ConfirmedLoanInfo | None, clauses: list[Clause],
+         kb: KnowledgeBase, llm: LLMClient) -> tuple[str, list[ChatCitation], ChatOutcome]
 ```
+
+Cập nhật 02/12/2026: đồng bộ với code sau PR #10, PR #11 và nhánh `fix/known-issues`
+(V5 trong `docs/Loc/LOC_REVIEW_2026-11-28.md`).
 
 Muốn đổi chữ ký thì báo người còn lại và sửa trong cùng một PR (pull request, yêu cầu gộp code).
 

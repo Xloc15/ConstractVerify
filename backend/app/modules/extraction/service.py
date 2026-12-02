@@ -14,6 +14,7 @@ from app.contracts.extraction import ExtractionRecovery, ExtractionResult, Unacc
 from app.contracts.ingest import PageSet
 from app.contracts.reading import PageReading
 from app.platform.knowledge.models import KnowledgeBase
+from app.platform.llm.budget import attempt_log, llm_step, metrics, scope
 from app.platform.llm.client import LLMClient
 
 from .adapter import convert, value_guide
@@ -32,8 +33,6 @@ log = logging.getLogger(__name__)
 def run(
     pages: PageSet, llm: LLMClient, kb: KnowledgeBase, *, config=None, facts_llm=None, cache=None
 ) -> ExtractionResult:
-    from app.platform.llm.budget import scope
-
     config = config or ExtractionConfig(
         transport="vision_pages"
         if getattr(llm, "vision_pages_extraction", False)
@@ -43,9 +42,18 @@ def run(
         max_calls=getattr(llm, "request_max_calls", None),
         budget_s=getattr(llm, "request_budget_s", 90),
     )
-    with scope(config.max_calls or (2 * len(pages.pages) + 2), config.budget_s) as budget:
-        result = _run(pages, llm, kb, config, facts_llm or llm, cache)
-        budget.finish()
+    # Số đo từng lượt gọi (không có nội dung) cho mọi luồng; lượt đọc từng trang có nhật ký riêng.
+    with attempt_log():
+        if config.transport != "vision_pages":
+            # compact/legacy: một lượt gửi ảnh như trước, không áp hạn tổng. Hạn 90 giây được
+            # thiết kế cho đọc theo trang; áp vào đây sẽ cắt bên dự phòng sau một lần timeout.
+            result = _run(pages, llm, kb, config, facts_llm or llm, cache)
+        else:
+            calls = config.max_calls or (2 * len(pages.pages) + 2)
+            with scope(calls, config.budget_s) as budget:
+                result = _run(pages, llm, kb, config, facts_llm or llm, cache)
+                budget.finish()
+        result.meta.llm_metrics = metrics()
         return result
 
 
@@ -130,12 +138,13 @@ def _run(pages, llm, kb, config, facts_llm, cache):
             repair_unavailable = False
             started = time.monotonic()
             try:
-                response = facts.complete(
-                    prompt=prompt,
-                    images=images,
-                    response_model=response_model,
-                    feedback=feedback,
-                )
+                with llm_step("extract_facts" if source_text else "extract"):
+                    response = facts.complete(
+                        prompt=prompt,
+                        images=images,
+                        response_model=response_model,
+                        feedback=feedback,
+                    )
                 log.info(
                     "extraction_llm_done trace=%s attempt=%d elapsed_ms=%d model=%s",
                     trace_id,

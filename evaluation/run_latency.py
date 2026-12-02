@@ -97,6 +97,7 @@ def run_case(client: TestClient, case_dir: Path) -> dict:
         r = client.post(f"/api/sessions/{sid}/extraction", json={"lender_kind": lender})
     if r.is_success:
         status = r.json()["status"]
+        outcome["llm_calls"] = llm_calls(r.json().get("extraction") or {})
         edits = edits_for(case_dir)
         if status != "out_of_scope" and edits is not None:
             outcome["stage"] = "confirm"
@@ -115,6 +116,43 @@ def run_case(client: TestClient, case_dir: Path) -> dict:
     outcome["steps"] = client.get(f"/api/sessions/{sid}/timings").json()["steps"]
     client.delete(f"/api/sessions/{sid}")
     return outcome
+
+
+def llm_calls(extraction: dict) -> list[dict]:
+    """Số đo từng lượt gọi LLM của bước extraction (không có nội dung hợp đồng)."""
+    rows = list((extraction.get("meta") or {}).get("llm_metrics") or [])
+    for page in extraction.get("page_readings") or []:
+        if not page.get("cache_hit"):
+            rows += page.get("reader_metrics") or []
+    return rows
+
+
+def llm_summary(runs: list[dict]) -> dict:
+    """Token trung bình mỗi hợp đồng và phân bố lỗi theo phase (request/response/validate)."""
+    per_run, phases = [], defaultdict(int)
+    for run in runs:
+        calls = run.get("llm_calls") or []
+        if not calls:
+            continue
+        per_run.append(
+            {
+                key: sum(c.get(key) or 0 for c in calls)
+                for key in ("prompt_tokens", "completion_tokens", "reasoning_tokens")
+            }
+            | {"calls": len(calls)}
+        )
+        for call in calls:
+            phases[call.get("phase") or "unknown"] += 1
+    if not per_run:
+        return {"runs_with_llm": 0}
+    return {
+        "runs_with_llm": len(per_run),
+        **{
+            f"mean_{key}": round(statistics.fmean(r[key] for r in per_run), 1)
+            for key in ("calls", "prompt_tokens", "completion_tokens", "reasoning_tokens")
+        },
+        "phases": dict(phases),
+    }
 
 
 def summarize(runs: list[dict]) -> dict:
@@ -205,12 +243,15 @@ def main():
             if not r["ok"]
         ],
         "summary": summary,
+        "llm": llm_summary(runs),
         "runs": runs,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print()
     print(markdown(summary))
+    print()
+    print("LLM (bước extraction):", json.dumps(report["llm"], ensure_ascii=False))
     print(f"\nĐã ghi {args.output}")
 
 

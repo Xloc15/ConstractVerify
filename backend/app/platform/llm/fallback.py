@@ -34,6 +34,10 @@ COOLDOWN_S = {
 """Giây bỏ qua một bên sau lỗi. Lỗi không có ở đây (vd. output sai schema) không bị cooldown."""
 
 
+def _ms(started: float) -> int:
+    return int((time.monotonic() - started) * 1000)
+
+
 class FallbackLLM:
     def __init__(self, clients: list, clock=time.monotonic):
         if not clients:
@@ -80,9 +84,9 @@ class FallbackLLM:
                         images=images,
                         feedback=feedback,
                     )
-                    event(client.label, "accepted", int((time.monotonic() - started) * 1000))
+                    event(client.label, "accepted", _ms(started), index)
             except AppError as exc:
-                event(client.label, exc.code, int((time.monotonic() - started) * 1000))
+                event(client.label, exc.code, _ms(started), index)
                 if exc.code in {
                     "VISION_RECITATION",
                     "VISION_CONTENT_BLOCKED",
@@ -94,7 +98,7 @@ class FallbackLLM:
                 last_error = exc
                 continue
             except ValidationError as exc:
-                event(client.label, "INVALID_SCHEMA", int((time.monotonic() - started) * 1000))
+                event(client.label, "INVALID_SCHEMA", _ms(started), index)
                 log.warning("LLM %s trả sai schema → thử bên tiếp theo", client.label)
                 last_error = exc
                 continue

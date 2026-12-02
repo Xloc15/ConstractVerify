@@ -2,7 +2,8 @@
 
 import hashlib
 import re
-from concurrent.futures import ThreadPoolExecutor
+import threading
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from contextvars import copy_context
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from app.contracts.base import ContractModel
 from app.contracts.enums import ClauseKind
 from app.contracts.errors import AppError
 from app.contracts.reading import PageReading
-from app.platform.llm.budget import attempt_log, events, metrics
+from app.platform.llm.budget import attempt_log, events, llm_step, metrics
 
 from .compact_schema import ReadClause
 
@@ -50,6 +51,9 @@ def read_pages(pages, llm, *, concurrency=2, cache=None):
     # Fingerprint configuration, not mutable last-used model. Cache is session-owned.
     inner = getattr(llm, "inner", llm)
     models = tuple(c.label for c in getattr(inner, "clients", [])) or (llm.model,)
+    # Một trang lỗi thì các trang chưa gọi không gọi nữa (tránh tốn lượt/phí vô ích). Lượt đang
+    # chạy không hủy được; nếu thành công vẫn vào cache để lần thử lại không phải đọc lại.
+    stop = threading.Event()
 
     def one(page):
         image_hash = hashlib.sha256(Path(page.image_path).read_bytes()).hexdigest()
@@ -67,7 +71,7 @@ def read_pages(pages, llm, *, concurrency=2, cache=None):
                 hit = cache.entries.get(key)
                 if hit:
                     return (*hit, image_hash, True)
-        with attempt_log():
+        with attempt_log(), llm_step("read_page"):
             if use_text:
                 result = VisionPage(
                     readable=True, blocks=[VisionBlock(text=text_layer, uncertain=False)]
@@ -76,6 +80,8 @@ def read_pages(pages, llm, *, concurrency=2, cache=None):
             else:
                 feedback = None
                 for attempt in range(2):
+                    if stop.is_set():
+                        raise AppError("VISION_PAGE_SKIPPED", "Dừng vì một trang khác bị lỗi.")
                     try:
                         result = VisionPage.model_validate(
                             llm.complete(
@@ -119,6 +125,15 @@ def read_pages(pages, llm, *, concurrency=2, cache=None):
 
     with ThreadPoolExecutor(max_workers=max(1, min(concurrency, 3))) as executor:
         futures = [executor.submit(copy_context().run, one, page) for page in pages.pages]
+        wait(futures, return_when=FIRST_EXCEPTION)
+        failed = next(
+            (f for f in futures if f.done() and not f.cancelled() and f.exception()), None
+        )
+        if failed is not None:
+            stop.set()
+            for future in futures:
+                future.cancel()
+            raise failed.exception()
         results = [future.result() for future in futures]
     total = 0
     for page, (result, method, model, attempts, measured, image_hash, cached) in zip(

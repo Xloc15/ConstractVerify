@@ -1,5 +1,5 @@
 export const reviewText = {
-  sourceIssues: {PDF_TEXT_SPARSE:"lớp chữ ít hoặc không có",PDF_TEXT_ENCODING:"lỗi mã ký tự PDF",PDF_TEXT_MAPPING:"ánh xạ chữ PDF không tin cậy",PDF_HIDDEN_TEXT:"có lớp chữ ẩn",PDF_TEXT_INCOMPLETE:"lớp chữ có dấu hiệu thiếu",PDF_RASTER_REGION:"có vùng ảnh cần OCR",OCR_LOW_CONFIDENCE:"OCR có dòng cần kiểm tra"} as Record<string,string>,
+  sourceIssues: {PDF_TEXT_SPARSE:"lớp chữ ít hoặc không có",PDF_TEXT_ENCODING:"lỗi mã ký tự PDF",PDF_TEXT_MAPPING:"ánh xạ chữ PDF không tin cậy",PDF_HIDDEN_TEXT:"có lớp chữ ẩn",PDF_TEXT_INCOMPLETE:"lớp chữ có dấu hiệu thiếu",PDF_RASTER_REGION:"có vùng ảnh cần đọc từ ảnh trang",OCR_LOW_CONFIDENCE:"có dòng đọc chưa chắc chắn"} as Record<string,string>,
   heading: "Phạm vi rà soát điều khoản",
   observations: "Nội dung đã đọc và các điểm cần làm rõ",
   evidence: "Hợp đồng quy định gì? Xem đoạn nguồn và trang gốc",

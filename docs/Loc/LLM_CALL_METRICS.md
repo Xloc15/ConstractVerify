@@ -62,3 +62,22 @@ hay thời gian.
 2. Cách client trả `usage` lên `FallbackLLM` (giá trị trả về phụ hay `last_call`).
 3. Ai tạo `contracts/llm_metrics.py`: đề xuất Hưng tạo trong PR #11 vì đang sửa `fallback.py` và
    `budget.py`; Lộc nối vào `Session` và script đo sau khi PR merge.
+
+## 5. Trạng thái sau khi gộp PR #11 vào `fix/known-issues` (02/12/2026)
+
+Đã triển khai theo hướng đơn giản hơn mục 1–2, dùng lại hạ tầng `platform/llm/budget.py` của Hưng
+thay vì tạo `contracts/llm_metrics.py`:
+
+| Trường đề xuất | Đã có | Ghi chú |
+|---|---|---|
+| `step` | ✅ | `read_page`, `extract`, `extract_facts` (đặt qua `budget.llm_step`) |
+| `model`, `outcome`, `ms` | ✅ | `ms` = thời gian một lượt thử một provider (gồm HTTP nội bộ của lượt đó) |
+| `fallback_index` | ✅ | Vị trí của provider trong chuỗi |
+| `phase` | ✅ | `ok` \| `request` \| `response` \| `validate` (`budget.phase_for`) |
+| `prompt_tokens`, `completion_tokens` | ✅ | Từ `usage`; provider không trả thì `null` |
+| `reasoning_tokens` | ✅ | OpenAI `completion_tokens_details`, Gemini `thoughtsTokenCount` |
+| `call_id`, `attempt`, `started_at`, `images`, `request_bytes`, `finish_reason` | ❌ | Chưa cần cho benchmark; thêm khi làm màn chẩn đoán |
+
+Nơi lưu: `ExtractionResult.meta.llm_metrics` (bước dữ kiện / luồng compact) và
+`PageReading.reader_metrics` (từng trang, `vision_pages`). `evaluation/run_latency.py` tổng hợp
+token trung bình mỗi hợp đồng và số lượt theo `phase`. Chưa đo cho `clause_analysis` và `chat`.

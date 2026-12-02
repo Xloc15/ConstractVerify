@@ -195,3 +195,20 @@ def test_xai_preserves_vision_origin(tmp_path, kb):
     assert explanation.sources[0].reader_model == "test:vision"
     assert explanation.sources[0].context_only
     assert len(explanation.sources[0].image_sha256) == 64
+
+
+def test_text_only_model_dropped_from_vision_chain_with_warning(caplog):
+    """2.3: model chỉ đọc chữ bị bỏ khỏi chuỗi ảnh nhưng phải có cảnh báo, không im lặng."""
+    from app.config import Settings
+    from app.pipeline.factory import llm_chain
+
+    chain = llm_chain(
+        Settings(
+            extraction_transport="compact",
+            vision_llm="groq:openai/gpt-oss-120b,gemini:gemini-3.5-flash-lite",
+            llm_env={"GROQ_API_KEY": "x", "GEMINI_API_KEY": "y"},
+        ),
+        "vision",
+    )
+    assert [c.label for c in chain.clients] == ["gemini:gemini-3.5-flash-lite"]
+    assert any("gpt-oss-120b" in r.getMessage() for r in caplog.records)

@@ -1160,7 +1160,7 @@ export interface components {
             lender_kind: components["schemas"]["LenderKind"];
         };
         /** ExtractionMeta */
-        ExtractionMeta: {
+        "ExtractionMeta-Input": {
             /** Model */
             model: string;
             /** Prompt Version */
@@ -1170,6 +1170,26 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Llm Metrics */
+            llm_metrics?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** ExtractionMeta */
+        "ExtractionMeta-Output": {
+            /** Model */
+            model: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Llm Metrics */
+            llm_metrics: {
+                [key: string]: unknown;
+            }[];
         };
         /** ExtractionRecovery */
         "ExtractionRecovery-Input": {
@@ -1201,7 +1221,7 @@ export interface components {
             schema_version: "1.0";
             /** Extraction Id */
             extraction_id: string;
-            meta: components["schemas"]["ExtractionMeta"];
+            meta: components["schemas"]["ExtractionMeta-Input"];
             document: components["schemas"]["Document-Input"];
             parties: components["schemas"]["Parties-Input"];
             fields: components["schemas"]["Fields-Input"];
@@ -1268,7 +1288,7 @@ export interface components {
             schema_version: "1.0";
             /** Extraction Id */
             extraction_id: string;
-            meta: components["schemas"]["ExtractionMeta"];
+            meta: components["schemas"]["ExtractionMeta-Output"];
             document: components["schemas"]["Document-Output"];
             parties: components["schemas"]["Parties-Output"];
             fields: components["schemas"]["Fields-Output"];

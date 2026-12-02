@@ -33,7 +33,15 @@ def llm_chain(settings: Settings, role: str) -> FallbackLLM | None:
         env.setdefault("GEMINI_API_KEY", settings.gemini_api_key)
     entries = parse_chain(role, spec, env)
     if role == "vision":
-        entries = [e for e in entries if not (e.provider == "groq" and "gpt-oss" in e.model)]
+        # Model đã biết là chỉ đọc chữ: bỏ khỏi chuỗi ảnh nhưng báo rõ để người cấu hình biết.
+        text_only = [e for e in entries if e.provider == "groq" and "gpt-oss" in e.model]
+        for entry in text_only:
+            log.warning(
+                "Bỏ %s khỏi VISION_LLM: model chỉ xử lý chữ, không đọc được ảnh. "
+                "Đặt model này trong TEXT_LLM.",
+                entry.label,
+            )
+        entries = [e for e in entries if e not in text_only]
     if len(entries) > 3:
         raise AppError("LLM_CHAIN_TOO_LONG", "Mỗi nhóm chỉ cấu hình tối đa 3 model dự phòng.")
     if settings.extraction_transport not in {"compact", "legacy", "vision_pages"}:

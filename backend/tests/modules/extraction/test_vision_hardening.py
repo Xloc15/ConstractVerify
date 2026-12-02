@@ -158,6 +158,32 @@ def test_facts_uses_text_client_and_masks_pii_without_losing_money(tmp_path, kb)
             return super().complete(**kwargs)
 
     facts = Facts(data)
-    result = run(pages, chain, kb, config=ExtractionConfig(), facts_llm=facts)
+    result = run(
+        pages, chain, kb, config=ExtractionConfig(transport="vision_pages"), facts_llm=facts
+    )
     assert result.fields.principal_stated.value == 10000000
     assert len(facts.calls) == 1 and len(vision.calls) == len(pages.pages)
+
+
+def test_failed_page_stops_pages_not_yet_started(tmp_path):
+    """2.2: trang lỗi → các trang còn chờ không gọi provider nữa."""
+    data, _ = transport()
+    data["clauses"] = [
+        {"page": n, "kind": "article", "text": f"Điều {n}. Không thu phí."} for n in range(1, 6)
+    ]
+    pages, chain, client = setup(data, tmp_path)
+    calls = []
+    original = client.complete
+
+    def complete(**kwargs):
+        n = int(__import__("pathlib").Path(kwargs["images"][0]).stem[1:])
+        calls.append(n)
+        if n == 1:
+            raise AppError("VISION_TIMEOUT", "timeout")
+        return original(**kwargs)
+
+    client.complete = complete
+    with pytest.raises(AppError) as error:
+        read_pages(pages, chain, concurrency=1)
+    assert error.value.code == "VISION_TIMEOUT"
+    assert calls == [1]
