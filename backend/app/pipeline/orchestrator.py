@@ -223,12 +223,13 @@ class Pipeline:
         with session.lock:
             extraction, classification = session.extraction, session.classification
             confirmed, task = session.confirmed, session.clause_task
+            clause_gen = session.clause_generation
             if classification is None or extraction is None:
                 raise AppError("REPORT_NOT_READY", "Chưa có kết quả trích xuất.")
             out_of_scope = classification.scope is Scope.OUT_OF_SCOPE
             if not out_of_scope and confirmed is None:
                 raise AppError("REPORT_NOT_READY", "Hãy xác nhận số liệu trước khi xem kết quả.")
-            key = (classification.input_hash, confirmed.hash if confirmed else None, id(task))
+            key = (classification.input_hash, confirmed.hash if confirmed else None, clause_gen)
             if session.report is not None and session.report_key == key:
                 return session.report
         findings, status = (None, BranchStatus.SKIPPED) if out_of_scope else self._clause(task)
@@ -238,7 +239,7 @@ class Pipeline:
             current = (
                 session.classification.input_hash if session.classification else None,
                 session.confirmed.hash if session.confirmed else None,
-                id(session.clause_task),
+                session.clause_generation,
             )
             if session.deleted or current != key:
                 raise AppError("SESSION_STALE", "Kết quả đã thay đổi. Hãy tải lại báo cáo.")
@@ -367,6 +368,7 @@ class Pipeline:
         if session.clause_task is not None:
             session.clause_task.cancel()
         session.clause_task, session.clause_key = None, None
+        session.clause_generation += 1
 
     def _clause_llm(self, session: Session):
         if self.provider == "fake":
@@ -409,6 +411,7 @@ class Pipeline:
                 )
 
         session.clause_task, session.clause_key = self.executor.submit(job), key
+        session.clause_generation += 1
 
     def _clause(self, task: Future | None) -> tuple[ClauseReviewResult | None, BranchStatus]:
         if task is None:

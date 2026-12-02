@@ -42,7 +42,7 @@ def session_info(request: Request, session_id: str):
         key = (
             session.classification.input_hash if session.classification else None,
             confirmed.hash if confirmed else None,
-            id(session.clause_task),
+            session.clause_generation,
         )
         return SessionInfo(
             session_id=session.id,

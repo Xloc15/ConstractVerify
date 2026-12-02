@@ -3,6 +3,7 @@
 Chữ ký hàm: docs/ConstractVerify_Phan_cong.md §3.2. File nội bộ của module do người làm tự quyết.
 """
 
+import re
 from decimal import ROUND_HALF_UP, Decimal
 
 from app.contracts.classification import Classification
@@ -114,8 +115,6 @@ def run(
     unresolved = []
     # The current ConfirmedLoanInfo has one receipt date, so it cannot faithfully
     # represent multiple disbursements. Never silently flatten a documented plan.
-    import re
-
     for fact in extraction.source_facts:
         if fact.field != "disbursement_plan":
             continue

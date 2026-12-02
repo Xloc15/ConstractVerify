@@ -36,8 +36,7 @@ def create_app(config: Settings = settings) -> FastAPI:
             with suppress(asyncio.CancelledError):
                 await sweeper
             pipeline.executor.shutdown(wait=False, cancel_futures=True)
-            for session_id in list(pipeline.store._sessions):
-                pipeline.store.delete(session_id)
+            pipeline.store.close()
             del app.state.pipeline, app.state.intake_pipeline, app.state.settings
 
     app = FastAPI(title="ConstractVerify", version="0.1.0", lifespan=lifespan)

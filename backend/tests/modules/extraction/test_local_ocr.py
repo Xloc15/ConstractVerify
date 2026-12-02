@@ -268,7 +268,8 @@ def test_empty_candidate_with_prompt_feedback_reports_blocked():
 
 def test_ocr_text_only_can_use_groq_after_gemini_timeout(tmp_path, kb, monkeypatch):
     monkeypatch.setattr(
-        service, "read_pages",
+        service,
+        "read_pages",
         lambda _: ([ReadClause(page=1, kind="article", text="Số tiền chưa điền")], {}),
     )
     seen = []

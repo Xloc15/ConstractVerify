@@ -107,7 +107,7 @@ def convert(raw: CompactVision) -> VisionExtraction:
             prefix = clause.text[:start]
             type_line = re.search(r"(?im)^.*loại tài sản[^\n]*\n$", prefix)
             if type_line:
-                item.quote = clause.text[type_line.start():start + len(item.quote)]
+                item.quote = clause.text[type_line.start() : start + len(item.quote)]
                 loc["quote"] = item.quote
         value = _json(item.value_json, item.path)
         if item.data_state in {"blank", "not_found", "not_applicable", "unreadable", "conflicting"}:

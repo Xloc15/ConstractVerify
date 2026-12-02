@@ -169,7 +169,10 @@ class GeminiClient:
             detail = {"timeout_kind": kind, "elapsed_ms": elapsed_ms}
             logging.getLogger(__name__).warning(
                 "gemini_timeout kind=%s elapsed_ms=%d images=%d request_bytes=%d",
-                kind, elapsed_ms, len(images), request_bytes,
+                kind,
+                elapsed_ms,
+                len(images),
+                request_bytes,
             )
             raise AppError(
                 "VISION_TIMEOUT", "Gemini phản hồi quá thời gian chờ. Hãy thử lại sau.", detail

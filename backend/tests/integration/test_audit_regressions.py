@@ -176,6 +176,7 @@ def test_retry_old_result_cannot_overwrite_new():
         classification=NS(scope=Scope.IN_SCOPE, input_hash="classification"),
         confirmed=NS(hash="same"),
         clause_task="old",
+        clause_generation=0,
         report=None,
         report_key=None,
         clause_key=None,
@@ -192,7 +193,12 @@ def test_retry_old_result_cannot_overwrite_new():
 
     p._clause = clause
     p.analyze = lambda e, c, co, f, s: (None, None, NS(marker=f))
-    p._start_clause = lambda s: setattr(s, "clause_task", "new")
+
+    def start_clause(s):
+        s.clause_task = "new"
+        s.clause_generation += 1
+
+    p._start_clause = start_clause
     with ThreadPoolExecutor(max_workers=1) as executor:
         old = executor.submit(p.report, "synthetic")
         assert started.wait(3)

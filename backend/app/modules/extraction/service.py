@@ -1,5 +1,6 @@
 """Extraction orchestrates transport, conversion, evidence checks and one repair."""
 
+import hashlib
 import json
 import logging
 import time
@@ -11,6 +12,7 @@ from pydantic import ValidationError
 from app.contracts.errors import AppError
 from app.contracts.extraction import ExtractionRecovery, ExtractionResult, UnaccountedAmount
 from app.contracts.ingest import PageSet
+from app.contracts.reading import PageReading
 from app.platform.knowledge.models import KnowledgeBase
 from app.platform.llm.client import LLMClient
 
@@ -174,10 +176,6 @@ def run(pages: PageSet, llm: LLMClient, kb: KnowledgeBase) -> ExtractionResult:
                         )
                     )
             result.evidence_review_pages = sorted({clauses[i - 1].page for i in uncertain})
-            import hashlib
-
-            from app.contracts.reading import PageReading
-
             for page in getattr(reading, "readings", []):
                 data = redact(page.model_dump(), kb.intake.pii_patterns)
                 data["sha256"] = hashlib.sha256(data["raw_text"].encode()).hexdigest()
