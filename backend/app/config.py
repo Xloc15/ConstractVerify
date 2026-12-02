@@ -18,7 +18,8 @@ def _bool(name: str, default: str = "false") -> bool:
 
 @dataclass(frozen=True)
 class Settings:
-    app_env: str = field(default_factory=lambda: _env("APP_ENV", "dev"))
+    app_env: str = field(default_factory=lambda: _env("APP_ENV", "prod"))
+    """dev bật /api/dev/*. Mặc định prod: quên đặt biến thì không lộ endpoint phát triển."""
     llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "fake"))
     """fake | real | replay. DEMO_MODE=true ép thành replay."""
     llm_backend: str = field(default_factory=lambda: _env("LLM_BACKEND", "openai"))

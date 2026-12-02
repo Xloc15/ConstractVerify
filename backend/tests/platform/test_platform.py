@@ -108,3 +108,11 @@ def test_replay_roundtrip(tmp_path):
 
 def test_log_masks_pii():
     assert mask("CCCD 012345678901, SĐT 0912345678") == "CCCD [CCCD], SĐT [SĐT]"
+
+
+def test_app_env_defaults_to_prod(monkeypatch):
+    """V12: quên đặt APP_ENV thì không bật /api/dev/*."""
+    from app.config import Settings
+
+    monkeypatch.delenv("APP_ENV", raising=False)
+    assert Settings().app_env == "prod"
