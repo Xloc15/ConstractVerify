@@ -417,3 +417,7 @@ Makefile            lệnh tắt: install, dev-backend, dev-frontend, test, llm-
 | [`docs/Loc/`](docs/Loc/) | Phần phân tích: review |
 | [`docs/decisions/`](docs/decisions/) | ADR (bản ghi quyết định kiến trúc) |
 | [`knowledge/README.md`](knowledge/README.md) | Cấu trúc kho tri thức và nguồn luật |
+
+## Vision + XAI theo trang (tùy chọn)
+
+Nhánh `vision_pages` đọc ảnh qua API, không chạy OCR local. Xem [hướng dẫn và giới hạn](docs/Hung/VISION_XAI_PAGES.md). Kiểm tra offline: `backend\.venv\Scripts\python.exe scripts\check_vision_pages.py`; thêm `--live` chỉ khi muốn gọi probe ảnh nhỏ (có thể tiêu thụ quota/phí). Cài pip không OCR: `python -m pip install -r requirements-vision.txt`. Không đổi .env đang dùng trước khi kiểm tra model hỗ trợ ảnh.

@@ -9,12 +9,16 @@ from app.contracts.base import ContractModel
 
 class PageReadSummary(ContractModel):
     page: int
-    method: Literal["pdf_text", "ocr"]
+    method: Literal["pdf_text", "ocr", "vision"]
     sha256: str
     characters: int
     clause_ids: list[str] = Field(default_factory=list)
     article_labels: list[str] = Field(default_factory=list)
     quality_issues: list[str] = Field(default_factory=list)
+    reader_attempts: list[str] = Field(default_factory=list)
+    reader_model: str | None = None
+    image_sha256: str | None = None
+    reader_prompt_version: str | None = None
 
 
 class PageReading(PageReadSummary):

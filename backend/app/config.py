@@ -37,6 +37,13 @@ class Settings:
         default_factory=lambda: _env("EXTRACTION_TRANSPORT", "compact")
     )
     """ocr | compact | legacy. Only real extraction; old replay caches retain their own format."""
+    vision_image_models: str = field(default_factory=lambda: _env("VISION_IMAGE_MODELS"))
+    vision_request_budget_s: float = field(
+        default_factory=lambda: float(_env("VISION_REQUEST_BUDGET_S", "300"))
+    )
+    vision_request_max_calls: int = field(
+        default_factory=lambda: int(_env("VISION_REQUEST_MAX_CALLS", "26"))
+    )
     extraction_mode: str = field(default_factory=lambda: _env("EXTRACTION_MODE", "fixture"))
     """fixture (trả extraction.json theo ảnh fixture) | real (gọi Vision LLM)."""
     demo_mode: bool = field(default_factory=lambda: _bool("DEMO_MODE"))

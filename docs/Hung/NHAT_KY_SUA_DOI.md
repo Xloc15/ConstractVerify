@@ -174,3 +174,14 @@ Sửa số–chữ do dấu câu, chặn liên kết khoản tiền sai, bao ph�
 
 - Kiểm chứng XAI: backend 429 passed; frontend toàn bộ 42 passed trước test cuối, hai suite liên quan 19 passed sau thay đổi cuối; TypeScript/Vite build và Ruff passed; 5 quy tắc import kiến trúc đạt, 0 vi phạm; git diff --check đạt.
 - Sửa bổ sung: khi đổi loại bên cho vay, ẩn lý do phân loại cũ trong lúc chờ preview mới; test mở lại phiên xác nhận giữ giá trị đã lưu và không gửi overrides giả. Không gọi API thật; chưa commit/push XAI.
+
+## 2026-12-02 — Vision + XAI theo trang
+
+- Nội dung: thêm vision_pages hai bước, schema trang, prompt đọc + facts, nguồn Vision trong XAI, budget/fallback/replay và script kiểm tra cấu hình/probe opt-in.
+- Lý do: giảm phản hồi khổng lồ khi đọc nhiều ảnh, giữ thứ tự nguồn và biết provider thực đọc mỗi trang.
+- Lỗi tìm thấy trong kiểm thử: redact PII làm hỏng hash ảnh; chỉ che văn bản nguồn, giữ metadata kỹ thuật và kiểm lại hash 64 ký tự.
+- Giữ nhánh OCR và key/.env hiện có; không sửa rule pháp lý hoặc công thức. Tài liệu chi tiết: VISION_XAI_PAGES.md.
+
+- Kiểm chứng cuối: 446 test backend đạt (2 warning cũ); frontend toàn bộ 43 đạt, suite XAI cuối 4 đạt; build, Ruff, 5 quy tắc import và diff check đạt. Chưa gọi API thật, chưa đổi .env hoặc push.
+
+- Đóng gói đợt Vision thành commit riêng sau e07b5d1; báo cáo độc lập: BAO_CAO_VISION_XAI_2026-12-02.md. Giữ nguyên báo cáo XAI đợt trước và các JSON đánh giá cũ tại local.

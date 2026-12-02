@@ -6776,7 +6776,8 @@
             "type": "string",
             "enum": [
               "pdf_text",
-              "ocr"
+              "ocr",
+              "vision"
             ],
             "title": "Method"
           },
@@ -6808,6 +6809,46 @@
             },
             "type": "array",
             "title": "Quality Issues"
+          },
+          "reader_attempts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reader Attempts"
+          },
+          "reader_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Model"
+          },
+          "image_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Sha256"
+          },
+          "reader_prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Prompt Version"
           }
         },
         "additionalProperties": false,
@@ -6819,7 +6860,11 @@
           "characters",
           "clause_ids",
           "article_labels",
-          "quality_issues"
+          "quality_issues",
+          "reader_attempts",
+          "reader_model",
+          "image_sha256",
+          "reader_prompt_version"
         ],
         "title": "PageReadSummary"
       },
@@ -6833,7 +6878,8 @@
             "type": "string",
             "enum": [
               "pdf_text",
-              "ocr"
+              "ocr",
+              "vision"
             ],
             "title": "Method"
           },
@@ -6865,6 +6911,46 @@
             },
             "type": "array",
             "title": "Quality Issues"
+          },
+          "reader_attempts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reader Attempts"
+          },
+          "reader_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Model"
+          },
+          "image_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Sha256"
+          },
+          "reader_prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Prompt Version"
           },
           "raw_text": {
             "type": "string",
@@ -6899,7 +6985,8 @@
             "type": "string",
             "enum": [
               "pdf_text",
-              "ocr"
+              "ocr",
+              "vision"
             ],
             "title": "Method"
           },
@@ -6932,6 +7019,46 @@
             "type": "array",
             "title": "Quality Issues"
           },
+          "reader_attempts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reader Attempts"
+          },
+          "reader_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Model"
+          },
+          "image_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Sha256"
+          },
+          "reader_prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Prompt Version"
+          },
           "raw_text": {
             "type": "string",
             "title": "Raw Text"
@@ -6954,6 +7081,10 @@
           "clause_ids",
           "article_labels",
           "quality_issues",
+          "reader_attempts",
+          "reader_model",
+          "image_sha256",
+          "reader_prompt_version",
           "raw_text",
           "uncertain_lines"
         ],
@@ -8824,6 +8955,39 @@
             "type": "boolean",
             "title": "Context Only",
             "default": true
+          },
+          "reading_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading Method"
+          },
+          "reader_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Model"
+          },
+          "image_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Sha256"
           }
         },
         "additionalProperties": false,
@@ -8852,6 +9016,39 @@
             "type": "boolean",
             "title": "Context Only",
             "default": true
+          },
+          "reading_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading Method"
+          },
+          "reader_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Model"
+          },
+          "image_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Sha256"
           }
         },
         "additionalProperties": false,
@@ -8860,7 +9057,10 @@
           "extraction_id",
           "evidence",
           "location_checked",
-          "context_only"
+          "context_only",
+          "reading_method",
+          "reader_model",
+          "image_sha256"
         ],
         "title": "SourceReference"
       },

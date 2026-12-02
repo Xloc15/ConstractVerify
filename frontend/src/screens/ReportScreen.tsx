@@ -94,7 +94,7 @@ export default function ReportScreen() {
           {!!report.clause_review.source_pages?.length && <details><summary>Trang đã thu nhận và gửi phân tích</summary>
             <p>Thu nhận: {report.clause_review.pages_read?.join(", ") || "chưa rõ"}. Gửi phân tích: {report.clause_review.pages_sent?.join(", ") || "chưa rõ"}. Model báo đã xem các trang: {report.clause_review.pages_reviewed?.join(", ") || "chưa rõ"}.</p>
             <p>Các số này không chứng minh đã hiểu đúng hoặc phát hiện hết vấn đề pháp lý.</p>
-            <ul>{report.clause_review.source_pages.map(p => <li key={p.page}>Trang {p.page}: {p.method === "pdf_text" ? "lớp chữ PDF đạt kiểm tra kỹ thuật" : "OCR ảnh"}; {p.characters} ký tự; {p.clause_ids?.length ?? 0} đoạn.
+            <ul>{report.clause_review.source_pages.map(p => <li key={p.page}>Trang {p.page}: {p.method === "pdf_text" ? "lớp chữ PDF đạt kiểm tra kỹ thuật" : p.method === "vision" ? "Vision đọc ảnh; cần đối chiếu nguồn" : "OCR ảnh"}; {p.characters} ký tự; {p.clause_ids?.length ?? 0} đoạn.
               {!!p.article_labels?.length && <> Tiêu đề Điều đọc được: {p.article_labels.join(", ")}.</>}
               {!!p.quality_issues?.length && <> Cần đối chiếu nguồn: {p.quality_issues.map(code => reviewText.sourceIssues[code] || code).join("; ")}.</>}
             </li>)}</ul></details>}

@@ -67,12 +67,16 @@ class FallbackLLM:
     def complete(self, *, prompt, response_model, images=(), feedback=None):
         last_error: Exception | None = None
         for index in self._order():
+            from .budget import consume_attempt, event
+
+            consume_attempt()
             client = self.clients[index]
             try:
                 result = client.complete(
                     prompt=prompt, response_model=response_model, images=images, feedback=feedback
                 )
             except AppError as exc:
+                event(client.label, exc.code)
                 if exc.code in {"VISION_RECITATION", "VISION_CONTENT_BLOCKED"}:
                     raise  # A content refusal is not a transient outage.
                 self._cool(index, exc.code)
@@ -80,9 +84,11 @@ class FallbackLLM:
                 last_error = exc
                 continue
             except ValidationError as exc:
+                event(client.label, "INVALID_SCHEMA")
                 log.warning("LLM %s trả sai schema → thử bên tiếp theo", client.label)
                 last_error = exc
                 continue
+            event(client.label, "accepted")
             if self.last_used != client.label:
                 log.info("LLM đang dùng: %s", client.label)
             self._last_used.set(client.label)

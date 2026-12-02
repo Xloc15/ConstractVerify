@@ -2024,7 +2024,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "pdf_text" | "ocr";
+            method: "pdf_text" | "ocr" | "vision";
             /** Sha256 */
             sha256: string;
             /** Characters */
@@ -2035,6 +2035,14 @@ export interface components {
             article_labels: string[];
             /** Quality Issues */
             quality_issues: string[];
+            /** Reader Attempts */
+            reader_attempts: string[];
+            /** Reader Model */
+            reader_model: string | null;
+            /** Image Sha256 */
+            image_sha256: string | null;
+            /** Reader Prompt Version */
+            reader_prompt_version: string | null;
         };
         /** PageReading */
         "PageReading-Input": {
@@ -2044,7 +2052,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "pdf_text" | "ocr";
+            method: "pdf_text" | "ocr" | "vision";
             /** Sha256 */
             sha256: string;
             /** Characters */
@@ -2055,6 +2063,14 @@ export interface components {
             article_labels?: string[];
             /** Quality Issues */
             quality_issues?: string[];
+            /** Reader Attempts */
+            reader_attempts?: string[];
+            /** Reader Model */
+            reader_model?: string | null;
+            /** Image Sha256 */
+            image_sha256?: string | null;
+            /** Reader Prompt Version */
+            reader_prompt_version?: string | null;
             /** Raw Text */
             raw_text: string;
             /** Uncertain Lines */
@@ -2068,7 +2084,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "pdf_text" | "ocr";
+            method: "pdf_text" | "ocr" | "vision";
             /** Sha256 */
             sha256: string;
             /** Characters */
@@ -2079,6 +2095,14 @@ export interface components {
             article_labels: string[];
             /** Quality Issues */
             quality_issues: string[];
+            /** Reader Attempts */
+            reader_attempts: string[];
+            /** Reader Model */
+            reader_model: string | null;
+            /** Image Sha256 */
+            image_sha256: string | null;
+            /** Reader Prompt Version */
+            reader_prompt_version: string | null;
             /** Raw Text */
             raw_text: string;
             /** Uncertain Lines */
@@ -2708,6 +2732,12 @@ export interface components {
              * @default true
              */
             context_only: boolean;
+            /** Reading Method */
+            reading_method?: string | null;
+            /** Reader Model */
+            reader_model?: string | null;
+            /** Image Sha256 */
+            image_sha256?: string | null;
         };
         /** SourceReference */
         "SourceReference-Output": {
@@ -2721,6 +2751,12 @@ export interface components {
              * @default true
              */
             context_only: boolean;
+            /** Reading Method */
+            reading_method: string | null;
+            /** Reader Model */
+            reader_model: string | null;
+            /** Image Sha256 */
+            image_sha256: string | null;
         };
         /** SourceUnit */
         "SourceUnit-Input": {

@@ -41,3 +41,12 @@ describe("Intake explanations", () => {
     expect(screen.getByText(/Lịch sử đã được rút gọn/)).toBeInTheDocument();
   });
 });
+
+it("identifies Vision transcription without claiming image verification", () => {
+  const vision = { ...field, sources: field.sources.map(s => ({ ...s,
+    reading_method: "vision", reader_model: "test:vision", image_sha256: "a".repeat(64) })) };
+  render(<FieldExplanation explanation={vision} onPage={vi.fn()} />);
+  fireEvent.click(screen.getByText(/Vì sao có giá trị này/));
+  expect(screen.getByText(/Vision đọc ảnh/)).toHaveTextContent("test:vision");
+  expect(screen.getByText(/Câu trích chưa được xác minh độc lập/)).toBeInTheDocument();
+});

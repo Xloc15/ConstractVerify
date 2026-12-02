@@ -33,6 +33,7 @@ export default function FieldExplanation({ explanation: e, onPage }: { explanati
     {e.component_paths.length > 1 && <p>Trường có nhiều thành phần; nguồn bên dưới là ngữ cảnh chung, chưa phải bằng chứng riêng cho từng thành phần.</p>}
     {e.sources.map((source, i) => <div key={i}>
       <p>{source.location_checked ? "Đã khớp vị trí trong văn bản" : "Chưa khớp vị trí nguồn"} · Trang {source.evidence.page}</p>
+      {source.reading_method === "vision" && <p>Vision đọc ảnh · {source.reader_model ?? "Chưa ghi nhận model"}. Câu trích chưa được xác minh độc lập với ảnh gốc.</p>}
       <blockquote>{source.evidence.quote ?? "Chưa có câu trích."}</blockquote>
       {source.location_checked && <button type="button" onClick={() => onPage(source.evidence.page)}>Xem trang nguồn {source.evidence.page}</button>}
     </div>)}

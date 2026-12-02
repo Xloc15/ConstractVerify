@@ -886,3 +886,7 @@ Chi tiết: [FIX-007](Hung/FIX007_EXTRACTION_RECOVERY_2026-12-01.md).
 Schema bổ sung ở `contracts/explanation.py`; xem `Hung/XAI_INTAKE_V1.md`.
 `ConfirmedLoanInfo.intake_explanation` mặc định null; metadata này không tham gia hash nghiệp vụ (`HASH_EXCLUDE` thêm `intake_explanation`). Bundle gắn extraction_id, confirmed_version/hash, classification_hash. Không thay đổi công thức, luật hoặc chữ ký bàn giao. `ConfirmView` bổ sung explanation cho từng trường, additional_explanations, classification_hash và scope_explanations. Classification bổ sung reason_explanations từ template đã được chọn.
 Nguồn đã khớp vị trí vẫn chỉ là ngữ cảnh, không chứng minh từng thành phần hay hiệu lực pháp lý. OpenAPI/types phải được sinh lại khi schema đổi.
+
+## Vision theo trang (2026-12-02)
+
+PageReadSummary.method thêm vision; reader_model/image_sha256/reader_prompt_version và reader_attempts có default. SourceReference thêm reading_method/reader_model/image_sha256 có default. Nguồn vẫn chỉ kiểm vị trí, không xác minh nghĩa/ảnh. Không đổi ConfirmedLoanInfo business hash. Xem Hung/VISION_XAI_PAGES.md.

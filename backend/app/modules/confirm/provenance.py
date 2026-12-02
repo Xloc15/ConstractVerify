@@ -68,7 +68,21 @@ def field_explanation(extraction, name, value, source, *, version=None):
             clause and loc.page in clause.pages and loc.quote and loc.quote in clause.text
         )
         record = SourceReference(
-            extraction_id=extraction.extraction_id, evidence=loc, location_checked=checked
+            extraction_id=extraction.extraction_id,
+            evidence=loc,
+            location_checked=checked,
+            **next(
+                (
+                    {
+                        "reading_method": p.method,
+                        "reader_model": p.reader_model,
+                        "image_sha256": p.image_sha256,
+                    }
+                    for p in extraction.page_readings
+                    if p.page == loc.page
+                ),
+                {},
+            ),
         )
         if record not in sources:
             sources.append(record)

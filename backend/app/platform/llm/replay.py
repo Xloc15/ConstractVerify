@@ -26,6 +26,9 @@ class ReplayLLM:
         self.directory = Path(directory)
         self.model = model
         marker = self.directory / "extraction_transport.json"
+        self.vision_pages_extraction = (
+            marker.is_file() and json.loads(marker.read_text(encoding="utf-8")).get("version") == 4
+        )
         self.ocr_extraction = (
             marker.is_file() and json.loads(marker.read_text(encoding="utf-8")).get("version") == 3
         )
@@ -50,6 +53,9 @@ class RecordingLLM:
     def __init__(self, inner, directory: Path):
         self.inner = inner
         self.directory = Path(directory)
+        self.vision_pages_extraction = getattr(inner, "vision_pages_extraction", False)
+        self.request_max_calls = getattr(inner, "request_max_calls", 26)
+        self.request_budget_s = getattr(inner, "request_budget_s", 300)
         self.compact_extraction = getattr(inner, "compact_extraction", False)
         self.ocr_extraction = getattr(inner, "ocr_extraction", False)
 
@@ -65,7 +71,15 @@ class RecordingLLM:
         if self.ocr_extraction or images:
             (self.directory / "extraction_transport.json").write_text(
                 json.dumps(
-                    {"version": 3 if self.ocr_extraction else 2 if self.compact_extraction else 1}
+                    {
+                        "version": 4
+                        if self.vision_pages_extraction
+                        else 3
+                        if self.ocr_extraction
+                        else 2
+                        if self.compact_extraction
+                        else 1
+                    }
                 ),
                 encoding="utf-8",
             )

@@ -17,6 +17,9 @@ class SourceReference(FrozenContractModel):
     evidence: Evidence
     location_checked: bool
     context_only: bool = True
+    reading_method: str | None = None
+    reader_model: str | None = None
+    image_sha256: str | None = None
     """Matching a quote does not prove each component value or a legal conclusion."""
 
 
