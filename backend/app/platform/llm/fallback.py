@@ -14,7 +14,7 @@ from pydantic import ValidationError
 
 from app.contracts.errors import AppError
 
-from .budget import consume_attempt, event, provider_attempt
+from .budget import consume_attempt, current_step, event, progress, provider_attempt
 
 log = logging.getLogger(__name__)
 
@@ -115,6 +115,13 @@ class FallbackLLM:
         for retry in range(len(OVERLOAD_BACKOFF_S) + 1):
             if retry == 0:
                 consume_attempt()
+            progress(
+                "llm_start",
+                step=current_step(),
+                model=client.label,
+                fallback_index=index,
+                attempt=retry + 1,
+            )
             started = time.monotonic()
             try:
                 with provider_attempt():
@@ -134,6 +141,13 @@ class FallbackLLM:
                         client.label,
                         exc.code,
                         OVERLOAD_BACKOFF_S[retry],
+                    )
+                    progress(
+                        "llm_wait",
+                        step=current_step(),
+                        model=client.label,
+                        fallback_index=index,
+                        count=OVERLOAD_BACKOFF_S[retry],
                     )
                     self._sleep(OVERLOAD_BACKOFF_S[retry])
                     continue

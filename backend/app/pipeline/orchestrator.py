@@ -28,7 +28,12 @@ from app.contracts.intake_api import IntakeSnapshot, UploadPayload
 from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
 from app.contracts.report import AggregatedResult, Report
 from app.contracts.review import ClauseReviewResult
-from app.contracts.session_api import DevAnalyzeRequest, DevAnalyzeResponse, SessionTimings
+from app.contracts.session_api import (
+    DevAnalyzeRequest,
+    DevAnalyzeResponse,
+    SessionProgress,
+    SessionTimings,
+)
 from app.modules.aggregate import service as aggregate
 from app.modules.chat import service as chat
 from app.modules.classify import service as classify
@@ -40,6 +45,7 @@ from app.modules.ingest import service as ingest
 from app.modules.output_guard import service as output_guard
 from app.modules.rule_engine import service as rule_engine
 from app.platform.knowledge.models import KnowledgeBase
+from app.platform.llm.budget import progress_sink
 from app.platform.llm.fake import FakeLLM
 from app.platform.observability.logging import TimingSink, timed
 from app.platform.storage.sessions import Session, SessionStore
@@ -133,9 +139,19 @@ class Pipeline:
             generation, pages, digests = session.generation, session.page_set, session.upload_hashes
             self._reset(session, keep_pages=True)
             session.status = "extracting"
+            session.progress = []
+
+        def report(code: str, info: dict) -> None:
+            # Lượt đọc cũ (đã bị upload mới thay thế) không được ghi vào tiến độ lượt mới.
+            if generation == session.generation:
+                session.record_progress(code, info)
+
         case = None
         try:
-            with timed(log, "extraction", session.id, session.record_timing):
+            with (
+                progress_sink(report),
+                timed(log, "extraction", session.id, session.record_timing),
+            ):
                 if self.extraction_mode == "fixture":
                     case = self.catalog.match(digests)
                     extraction = ExtractionResult.model_validate(
@@ -155,15 +171,18 @@ class Pipeline:
                         facts_llm=self.clause_llm,
                         cache=session.reading_cache,
                     )
+            report("classify", {})
             with timed(log, "classify", session.id, session.record_timing):
                 classification = classify.run(extraction, lender_kind, self.kb)
         except AppError as exc:
+            report("failed", {"error_code": exc.code})
             with session.lock:
                 if generation == session.generation:
                     session.status, session.error = "failed", {"code": exc.code}
             raise
         except Exception:
             # A bad provider payload must not leave the session stuck in extracting.
+            report("failed", {"error_code": "EXTRACTION_INTERNAL_ERROR"})
             with session.lock:
                 if generation == session.generation:
                     session.status, session.error = "failed", {"code": "EXTRACTION_INTERNAL_ERROR"}
@@ -176,6 +195,7 @@ class Pipeline:
                 raise AppError("SESSION_STALE", "Ảnh đã thay đổi trong lúc đọc. Hãy thử lại.")
             session.extraction, session.classification = extraction, classification
             session.fixture_case = case
+            session.record_progress("done", {})
             session.status = (
                 "out_of_scope" if classification.scope is Scope.OUT_OF_SCOPE else "ready"
             )
@@ -388,6 +408,17 @@ class Pipeline:
                 status=session.status,
                 steps=list(session.timings),
                 truncated=session.timings_truncated,
+            )
+
+    def progress(self, session_id: str) -> SessionProgress:
+        session = self.store.get(session_id)
+        with session.lock:
+            return SessionProgress(
+                session_id=session.id,
+                status=session.status,
+                generation=session.generation,
+                server_time=datetime.now(UTC),
+                events=list(session.progress),
             )
 
     def page_image(self, session_id: str, page_no: int) -> Path:

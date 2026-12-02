@@ -13,6 +13,7 @@ _events = ContextVar("llm_attempt_events", default=None)
 _http_started = ContextVar("llm_http_started", default=None)
 _usage = ContextVar("llm_usage", default=None)
 _step = ContextVar("llm_step", default=None)
+_progress = ContextVar("llm_progress_sink", default=None)
 
 # Mã lỗi xảy ra SAU khi nhà cung cấp đã trả response (khác lỗi gửi/chờ request).
 RESPONSE_ERRORS = {"LLM_NO_OUTPUT", "LLM_OUTPUT_TRUNCATED", "LLM_CONTENT_FILTERED"}
@@ -140,6 +141,14 @@ def event(model, outcome, ms=None, fallback_index=None):
         "reasoning_tokens": None,
         **(_usage.get() or {}),
     }
+    progress(
+        "llm_result",
+        step=row["step"],
+        model=model,
+        fallback_index=fallback_index,
+        outcome=outcome,
+        ms=ms,
+    )
     local = _events.get()
     if local is not None:
         local.append(row)
@@ -160,6 +169,31 @@ def events():
 
 def metrics():
     return list(_events.get() or [])
+
+
+def current_step():
+    return _step.get()
+
+
+def progress(code: str, **info) -> None:
+    """Báo tiến độ cho giao diện (nếu có nơi nhận). Chỉ mã/số đo; lỗi ở nơi nhận bị bỏ qua."""
+    sink = _progress.get()
+    if sink is None:
+        return
+    try:
+        sink(code, info)
+    except Exception:  # noqa: BLE001 — tiến độ không bao giờ được làm hỏng lượt đọc
+        logging.getLogger(__name__).warning("progress_sink_failed", exc_info=True)
+
+
+@contextmanager
+def progress_sink(sink):
+    """Nhận sự kiện tiến độ trong khối này (kể cả các thread chạy bằng copy_context)."""
+    token = _progress.set(sink)
+    try:
+        yield
+    finally:
+        _progress.reset(token)
 
 
 @contextmanager

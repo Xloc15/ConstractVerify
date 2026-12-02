@@ -14,7 +14,7 @@ from app.contracts.extraction import ExtractionRecovery, ExtractionResult, Unacc
 from app.contracts.ingest import PageSet
 from app.contracts.reading import PageReading
 from app.platform.knowledge.models import KnowledgeBase
-from app.platform.llm.budget import attempt_log, llm_step, metrics, scope
+from app.platform.llm.budget import attempt_log, llm_step, metrics, progress, scope
 from app.platform.llm.client import LLMClient
 from app.platform.llm.prompting import compact_json, minify_schema
 
@@ -83,6 +83,7 @@ def _run(pages, llm, kb, config, facts_llm, cache):
     compact = source_text or config.transport == "compact"
     version = "extract.v4" if source_text else "extract.v2" if compact else "extract.v1"
     response_model = CompactFacts if source_text else CompactVision if compact else VisionExtraction
+    progress("start", step=config.transport, pages=len(pages.pages))
     if vision_pages:
         reading = read_vision_pages(pages, llm, concurrency=config.concurrency, cache=cache)
     else:
@@ -183,6 +184,7 @@ def _run(pages, llm, kb, config, facts_llm, cache):
                 ):
                     raise
                 response, repair_unavailable = previous_response, True
+            progress("validate", attempt=attempt)
             parsed = response_model.model_validate(response)
             stage = "mapping"
             if source_text:
@@ -223,6 +225,7 @@ def _run(pages, llm, kb, config, facts_llm, cache):
                     raise
                 if attempt == 1 and not first_pass_acceptable(recovery_issues):
                     raise convert_error from None
+                progress("isolated", attempt=attempt, count=len(recovery_issues))
                 log.info(
                     "extraction_fields_isolated trace=%s attempt=%d fields=%d",
                     trace_id,
@@ -283,6 +286,7 @@ def _run(pages, llm, kb, config, facts_llm, cache):
                     f"Chưa thể xác nhận kết quả. Mã chẩn đoán: {trace_id}.",
                     detail,
                 ) from None
+            progress("repair", attempt=attempt + 1)
             feedback = (
                 "Sửa đúng các lỗi sau, giữ dữ liệu có bằng chứng. Không đoán thông tin thiếu. "
                 "Quote phải là chuỗi con nguyên văn của đúng clause. "

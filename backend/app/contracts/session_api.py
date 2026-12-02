@@ -57,6 +57,41 @@ class SessionTimings(ContractModel):
     """True nếu đã bỏ bớt bản ghi cũ vì vượt giới hạn lưu trong phiên."""
 
 
+class ProgressEvent(ContractModel):
+    """Một sự kiện tiến độ khi đọc hợp đồng. Chỉ mã và số đo, không có nội dung hợp đồng.
+
+    `code`: start | llm_start | llm_result | llm_wait | validate | repair | isolated | classify
+    | done | failed. Giao diện tự dịch mã sang câu tiếng Việt (không dùng LLM).
+    """
+
+    at: datetime
+    code: str
+    step: str | None = None
+    """read_page | extract | extract_facts (bước gọi AI đang chạy)."""
+    model: str | None = None
+    fallback_index: int | None = None
+    """0 = dịch vụ chính, 1–2 = dịch vụ dự phòng."""
+    outcome: str | None = None
+    """llm_result: accepted hoặc mã lỗi (LLM_TIMEOUT, LLM_API_ERROR…)."""
+    ms: int | None = None
+    attempt: int | None = None
+    pages: int | None = None
+    count: int | None = None
+    """isolated: số trường cần đối chiếu; llm_wait: số giây chờ."""
+    error_code: str | None = None
+
+
+class SessionProgress(ContractModel):
+    """Tiến độ đọc hợp đồng theo thời gian thực, cho khung "hệ thống đang làm gì"."""
+
+    session_id: str
+    status: str
+    generation: int
+    server_time: datetime
+    """Giờ máy chủ: giao diện dùng để biết máy chủ vẫn phản hồi và tính thời gian từng bước."""
+    events: list[ProgressEvent] = []
+
+
 class AppConfig(ContractModel):
     session_ttl_min: int
     max_pages: int = MAX_UPLOAD_PAGES

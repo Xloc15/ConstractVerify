@@ -10,6 +10,7 @@ import IntakeLayout from "../components/common/IntakeLayout";
 import LenderTypePicker from "../components/upload/LenderTypePicker";
 import type { PreparedUpload } from "../upload/prepare";
 import PageList from "../components/upload/PageList";
+import { useProgress } from "../upload/useProgress";
 import { ui } from "../i18n/intake";
 import { vi } from "../i18n/vi";
 
@@ -27,6 +28,9 @@ export default function UploadScreen() {
   const [limits, setLimits] = useState<Limits>({ ...DEFAULT_LIMITS });
   const controller = useRef<AbortController>();
   const navigate = useNavigate();
+  const stage = uploaded ? 2 : prepared ? 1 : 0;
+  // Hỏi tiến độ thật trong lúc chờ đọc (bước lâu nhất), để người dùng thấy hệ thống còn chạy.
+  const progress = useProgress(uploaded?.session_id, busy && stage === 2);
   useEffect(() => { loadLimits().then(setLimits); return () => controller.current?.abort(); }, []);
 
   function add(selected: FileList | File[] | null) {
@@ -103,7 +107,7 @@ export default function UploadScreen() {
         </div>
       </section>
       <aside className="upload-aside">
-        {busy ? <div className="panel progress-panel"><AnalysisProgress stage={uploaded ? 2 : prepared ? 1 : 0} /></div> : <section className="benefits-panel"><p className="eyebrow">TỪ VĂN BẢN ĐẾN QUYẾT ĐỊNH</p><h2>Bạn nhận lại điều gì?</h2>
+        {busy ? <div className="panel progress-panel"><AnalysisProgress stage={stage} progress={progress} /></div> : <section className="benefits-panel"><p className="eyebrow">TỪ VĂN BẢN ĐẾN QUYẾT ĐỊNH</p><h2>Bạn nhận lại điều gì?</h2>
           <ul>{[
             { icon: ScanText, title: "Dữ liệu có nguồn", text: "Khoản vay, phí và lịch trả đi kèm câu trích để bạn kiểm tra." },
             { icon: Calculator, title: "Chi phí vay thực tế", text: "Tính từ dòng tiền đã xác nhận, kể cả khoản khấu trừ." },

@@ -79,6 +79,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Session Progress
+         * @description Tiến độ đọc hợp đồng (giao diện hỏi mỗi 1–2 giây trong lúc chờ). Chỉ mã và số đo.
+         */
+        get: operations["session_progress_api_sessions__session_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/pages/{page_no}/image": {
         parameters: {
             query?: never;
@@ -2386,6 +2406,40 @@ export interface components {
          */
         PrincipalRepayment: "at_maturity" | "installments" | "unknown";
         /**
+         * ProgressEvent
+         * @description Một sự kiện tiến độ khi đọc hợp đồng. Chỉ mã và số đo, không có nội dung hợp đồng.
+         *
+         *     `code`: start | llm_start | llm_result | llm_wait | validate | repair | isolated | classify
+         *     | done | failed. Giao diện tự dịch mã sang câu tiếng Việt (không dùng LLM).
+         */
+        ProgressEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Code */
+            code: string;
+            /** Step */
+            step: string | null;
+            /** Model */
+            model: string | null;
+            /** Fallback Index */
+            fallback_index: number | null;
+            /** Outcome */
+            outcome: string | null;
+            /** Ms */
+            ms: number | null;
+            /** Attempt */
+            attempt: number | null;
+            /** Pages */
+            pages: number | null;
+            /** Count */
+            count: number | null;
+            /** Error Code */
+            error_code: string | null;
+        };
+        /**
          * RateZone
          * @enum {string}
          */
@@ -2901,6 +2955,28 @@ export interface components {
             report_ready: boolean;
         };
         /**
+         * SessionProgress
+         * @description Tiến độ đọc hợp đồng theo thời gian thực, cho khung "hệ thống đang làm gì".
+         */
+        SessionProgress: {
+            /** Session Id */
+            session_id: string;
+            /** Status */
+            status: string;
+            /** Generation */
+            generation: number;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /**
+             * Events
+             * @default []
+             */
+            events: components["schemas"]["ProgressEvent"][];
+        };
+        /**
          * SessionTimings
          * @description Số liệu thời gian theo phiên (A2): phục vụ đo hiệu năng và màn hình tiến độ.
          */
@@ -3335,6 +3411,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionTimings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    session_progress_api_sessions__session_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionProgress"];
                 };
             };
             /** @description Validation Error */

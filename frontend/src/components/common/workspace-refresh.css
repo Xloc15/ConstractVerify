@@ -173,3 +173,28 @@
   .intake .dropzone.has-files { grid-template-columns: auto minmax(0,1fr); }
   .intake .dropzone.has-files .file-trigger { grid-column: 1 / -1; grid-row: 3; justify-content: center; }
 }
+
+/* ── Khung tiến độ thật khi đọc hợp đồng (giảm độ trễ cảm nhận) ── */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.intake .progress-live { border-top: 1px solid var(--color-border); padding-top: var(--space-4); margin-bottom: var(--space-4); }
+.intake .analysis-progress .progress-substeps { list-style: none; padding: 0 0 0 var(--space-3); margin: 0 0 var(--space-4); display: grid; gap: var(--space-3); border-left: 2px solid var(--color-brand-200); }
+.intake .analysis-progress .progress-substeps li { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); color: var(--color-ink-3); }
+.intake .analysis-progress .progress-substeps li[data-state="active"] { color: var(--color-ink); font-weight: 600; }
+.intake .analysis-progress .progress-substeps li[data-state="done"] { color: var(--color-ink-2); }
+.intake .substep-icon { width: 20px; height: 20px; display: inline-grid; place-items: center; flex: 0 0 auto; border-radius: var(--radius-full); }
+.intake li[data-state="done"] .substep-icon { background: var(--verdict-safe-bg); color: var(--verdict-safe-line); }
+.intake li[data-state="active"] .substep-icon { color: var(--color-primary); }
+.intake li[data-state="pending"] .substep-icon { color: var(--color-ink-4); }
+.intake .progress-current { background: var(--color-surface); border: 1px solid var(--color-border); border-left: 3px solid var(--color-primary); border-radius: var(--radius-md, 8px); padding: var(--space-3); margin: 0; }
+.intake .progress-current small { display: block; margin-top: var(--space-1); }
+.intake .progress-heartbeat { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--verdict-safe-label); }
+.intake .progress-heartbeat.stale { color: var(--verdict-caution-label); }
+.intake .progress-heartbeat .pulse { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--verdict-safe-line); animation: progress-pulse 1.6s ease-in-out infinite; }
+@keyframes progress-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .intake .progress-heartbeat .pulse { animation: none; } }
+.intake .progress-log { margin: var(--space-4) 0; font-size: var(--text-xs); }
+.intake .progress-log summary { cursor: pointer; font-weight: 600; color: var(--color-ink-2); }
+.intake .analysis-progress .progress-log ol { margin: var(--space-2) 0 0; gap: var(--space-2); }
+.intake .analysis-progress .progress-log li { display: block; padding-left: var(--space-2); border-left: 2px solid var(--color-border); }
+.intake .analysis-progress .progress-log li[data-tone="warn"] { border-left-color: var(--verdict-caution-line); }
+.intake .analysis-progress .progress-log li[data-tone="ok"] { border-left-color: var(--verdict-safe-line); }
