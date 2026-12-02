@@ -137,3 +137,29 @@ Giảm yêu cầu OCR còn text-only, thêm Groq dự phòng cho luồng đọc,
 ## 2026-12-02 — FIX011 xác nhận và bằng chứng
 
 Sửa số–chữ do dấu câu, chặn liên kết khoản tiền sai, bao phủ fee_amount 0đ, loại tổng lãi không có bằng chứng trong trường, bổ sung ngữ cảnh loại tài sản và Việt hóa UI. Xem [FIX011_CONFIRMATION_EVIDENCE.md](FIX011_CONFIRMATION_EVIDENCE.md).
+
+## 2026-12-02 — Chuẩn bị cấu hình Fosta
+
+- Nội dung: bổ sung FOSTA_BASE_URL, FOSTA_JSON_MODE; thêm fosta:gpt-6.2-sol cuối chuỗi Gemini → Groq trong .env.example và cấu hình local .env; giữ nguyên key đã có. Model là ví dụ từ preset của repo, chưa xác nhận quyền tài khoản.
+- Lý do: provider Fosta đã có adapter tương thích Chat Completions, chỉ thiếu cấu hình sử dụng.
+- Công cụ: scripts/check_fosta.py mặc định kiểm tra offline; --list-models gọi danh sách model; --live gọi thử JSON văn bản nhỏ, có thể tiêu thụ hạn mức/phí nhà cung cấp. Không gửi hợp đồng hoặc in key.
+- Kiểm chứng: script offline chạy được, báo thiếu FOSTA_API_KEY ở cả hai nhóm đúng với cấu hình hiện tại; git diff --check đạt; .env vẫn được ignore. Chưa gọi API Fosta thật.
+- Phạm vi: không đổi luật, pipeline, schema nghiệp vụ hoặc giao diện. OCR transport hiện gửi văn bản; test JSON không chứng minh đọc ảnh hay phân tích hợp đồng chính xác.
+- Cách dùng: điền key tại .env, chạy script kiểm tra, kiểm tra model ID trong tài khoản nếu bị từ chối, khởi động lại backend. Không sao chép đè .env đang có bằng .env.example.
+
+
+## 2026-12-02 - Fosta priority
+
+- Request: prioritize Fosta, then Gemini, then Groq.
+- Changed VISION_LLM and TEXT_LLM ordering in .env.example and local .env; kept model IDs and credentials unchanged.
+- Validation: both chains have the requested order. No API calls made. Restart backend to load the new order.
+
+
+## 2026-12-02 - Merge main into Hung branch
+
+- Main: 41450c3; merge commit: 32e977e; target: hung/integrate-main-intake.
+- Backup: backup/hung-before-main-20261202; local Fosta changes also retained in stash.
+- Resolved .env.example conflict: retained existing OCR transport/provider model choices and imported FOSTA_TIMEOUT_S=240 in the template. Restored local Fosta -> Gemini -> Groq order after merge. Local .env and credentials were not modified.
+- Imported provider timeout/max_tokens options, non-third-party payee field normalization, dotenv inline comments, tests and Loc problem notes. Removed trailing whitespace only in the imported notes.
+- Validation: backend 414 passed (2 pre-existing serializer warnings), frontend 39 passed (React Router future warnings), TypeScript/Vite build passed, Ruff passed. No real API calls.
+- Merge completed locally; not pushed to GitHub. Generated evaluation JSON files retained locally.
