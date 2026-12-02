@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from app.contracts.errors import AppError
 
 from .chat_compatible import ChatCompletionsClient
+from .gemini import GeminiClient
 from .openai import DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT_S, OpenAIVisionClient
 from .presets import PRESETS
 
@@ -48,7 +49,10 @@ class LLMEntry:
 
 def _lookup(env: dict, role: str, provider: str, suffix: str) -> str:
     name = provider.upper().replace("-", "_")
-    return (env.get(f"{role.upper()}_{name}_{suffix}") or env.get(f"{name}_{suffix}") or "").strip()
+    value = env.get(f"{role.upper()}_{name}_{suffix}") or env.get(f"{name}_{suffix}")
+    if not value and provider == "gemini_native":
+        value = env.get(f"{role.upper()}_GEMINI_{suffix}") or env.get(f"GEMINI_{suffix}")
+    return (value or "").strip()
 
 
 def parse_chain(role: str, spec: str, env: dict) -> list[LLMEntry]:
@@ -94,7 +98,11 @@ def build_client(
         raise AppError(code, f"{entry.label}: thiếu {', '.join(missing)}.", {"missing": missing})
     timeout = entry.timeout_s or timeout
     preset = PRESETS.get(entry.provider)
-    if preset is not None and preset.api == "responses":
+    if preset is not None and preset.api == "native":
+        client = GeminiClient(
+            api_key=entry.api_key, model=entry.model, timeout=timeout, max_retries=max_retries
+        )
+    elif preset is not None and preset.api == "responses":
         client = OpenAIVisionClient(
             api_key=entry.api_key,
             model=entry.model,

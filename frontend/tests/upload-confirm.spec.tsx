@@ -9,21 +9,27 @@ import ConfirmScreen from "../src/screens/ConfirmScreen";
 import { ApiError } from "../src/api/client";
 import raw from "../../backend/tests/fixtures/cases/case01_clean/extraction.json";
 
-const api = vi.hoisted(() => ({ scan: vi.fn(), snapshot: vi.fn(), confirm: vi.fn() }));
+const api = vi.hoisted(() => ({ retryExtraction: vi.fn(), scan: vi.fn(), snapshot: vi.fn(), review: vi.fn(), confirm: vi.fn() }));
 vi.mock("../src/api/intake", () => api);
 
 beforeEach(() => { vi.clearAllMocks(); URL.createObjectURL = vi.fn(() => "blob:test"); URL.revokeObjectURL = vi.fn(); });
 
-function confirmation() {
+function confirmation(recovery_issues: {field:string; issue_codes:string[]; page:number}[] = []) {
+  api.review.mockImplementation(async (_id, edits) => {
+    const paths = ["principal_stated", "amount_received", "disbursement_date", "interest", "repayment"].map(n => `fields.${n}`);
+    const pending = paths.filter(p => !edits.confirmed_fields?.includes(p));
+    return { extraction_id: "case01_clean", pending_count: pending.length, pending, confidence_threshold: .8,
+      fields: paths.map(path => ({ path, value: 1, status: "found", confirmed: !pending.includes(path) })) };
+  });
   const empty = { value: null, status: "not_stated", raw_text: null, confidence: null, evidence: null };
-  const extraction = { ...raw, fields: { ...raw.fields, term: empty } };
+  const extraction = { ...raw, recovery_issues, fields: { ...raw.fields, term: empty } };
   api.snapshot.mockResolvedValue({ session_id: "s1", status: "ready", extraction,
     classification: { scope: "in_scope", lender_kind_user: "individual", lender_kind: "individual" }, confirmed: null });
   render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen />} /></Routes></MemoryRouter>);
 }
 
 const png = (name = "test.png") => new File(["fake"], name, { type: "image/png" });
-const chooseLender = () => fireEvent.change(screen.getByLabelText(text.upload.lender), { target: { value: "individual" } });
+const chooseLender = () => fireEvent.click(screen.getByRole("radio", { name: text.upload.lenders.individual }));
 
 describe("Upload", () => {
   it("requires files, lender and consent before sending, with the reason shown", () => {
@@ -51,6 +57,15 @@ describe("Upload", () => {
     expect(screen.getByText(/trang1\.png/)).toBeInTheDocument();
     expect(screen.queryByText(/^\d+\. hop-dong\.docx$/)).toBeNull();
   });
+  it("accepts ten images and rejects an eleventh", () => {
+    render(<MemoryRouter><UploadScreen /></MemoryRouter>);
+    const files = Array.from({ length: 10 }, (_, i) => png(`limit-${i + 1}.png`));
+    fireEvent.change(screen.getByLabelText(text.upload.choose), { target: { files } });
+    expect(screen.getByText(/10\. limit-10\.png/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(text.upload.choose), { target: { files: [png("limit-11.png")] } });
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/11\. limit-11\.png/)).toBeNull();
+  });
   it("accepts dropped files", () => {
     const { container } = render(<MemoryRouter><UploadScreen /></MemoryRouter>);
     fireEvent.drop(container.querySelector("section")!, { dataTransfer: { files: [png("keo-tha.png")] } });
@@ -67,13 +82,23 @@ describe("Upload", () => {
   });
 });
 
+async function acceptFields() {
+  for (let i = 0; i < 5; i++) {
+    const buttons = await screen.findAllByRole("button", { name: "Đúng", exact: true });
+    fireEvent.click(buttons.find(b => !b.hasAttribute("disabled"))!);
+    await waitFor(() => expect(screen.queryByText("Đang kiểm tra các mục cần xác nhận…")).not.toBeInTheDocument());
+  }
+}
 describe("Confirm", () => {
   it("does not submit until user confirms, sends edited values", async () => {
     confirmation();
     await screen.findByText(text.confirm.heading);
     expect(screen.getByRole("button", { name: text.confirm.submit })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: `Sửa ${text.confirm.received}` }));
     fireEvent.change(screen.getByLabelText(text.confirm.received), { target: { value: "8000000" } });
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu", exact: true }));
+    await acceptFields();
+    fireEvent.click(screen.getByRole("checkbox", { name: text.confirm.confirmAll }));
     api.confirm.mockRejectedValue(new ApiError("TEST", "Kiểm thử"));
     fireEvent.click(screen.getByRole("button", { name: text.confirm.submit }));
     await waitFor(() => expect(api.confirm).toHaveBeenCalled());
@@ -83,11 +108,14 @@ describe("Confirm", () => {
   it("shows derived values and only resubmits after explicit acceptance", async () => {
     confirmation(); await screen.findByText(text.confirm.heading);
     api.confirm.mockRejectedValueOnce(new ApiError("CONFIRM_DERIVED_REQUIRED", "Xác nhận suy ra", { fields: ["fields.amount_received"], amount_received: 8000000, repayment_schedule: [] }));
-    fireEvent.click(screen.getByRole("checkbox")); fireEvent.click(screen.getByRole("button", { name: text.confirm.submit }));
+    await acceptFields();
+    fireEvent.click(screen.getByRole("checkbox", { name: text.confirm.confirmAll })); fireEvent.click(screen.getByRole("button", { name: text.confirm.submit }));
     await screen.findByText(text.confirm.seeDerived);
     expect(api.confirm).toHaveBeenCalledTimes(1);
     api.confirm.mockRejectedValueOnce(new ApiError("TEST", "Kết thúc kiểm thử"));
     fireEvent.click(screen.getByRole("button", { name: text.confirm.acceptDerived }));
+    await waitFor(() => expect(screen.getByText("Còn 0 mục cần xác nhận")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: text.confirm.submit }));
     await waitFor(() => expect(api.confirm).toHaveBeenCalledTimes(2));
     expect(api.confirm.mock.calls[1][1].confirmed_derived).toEqual(["fields.amount_received"]);
   });
@@ -105,4 +133,77 @@ describe("Home and routes", () => {
     render(<MemoryRouter initialEntries={["/scan"]}><App /></MemoryRouter>);
     expect(screen.getByRole("heading", { name: text.upload.heading })).toBeInTheDocument();
   });
+});
+
+
+it("blocks final confirmation while an editor has an unsaved draft", async () => {
+  confirmation(); await screen.findByText(text.confirm.heading);
+  await acceptFields();
+  fireEvent.click(screen.getByRole("checkbox", {name:text.confirm.confirmAll}));
+  expect(screen.getByRole("button", {name:text.confirm.submit})).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", {name:`Sửa ${text.confirm.received}`}));
+  expect(screen.getByRole("button", {name:text.confirm.submit})).toBeDisabled();
+  expect(screen.getByText("Có bản sửa chưa lưu. Hãy Lưu hoặc Hủy trước khi xác nhận.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", {name:"Hủy",exact:true}));
+  expect(api.confirm).not.toHaveBeenCalled();
+});
+
+
+it("keeps selected files and retries the same uploaded session after a provider error", async () => {
+  api.scan.mockImplementation(async (_files, _lender, _signal, onPages) => {
+    onPages({session_id:"retry-session", status:"uploaded", page_quality:[]});
+    throw new ApiError("VISION_API_ERROR", "Dịch vụ tạm lỗi");
+  });
+  api.retryExtraction.mockRejectedValue(new ApiError("VISION_API_ERROR", "Dịch vụ vẫn lỗi"));
+  render(<MemoryRouter><UploadScreen /></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText(text.upload.choose), {target:{files:[png("kept.png")]}});
+  chooseLender(); fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", {name:text.upload.start}));
+  await screen.findByText("Dịch vụ tạm lỗi");
+  expect(screen.getByText(/1. kept.png/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", {name:text.upload.start}));
+  await screen.findByText("Dịch vụ vẫn lỗi");
+  expect(api.scan).toHaveBeenCalledTimes(1);
+  expect(api.retryExtraction.mock.calls[0][0]).toBe("retry-session");
+});
+
+
+it("starts a fresh session after expiry while keeping the selected files", async () => {
+  api.scan.mockImplementation(async (_files, _lender, _signal, onPages) => {
+    onPages({session_id:"expired-session",status:"uploaded",page_quality:[]});
+    throw new ApiError("VISION_API_ERROR", "Lỗi lần đầu");
+  });
+  api.retryExtraction.mockRejectedValue(new ApiError("SESSION_EXPIRED", "Phiên đã hết hạn"));
+  render(<MemoryRouter><UploadScreen /></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText(text.upload.choose), {target:{files:[png("retained.png")]}});
+  chooseLender(); fireEvent.click(screen.getByRole("checkbox"));
+  const start = () => fireEvent.click(screen.getByRole("button",{name:text.upload.start}));
+  start(); await screen.findByText("Lỗi lần đầu");
+  start(); await screen.findByText("Phiên đã hết hạn");
+  start(); await screen.findByText("Lỗi lần đầu");
+  expect(api.scan).toHaveBeenCalledTimes(2);
+  expect(api.retryExtraction).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(/1. retained.png/)).toBeInTheDocument();
+});
+
+
+it("shows recovered extraction warnings without accepting missing values automatically", async () => {
+  confirmation([{field:"fields.interest",issue_codes:["value_error"],page:2}]);
+  await screen.findByText("Một số trường AI trả về chưa hợp lệ.");
+  expect(screen.getByText(/Giá trị lỗi được để trống/)).toBeInTheDocument();
+  expect(screen.getByRole("button", {name:text.confirm.submit})).toBeDisabled();
+  expect(api.confirm).not.toHaveBeenCalled();
+});
+
+
+it("shows retained partial source facts on confirmation", async () => {
+  api.review.mockResolvedValue({ fields: [], pending: [], pending_count: 0 });
+  api.snapshot.mockResolvedValue({ session_id: "s1", status: "ready", extraction: {
+    ...raw, source_facts: [{ field: "term", state: "partial", evidence: {
+      page: 2, clause_id: "c2", quote: "Thời hạn vay: .... (một) năm" } }]
+  }, classification: { scope: "needs_verification", lender_kind_user: "unknown", lender_kind: "individual" }, confirmed: null });
+  render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen />} /></Routes></MemoryRouter>);
+  expect(await screen.findByText("Thông tin một phần cần đối chiếu")).toBeInTheDocument();
+  expect(screen.getByText("Thời hạn vay: .... (một) năm")).toBeInTheDocument();
+  expect(screen.getByText(/Tài liệu khai báo loại bên cho vay/)).toBeInTheDocument();
 });

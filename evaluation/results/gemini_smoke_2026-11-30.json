@@ -1,0 +1,13 @@
+{
+  "case": "case01_clean",
+  "synthetic": true,
+  "model": "gemini-3.8-flash",
+  "http_statuses": [
+    503
+  ],
+  "ingest": "pass",
+  "extraction": "blocked",
+  "error_code": "VISION_TIMEOUT",
+  "error_detail": {},
+  "elapsed_seconds": 65.98
+}

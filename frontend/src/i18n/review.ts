@@ -1,0 +1,15 @@
+export const reviewText = {
+  sourceIssues: {PDF_TEXT_SPARSE:"lớp chữ ít hoặc không có",PDF_TEXT_ENCODING:"lỗi mã ký tự PDF",PDF_TEXT_MAPPING:"ánh xạ chữ PDF không tin cậy",PDF_HIDDEN_TEXT:"có lớp chữ ẩn",PDF_TEXT_INCOMPLETE:"lớp chữ có dấu hiệu thiếu",PDF_RASTER_REGION:"có vùng ảnh cần OCR",OCR_LOW_CONFIDENCE:"OCR có dòng cần kiểm tra"} as Record<string,string>,
+  heading: "Phạm vi rà soát điều khoản",
+  observations: "Nội dung đã đọc và các điểm cần làm rõ",
+  evidence: "Hợp đồng quy định gì? Xem đoạn nguồn và trang gốc",
+  applicability: "Điều kiện hoặc nhánh lựa chọn liên quan",
+  limited: "Các ghi chú dưới đây không phải kết luận vi phạm pháp luật. Chỉ áp dụng nghĩa vụ thuộc nhánh đã được các bên lựa chọn.",
+  missingMoney: "Chưa đủ dữ liệu để tính lãi suất; nội dung điều khoản vẫn được giữ để đối chiếu.",
+  unknownScope: "Loại tài sản hoặc bên cho vay chưa được xác định đầy đủ; phạm vi pháp lý cần xác minh.",
+  uncertain: "Có dòng OCR cần đối chiếu ảnh gốc; không xem đây là rà soát đầy đủ tài liệu.",
+  coverage: (checked: number, total: number) => `Đã ghi nhận xử lý ${checked}/${total} đoạn văn bản. Số đoạn không phải tỷ lệ chính xác pháp lý.`,
+  legacy: "Chưa có dữ liệu về phạm vi rà soát; không thể xác nhận đã kiểm tra đầy đủ.",
+  states: {pending:"Phân tích đang chờ hoặc đang chạy.",completed_with_findings:"Đã xử lý các đoạn trong phạm vi và có nội dung cần chú ý.",completed_no_findings:"Đã xử lý các đoạn trong phạm vi; chưa phát hiện vấn đề theo tiêu chí đã kiểm tra. Không phải xác nhận hợp đồng hợp pháp.",partial:"Rà soát chưa đầy đủ; xem bằng chứng và các giới hạn bên dưới.",error:"Phân tích điều khoản gặp lỗi.",timeout:"Hết thời gian chờ phân tích điều khoản.",skipped:"Phân tích điều khoản không được thực hiện."} as Record<string,string>,
+  kinds: {template_blank:"Mục còn trống",unselected_option:"Lựa chọn chưa xác định",repayment_rule:"Quy tắc trả nợ",prepayment_rule:"Điều kiện trả trước hạn",conditional_cost:"Chi phí có điều kiện",unclear_party:"Chủ thể nghĩa vụ cần làm rõ",reference_check:"Dẫn chiếu cần kiểm tra",recall_condition:"Điều kiện thu hồi trước hạn",missing_term:"Thời hạn hoặc phạm vi chưa rõ"} as Record<string,string>,
+};

@@ -1,0 +1,68 @@
+from app.contracts.confirmation import ConfirmView, ReviewItem
+
+from .linking import valid_link
+
+CORE = ("principal_stated", "amount_received", "disbursement_date", "interest", "repayment")
+
+
+def build(extraction, edits, previous, overrides):
+    fields = []
+    for name in CORE:
+        original = getattr(extraction.fields, name)
+        path = f"fields.{name}"
+        prev = getattr(previous, {"interest": "stated_interest"}.get(name, name), None)
+        value = overrides.get(name, prev.value if prev is not None else original.value)
+        fields.append(
+            ReviewItem(
+                path=path,
+                value=value,
+                status=original.status,
+                data_state=original.data_state,
+                source="user_edited"
+                if name in overrides
+                else (prev.source if prev else "extracted"),
+                page=original.evidence.page if original.evidence else None,
+                quote=original.evidence.quote if original.evidence else original.raw_text,
+                confidence=original.confidence,
+                confirmed=path in edits.confirmed_fields,
+            )
+        )
+    pending = [f.path for f in fields if not f.confirmed]
+    items = {m.id: m for m in extraction.money_items}
+    resolved = {d.id: d for d in edits.unaccounted_decisions}
+    for u in extraction.unaccounted_amounts:
+        d = resolved.get(u.id)
+        valid = d is not None
+        if d and d.action == "ignore":
+            valid = bool(d.reason.strip())
+        elif d and d.action == "part_of_field":
+            name = (d.field or "").removeprefix("fields.")
+            valid = name in type(extraction.fields).model_fields and valid_link(
+                u, d.field, overrides.get(name, getattr(extraction.fields, name).value)
+            )
+        elif d and d.money_item:
+            items[f"m_from_{u.id}"] = d.money_item
+        if not valid:
+            pending.append(f"unaccounted_amounts[{u.id}]")
+    decisions = {d.id: d for d in edits.money_item_decisions}
+    for key, item in items.items():
+        d = decisions.get(key)
+        path = f"money_items[{key}]"
+        merged = item.model_dump()
+        if d:
+            merged.update(d.model_dump(exclude_none=True, exclude={"id"}))
+        valid = d is not None and path in edits.confirmed_fields
+        valid = valid and merged["payer"] != "unknown" and merged["payee"] != "unknown"
+        valid = valid and merged["deducted_from_disbursement"] != "unclear"
+        valid = valid and (
+            merged["payee"] != "third_party" or merged.get("payee_designated_by_lender") is not None
+        )
+        if not valid:
+            pending.append(path)
+    return ConfirmView(
+        extraction_id=extraction.extraction_id,
+        based_on_version=previous.version if previous else None,
+        pending_count=len(pending),
+        pending=pending,
+        fields=fields,
+    )

@@ -70,10 +70,28 @@ def test_session_ttl_and_delete(tmp_path):
         store.get(b.id)
 
 
-def test_store_cleans_orphan_dirs(tmp_path):
+def test_store_preserves_unowned_directories(tmp_path):
     (tmp_path / "s/old").mkdir(parents=True)
     SessionStore(tmp_path / "s", 30)
-    assert not (tmp_path / "s/old").exists()
+    assert (tmp_path / "s/old").exists()
+
+
+def test_store_purges_stale_instance_directories(tmp_path):
+    import os
+    import time
+
+    stale = tmp_path / "s/instance-old"
+    fresh = tmp_path / "s/instance-live"
+    for d in (stale, fresh):
+        (d / "sess").mkdir(parents=True)
+    old = time.time() - 31 * 60
+    os.utime(stale, (old, old))
+    store = SessionStore(tmp_path / "s", 30)
+    assert not stale.exists()
+    assert fresh.exists()
+    store.close()
+    assert not store.root.exists()
+    assert fresh.exists()
 
 
 def test_replay_roundtrip(tmp_path):

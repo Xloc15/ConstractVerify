@@ -18,6 +18,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
       detail?.message_vi ?? (res.status === 404 ? "Phiên không tồn tại hoặc khung phiên chưa được kết nối." : "Không thực hiện được yêu cầu. Vui lòng thử lại."),
       detail?.detail ?? {});
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 

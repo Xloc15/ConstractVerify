@@ -95,3 +95,41 @@ def test_fraud_signal_beats_missing_branch(kb):
     )
     result = run([fraud], None, calc, classification, extraction, kb)
     assert result.verdict == "high_risk"
+
+
+def test_missing_cashflow_does_not_remove_grounded_clause_findings(kb):
+    extraction, classification, _ = objects()
+    calc = CalculationResult(
+        input_hash="sha256:missing-cashflow",
+        status="insufficient_data",
+        total_paid=0,
+        total_cost=0,
+        legal_rate={"value": None, "formula_id": "f", "day_count": "actual/365"},
+        rate_zone="unknown",
+    )
+    finding = clause_finding("fc1", "T09", "Bên A có quyền điều chỉnh lãi suất")
+    result = run([], [finding], calc, classification, extraction, kb)
+    assert result.verdict == "insufficient"
+    assert result.branch_status.clause_analysis == "ok"
+    assert len(result.findings) == 1
+    assert result.findings[0].type == "unfavorable"
+    assert not result.findings[0].validation_errors
+
+
+def test_recovered_extraction_cannot_be_certified_safe(kb):
+    from app.contracts.extraction import ExtractionRecovery
+    from app.contracts.review import ClauseReviewResult
+
+    extraction, classification, calc = objects()
+    extraction.recovery_issues = [
+        ExtractionRecovery(field="fields.interest", issue_codes=["value_error"])
+    ]
+    detail = ClauseReviewResult(
+        partial=False,
+        total_clauses=len(extraction.clauses),
+        reviewed_clause_ids=[c.id for c in extraction.clauses],
+    )
+    result = run([], detail, calc, classification, extraction, kb)
+    assert result.verdict == "insufficient"
+    assert result.clause_review.status == "partial"
+    assert result.clause_review.evidence_needs_review

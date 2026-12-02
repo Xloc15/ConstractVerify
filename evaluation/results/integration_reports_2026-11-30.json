@@ -1,0 +1,89 @@
+{
+  "checks": [
+    {
+      "case": "clean_1",
+      "session_id": "UajHkFRO8YJjY1AzqXWc45SPSecroYf0",
+      "confirm_http": 200,
+      "report_http": 200,
+      "verdict": "safe",
+      "branch_status": {
+        "rule_engine": "ok",
+        "clause_analysis": "ok"
+      },
+      "numbers": {
+        "amount_received": 10000000,
+        "total_paid": 10300000,
+        "term": null,
+        "legal_rate": "0.119022",
+        "rate_zone": "within_cap",
+        "cap_multiple": "0.59511",
+        "show_multiple": false
+      },
+      "findings": 0,
+      "hash_matches": true,
+      "passed": true
+    },
+    {
+      "case": "deduction",
+      "session_id": "piNd6qP8Cieje45CCntxLDMWbZccnStj",
+      "confirm_http": 200,
+      "report_http": 200,
+      "verdict": "high_risk",
+      "branch_status": {
+        "rule_engine": "ok",
+        "clause_analysis": "ok"
+      },
+      "numbers": {
+        "amount_received": 8000000,
+        "total_paid": 10300000,
+        "term": null,
+        "legal_rate": "1.140625",
+        "rate_zone": "criminal_level",
+        "cap_multiple": "5.703125",
+        "show_multiple": true
+      },
+      "findings": 3,
+      "hash_matches": true,
+      "passed": true
+    },
+    {
+      "case": "missing",
+      "session_id": "wCV0a9N5oQF8BO62PzaJpAA3y8QSg7oD",
+      "confirm_http": 200,
+      "report_http": 200,
+      "verdict": "insufficient",
+      "branch_status": {
+        "rule_engine": "ok",
+        "clause_analysis": "ok"
+      },
+      "numbers": {
+        "amount_received": 10000000,
+        "total_paid": 10300000,
+        "term": null,
+        "legal_rate": null,
+        "rate_zone": "unknown",
+        "cap_multiple": null,
+        "show_multiple": false
+      },
+      "findings": 1,
+      "hash_matches": true,
+      "passed": true
+    },
+    {
+      "case": "phone_photo",
+      "session_id": "zysYb-v-pRue6xLqwq6CmqJDzVfTB2mz",
+      "confirm_http": 200,
+      "report_http": 200,
+      "verdict": "insufficient",
+      "branch_status": {
+        "rule_engine": "ok",
+        "clause_analysis": "ok"
+      },
+      "numbers": null,
+      "findings": 1,
+      "hash_matches": true,
+      "passed": true
+    }
+  ],
+  "all_passed": true
+}

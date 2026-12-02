@@ -25,6 +25,7 @@ from app.contracts.ingest import UploadedFile
 from app.contracts.intake_api import IntakeSnapshot, UploadPayload
 from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
 from app.contracts.report import AggregatedResult, Report
+from app.contracts.review import ClauseReviewResult
 from app.contracts.session_api import DevAnalyzeRequest, DevAnalyzeResponse
 from app.modules.aggregate import service as aggregate
 from app.modules.classify import service as classify
@@ -113,8 +114,13 @@ class Pipeline:
     def extract(self, session_id: str, lender_kind: LenderKind):
         session = self.store.get(session_id)
         with session.lock:
+            if session.status == "extracting":
+                raise AppError(
+                    "EXTRACTION_IN_PROGRESS", "Hợp đồng vẫn đang được đọc. Hãy chờ rồi thử lại."
+                )
             if session.page_set is None:
                 raise AppError("SESSION_NO_PAGES", "Hãy tải ảnh hợp đồng trước.")
+            session.generation += 1
             generation, pages, digests = session.generation, session.page_set, session.upload_hashes
             self._reset(session, keep_pages=True)
             session.status = "extracting"
@@ -139,8 +145,17 @@ class Pipeline:
                 if generation == session.generation:
                     session.status, session.error = "failed", {"code": exc.code}
             raise
+        except Exception:
+            # A bad provider payload must not leave the session stuck in extracting.
+            with session.lock:
+                if generation == session.generation:
+                    session.status, session.error = "failed", {"code": "EXTRACTION_INTERNAL_ERROR"}
+            raise AppError(
+                "EXTRACTION_INTERNAL_ERROR",
+                "Không xử lý được kết quả đọc ảnh. Dữ liệu chưa được xác nhận; hãy thử lại.",
+            ) from None
         with session.lock:
-            if generation != session.generation:
+            if session.deleted or generation != session.generation:
                 raise AppError("SESSION_STALE", "Ảnh đã thay đổi trong lúc đọc. Hãy thử lại.")
             session.extraction, session.classification = extraction, classification
             session.fixture_case = case
@@ -154,6 +169,22 @@ class Pipeline:
         session = self.store.get(session_id)
         with session.lock:
             return self._snapshot(session)
+
+    def review(self, session_id: str, edits: ConfirmEdits):
+        """Hưng review port: read-only, uses the same session lock/version as confirm."""
+        session = self.store.get(session_id)
+        with session.lock:
+            if session.extraction is None or session.classification is None:
+                raise AppError("CONFIRM_NOT_READY", "Chưa có dữ liệu trích xuất.")
+            classification = session.classification
+            if (
+                edits.lender_kind is not None
+                and edits.lender_kind != classification.lender_kind_user
+            ):
+                classification = classify.run(session.extraction, edits.lender_kind, self.kb)
+            return confirm.run(
+                session.extraction, classification, edits, session.confirmed, preview=True
+            )
 
     def confirm(self, session_id: str, edits: ConfirmEdits):
         session = self.store.get(session_id)
@@ -192,12 +223,13 @@ class Pipeline:
         with session.lock:
             extraction, classification = session.extraction, session.classification
             confirmed, task = session.confirmed, session.clause_task
+            clause_gen = session.clause_generation
             if classification is None or extraction is None:
                 raise AppError("REPORT_NOT_READY", "Chưa có kết quả trích xuất.")
             out_of_scope = classification.scope is Scope.OUT_OF_SCOPE
             if not out_of_scope and confirmed is None:
                 raise AppError("REPORT_NOT_READY", "Hãy xác nhận số liệu trước khi xem kết quả.")
-            key = (classification.input_hash, confirmed.hash if confirmed else None)
+            key = (classification.input_hash, confirmed.hash if confirmed else None, clause_gen)
             if session.report is not None and session.report_key == key:
                 return session.report
         findings, status = (None, BranchStatus.SKIPPED) if out_of_scope else self._clause(task)
@@ -207,8 +239,11 @@ class Pipeline:
             current = (
                 session.classification.input_hash if session.classification else None,
                 session.confirmed.hash if session.confirmed else None,
+                session.clause_generation,
             )
-            if current == key and status is not BranchStatus.TIMEOUT:
+            if session.deleted or current != key:
+                raise AppError("SESSION_STALE", "Kết quả đã thay đổi. Hãy tải lại báo cáo.")
+            if status is not BranchStatus.TIMEOUT:
                 session.report, session.report_key = report, key
         return report
 
@@ -224,7 +259,7 @@ class Pipeline:
         extraction: ExtractionResult,
         classification: Classification,
         confirmed: ConfirmedLoanInfo | None,
-        clause_findings: list[Finding] | None,
+        clause_findings: ClauseReviewResult | list[Finding] | None,
         clause_status: BranchStatus,
         session_id: str | None = None,
     ) -> tuple[CalculationResult | None, AggregatedResult, Report]:
@@ -301,7 +336,7 @@ class Pipeline:
         findings, status = None, BranchStatus.SKIPPED
         if classification.scope is not Scope.OUT_OF_SCOPE:
             try:
-                findings = clause_analysis.run(
+                findings = clause_analysis.run_detailed(
                     extraction.clauses, classification, fake_clause_llm(clause_response), self.kb
                 )
                 status = BranchStatus.OK
@@ -333,6 +368,7 @@ class Pipeline:
         if session.clause_task is not None:
             session.clause_task.cancel()
         session.clause_task, session.clause_key = None, None
+        session.clause_generation += 1
 
     def _clause_llm(self, session: Session):
         if self.provider == "fake":
@@ -350,6 +386,8 @@ class Pipeline:
         Đổi rule_set/lender_kind thì chạy lại.
         """
         classification = session.classification
+        if session.deleted:
+            return
         if classification is None or classification.scope is Scope.OUT_OF_SCOPE:
             self._cancel_clause(session)
             return
@@ -359,16 +397,23 @@ class Pipeline:
         self._cancel_clause(session)
         llm = self._clause_llm(session)
         clauses, sid = session.extraction.clauses, session.id
+        generation = session.generation
 
-        def job() -> list[Finding]:
+        def job() -> ClauseReviewResult:
+            with session.lock:
+                if session.deleted or generation != session.generation:
+                    raise AppError("SESSION_STALE", "Phiên đã thay đổi hoặc bị xóa.")
             if llm is None:
                 raise AppError("LLM_NOT_CONFIGURED", "Chưa cấu hình LLM phân tích điều khoản.")
             with timed(log, "clause_analysis", sid):
-                return clause_analysis.run(clauses, classification, llm, self.kb)
+                return clause_analysis.run_detailed(
+                    clauses, classification, llm, self.kb, use_cache=False
+                )
 
         session.clause_task, session.clause_key = self.executor.submit(job), key
+        session.clause_generation += 1
 
-    def _clause(self, task: Future | None) -> tuple[list[Finding] | None, BranchStatus]:
+    def _clause(self, task: Future | None) -> tuple[ClauseReviewResult | None, BranchStatus]:
         if task is None:
             return None, BranchStatus.ERROR
         try:
@@ -377,8 +422,8 @@ class Pipeline:
             return None, BranchStatus.TIMEOUT
         except CancelledError:
             return None, BranchStatus.ERROR
-        except Exception:
-            log.exception("clause_analysis lỗi")
+        except Exception as exc:
+            log.warning("clause_analysis lỗi (%s)", type(exc).__name__)
             return None, BranchStatus.ERROR
 
     def _snapshot(self, session: Session) -> IntakeSnapshot:

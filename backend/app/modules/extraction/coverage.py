@@ -27,6 +27,7 @@ def find_unaccounted(result: ExtractionResult, units: list[str]) -> list[Unaccou
                         "principal_part",
                         "interest_part",
                         "per_principal",
+                        "fee_amount",
                     }
                     and type(item) is int
                 ):

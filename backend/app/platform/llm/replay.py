@@ -25,6 +25,13 @@ class ReplayLLM:
     def __init__(self, directory: Path, model: str = "replay"):
         self.directory = Path(directory)
         self.model = model
+        marker = self.directory / "extraction_transport.json"
+        self.ocr_extraction = (
+            marker.is_file() and json.loads(marker.read_text(encoding="utf-8")).get("version") == 3
+        )
+        self.compact_extraction = (
+            marker.is_file() and json.loads(marker.read_text(encoding="utf-8")).get("version") == 2
+        )
 
     def complete(self, *, prompt, response_model, images=(), feedback=None):
         path = self.directory / f"{request_key(prompt, response_model, images, feedback)}.json"
@@ -43,13 +50,25 @@ class RecordingLLM:
     def __init__(self, inner, directory: Path):
         self.inner = inner
         self.directory = Path(directory)
-        self.model = inner.model
+        self.compact_extraction = getattr(inner, "compact_extraction", False)
+        self.ocr_extraction = getattr(inner, "ocr_extraction", False)
+
+    @property
+    def model(self):
+        return self.inner.model
 
     def complete(self, *, prompt, response_model, images=(), feedback=None):
         result = self.inner.complete(
             prompt=prompt, response_model=response_model, images=images, feedback=feedback
         )
         self.directory.mkdir(parents=True, exist_ok=True)
+        if self.ocr_extraction or images:
+            (self.directory / "extraction_transport.json").write_text(
+                json.dumps(
+                    {"version": 3 if self.ocr_extraction else 2 if self.compact_extraction else 1}
+                ),
+                encoding="utf-8",
+            )
         key = request_key(prompt, response_model, images, feedback)
         (self.directory / f"{key}.json").write_text(
             result.model_dump_json(indent=2), encoding="utf-8"

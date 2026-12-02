@@ -3,6 +3,7 @@
 Chữ ký hàm: docs/ConstractVerify_Phan_cong.md §3.2. File nội bộ của module do người làm tự quyết.
 """
 
+import re
 from decimal import ROUND_HALF_UP, Decimal
 
 from app.contracts.classification import Classification
@@ -15,6 +16,8 @@ from app.contracts.loan import (
     UnresolvedField,
 )
 
+from .linking import valid_link
+from .review import build as review_view
 from .schedule import advance, expand
 from .validation import checked_overrides
 
@@ -31,7 +34,9 @@ def run(
     classification: Classification,
     edits: ConfirmEdits,
     previous: ConfirmedLoanInfo | None,
-) -> ConfirmedLoanInfo:
+    *,
+    preview: bool = False,
+):
     if edits.extraction_id != extraction.extraction_id or (
         previous and previous.extraction_id != extraction.extraction_id
     ):
@@ -43,6 +48,28 @@ def run(
     if edits.lender_kind is not None and edits.lender_kind != classification.lender_kind_user:
         raise AppError("CONFIRM_RECLASSIFY_REQUIRED", "Pipeline cần phân loại lại bên cho vay.")
     overrides = checked_overrides(edits.field_overrides)
+    view = review_view(extraction, edits, previous, overrides)
+    if preview:
+        if not view.pending_count:
+            try:
+                run(
+                    extraction,
+                    classification,
+                    edits.model_copy(update={"review_required": False}),
+                    previous,
+                )
+            except AppError as exc:
+                if exc.code == "CONFIRM_DERIVED_REQUIRED":
+                    view.derived = exc.detail
+                    view.pending = list(exc.detail["fields"])
+                    view.pending_count = len(view.pending)
+                elif exc.code != "CONFIRM_ACK_REQUIRED":
+                    raise
+        return view
+    if edits.review_required and view.pending_count:
+        raise AppError(
+            "CONFIRM_REVIEW_REQUIRED", "Còn mục cần bạn xác nhận.", view.model_dump(mode="json")
+        )
     mapping = {"interest": "stated_interest"}
     values, sources = {}, {}
     for name in type(extraction.fields).model_fields:
@@ -64,6 +91,20 @@ def run(
                 else "extracted"
             )
         )
+    schedule_anchor_changed = (
+        previous is not None
+        and previous.repayment_schedule.source == "derived"
+        and "disbursement_date" in overrides
+        and values["disbursement_date"] != previous.disbursement_date.value
+        and "repayment" not in overrides
+    )
+    if schedule_anchor_changed:
+        # Confirmed schedule cannot reconstruct a user-edited rule. Require its explicit review.
+        raise AppError(
+            "CONFIRM_FIELD_INVALID",
+            "Ngày giải ngân đã đổi. Hãy nhập và xác nhận lại quy tắc/lịch trả đã suy ra.",
+            {"field": "fields.repayment"},
+        )
     if previous and "repayment" not in overrides and previous.repayment_schedule.items:
         values["repayment"] = Repayment(
             schedule=[
@@ -72,6 +113,23 @@ def run(
         )
         sources["repayment"] = previous.repayment_schedule.source
     unresolved = []
+    # The current ConfirmedLoanInfo has one receipt date, so it cannot faithfully
+    # represent multiple disbursements. Never silently flatten a documented plan.
+    for fact in extraction.source_facts:
+        if fact.field != "disbursement_plan":
+            continue
+        from app.contracts.source_text import fold
+
+        text = fold(fact.evidence.quote or "")
+        counts = re.findall(r"(?:thanh|giai ngan|giao tien)\s*(\d+)\s*(?:dot|lan)", text)
+        if counts and all(int(n) == 1 for n in counts):
+            continue
+        unresolved.append(
+            UnresolvedField(
+                field="fields.disbursement_plan", reason="ambiguous", blocks_calculation=True
+            )
+        )
+        break
     items = [item.model_copy(deep=True) for item in extraction.money_items]
     known_ids = {item.id for item in items}
     supplied_u = {decision.id: decision for decision in edits.unaccounted_decisions}
@@ -95,11 +153,14 @@ def run(
                     "CONFIRM_REASON_REQUIRED", "Ghi lý do khoản này không phải nghĩa vụ trả."
                 )
         elif decision.action == "part_of_field":
-            if (
-                decision.field not in {f"fields.{name}" for name in values}
-                or values[decision.field.removeprefix("fields.")] is None
+            if decision.field not in {f"fields.{name}" for name in values} or not valid_link(
+                amount, decision.field, values[decision.field.removeprefix("fields.")]
             ):
-                raise AppError("CONFIRM_FIELD_INVALID", "Chọn trường đã có giá trị cho khoản tiền.")
+                raise AppError(
+                    "CONFIRM_FIELD_INVALID",
+                    "Khoản tiền không khớp giá trị hoặc bản chất của trường được chọn. "
+                    "Hãy chọn lại hoặc ghi lý do không phải khoản thu.",
+                )
         elif decision.action == "add_as_money_item":
             if decision.money_item is None:
                 raise AppError("CONFIRM_ITEM_INVALID", "Thiếu thông tin khoản tiền mới.")
@@ -194,6 +255,11 @@ def run(
                     blocks_calculation=False,
                 )
             )
+    if values["prepayment"] is not None:
+        from app.contracts.prepayment import normalize_prepayment
+
+        terms = values["prepayment"]
+        values["prepayment"] = type(terms).model_validate(normalize_prepayment(terms.model_dump()))
     schedule, derived_schedule = expand(values["repayment"], values["disbursement_date"])
     required_derived = []
     if sources["amount_received"] == "derived" and (
@@ -229,6 +295,8 @@ def run(
         elif item.timing == "at_maturity" and schedule:
             dates = (schedule[-1].due,)
         elif item.timing == "periodic" and start and item.frequency and item.occurrences:
+            if item.occurrences > 10000:
+                raise AppError("CONFIRM_SCHEDULE_INVALID", "Tối đa 10.000 kỳ phí.")
             dates = tuple(advance(start, item.frequency, i + 1) for i in range(item.occurrences))
             required_derived.append(f"money_items[{item.id}].dates")
         if item.amount is None or (not dates and item.timing != "on_event"):

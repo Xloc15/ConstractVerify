@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
+import { ui } from "../../i18n/intake";
 import { vi } from "../../i18n/vi";
 
 function Thumbnail({ file }: { file: File }) {
   const [url, setUrl] = useState("");
   useEffect(() => { const local = URL.createObjectURL(file); setUrl(local); return () => URL.revokeObjectURL(local); }, [file]);
-  return file.type.startsWith("image/") && !file.name.toLowerCase().endsWith(".heic") ? <img src={url} alt="" /> : <span aria-hidden>▤</span>;
+  return file.type.startsWith("image/") && !/\.hei[cf]$/i.test(file.name) ? <img src={url} alt="" /> : <span aria-hidden>▤</span>;
 }
 
 export default function PageList({ files, onChange }: { files: File[]; onChange: (files: File[]) => void }) {
@@ -15,6 +16,7 @@ export default function PageList({ files, onChange }: { files: File[]; onChange:
     <Thumbnail file={file} /><span className="filename">{index + 1}. {file.name}</span>
     <button type="button" disabled={!index} onClick={() => move(index, -1)} aria-label={vi.upload.up}>↑</button>
     <button type="button" disabled={index === files.length - 1} onClick={() => move(index, 1)} aria-label={vi.upload.down}>↓</button>
+    <label>{ui.replace}<input type="file" accept="image/jpeg,image/png,image/heic,image/heif,application/pdf,.heic,.heif" onChange={e => { const replacement = e.target.files?.[0]; if (replacement) onChange(files.map((f, i) => i === index ? replacement : f)); e.target.value = ""; }} /></label>
     <button type="button" onClick={() => onChange(files.filter((_, i) => i !== index))}>{vi.upload.remove}</button>
   </div>)}</div>;
 }

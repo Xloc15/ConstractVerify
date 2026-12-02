@@ -220,7 +220,7 @@ def prepayment(em: Emitter, confirmed) -> None:
     variant = None
     if terms.allowed is TriState.NO:
         variant = "not_allowed"
-    elif terms.fee_kind is not PrepaymentFeeKind.NONE:
+    elif terms.fee_kind in (PrepaymentFeeKind.RATE, PrepaymentFeeKind.FIXED_AMOUNT):
         variant = "fee"
     if variant:
         em.emit(

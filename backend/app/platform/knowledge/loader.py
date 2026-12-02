@@ -3,11 +3,13 @@
 import json
 import unicodedata
 from pathlib import Path
+from typing import get_args
 
 import yaml
 
 from app.contracts.enums import FindingType, KnownAssumption, RuleSet
 from app.contracts.intake import IntakeKnowledge
+from app.contracts.review import ObservationKind
 
 from .models import (
     AssumptionTemplate,
@@ -112,6 +114,9 @@ def _load(root: Path) -> KnowledgeBase:
     }
     return KnowledgeBase(
         intake=intake,
+        review_sources=_yaml(root / "review_sources.yaml")
+        if (root / "review_sources.yaml").exists()
+        else {},
         rules=Rules(**_yaml(root / "rules.yaml")),
         traps={t.code: t for t in traps},
         chunks={c.chunk_id: c for c in chunks},
@@ -188,6 +193,11 @@ def _cross_check(kb: KnowledgeBase) -> None:
         "RECEIVED_GAP_UNEXPLAINED",
     ):
         if code not in kb.intake.templates:
+            errors.append(f"extraction.vi.yaml thiếu {code}")
+
+    for kind in get_args(ObservationKind):
+        code = "OBS_" + kind.upper()
+        if not kb.intake.templates.get(code):
             errors.append(f"extraction.vi.yaml thiếu {code}")
 
     if errors:

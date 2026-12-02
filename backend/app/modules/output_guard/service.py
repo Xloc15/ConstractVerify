@@ -27,6 +27,7 @@ from app.contracts.report import (
 from app.platform.knowledge.models import KnowledgeBase
 
 from .numbers import allowed_numbers, unknown_numbers
+from .observations import present
 
 log = logging.getLogger(__name__)
 
@@ -187,6 +188,10 @@ def run(
         headline=headline,
         disclaimer=disclaimer,
         branch_status=aggregated.branch_status,
+        clause_review=aggregated.clause_review,
+        observations=[
+            note for o in aggregated.observations if (note := present(o, kb)) is not None
+        ],
         numbers=numbers,
         breakdown=_breakdown(calc, confirmed, kb),
         findings=findings,

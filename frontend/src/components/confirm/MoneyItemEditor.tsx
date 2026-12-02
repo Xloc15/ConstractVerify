@@ -1,3 +1,5 @@
+import DraftEditor from "../common/DraftEditor";
+import { useState } from "react";
 import type { MoneyDecision, MoneyItem } from "../../api/intake";
 import { vi } from "../../i18n/vi";
 
@@ -14,14 +16,14 @@ export function decisionFor(item: MoneyItem): MoneyDecision {
     frequency: item.frequency ?? null, amount: item.amount ?? null, occurrences: item.occurrences ?? null };
 }
 
-export default function MoneyItemEditor({ item, value, onChange }: { item: MoneyItem; value: MoneyDecision; onChange: (value: MoneyDecision) => void }) {
+function MoneyItemForm({ item, value, onChange, onConfirm, confirmed }: { item: MoneyItem; value: MoneyDecision; onChange: (value: MoneyDecision) => void; onConfirm?: () => void; confirmed?: boolean }) {
   const set = (key: keyof MoneyDecision, next: unknown) => onChange({ ...value, [key]: next });
   return <article className="money-card"><h3>{item.label_in_contract}</h3><blockquote className="evidence">{item.evidence.quote ?? item.raw_text}</blockquote>
     {item.amount_kind === "percent_of_base" && <p className="notice">{vi.confirm.rate}: {item.percent} — {vi.confirm.bases[item.percent_base ?? "unknown"]}. {vi.confirm.derived}</p>}
     <div className="grid">
       <label>{vi.confirm.amount}<input type="number" min="0" step="1" value={value.amount ?? ""} onChange={e => set("amount", e.target.value ? Number(e.target.value) : null)} /></label>
-      <Select label={vi.confirm.payer} value={value.payer} options={vi.confirm.parties} onChange={v => set("payer", v)} />
-      <Select label={vi.confirm.payee} value={value.payee} options={vi.confirm.parties} onChange={v => set("payee", v)} />
+      <Select label={vi.confirm.payer} value={value.payer} options={Object.fromEntries(Object.entries(vi.confirm.parties).filter(([key]) => key !== "unknown"))} onChange={v => set("payer", v)} />
+      <Select label={vi.confirm.payee} value={value.payee} options={Object.fromEntries(Object.entries(vi.confirm.parties).filter(([key]) => key === "lender" || key === "third_party"))} onChange={v => set("payee", v)} />
       <Select label={vi.confirm.refundable} value={value.refundable} options={vi.confirm.tri} onChange={v => set("refundable", v)} />
       <Select label={vi.confirm.mandatory} value={value.mandatory} options={vi.confirm.tri} onChange={v => set("mandatory", v)} />
       {value.payee === "third_party" && <Select label={vi.confirm.designated} value={value.payee_designated_by_lender} options={vi.confirm.tri} onChange={v => set("payee_designated_by_lender", v)} />}
@@ -29,5 +31,11 @@ export default function MoneyItemEditor({ item, value, onChange }: { item: Money
       <Select label={vi.confirm.when} value={value.timing} options={vi.confirm.timing} onChange={v => set("timing", v)} />
       {value.timing === "periodic" && <><Select label={vi.confirm.frequency} value={value.frequency} options={vi.confirm.periods} onChange={v => set("frequency", v)} />
         <label>{vi.confirm.occurrences}<input type="number" min="1" step="1" value={value.occurrences ?? ""} onChange={e => set("occurrences", e.target.value ? Number(e.target.value) : null)} /></label></>}
-    </div></article>;
+    </div>{onConfirm && <button type="button" disabled={confirmed} onClick={onConfirm}>{confirmed ? "Đã xác nhận khoản tiền" : "Đúng, tôi đã kiểm tra khoản tiền"}</button>}</article>;
+}
+
+export default function MoneyItemEditor({ item, value, onChange, onConfirm, confirmed, onEditing }: { item: MoneyItem; value: MoneyDecision; onChange: (value: MoneyDecision) => void; onConfirm?: () => void; confirmed?: boolean; onEditing?: (active: boolean) => void }) {
+  const [editing, setEditing] = useState(false);
+  return <article className="money-card"><DraftEditor label={item.label_in_contract} value={value} onSave={onChange} onEditing={active => { setEditing(active); onEditing?.(active); }}>{(draft, setDraft) => <MoneyItemForm item={item} value={draft} onChange={setDraft} />}</DraftEditor>
+    <blockquote>{item.evidence.quote ?? item.raw_text}</blockquote><button type="button" disabled={confirmed || editing} onClick={onConfirm}>{confirmed ? "Đã xác nhận khoản tiền" : "Đúng, tôi đã kiểm tra khoản tiền"}</button></article>;
 }

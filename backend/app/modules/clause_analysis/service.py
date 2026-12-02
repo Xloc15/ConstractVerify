@@ -8,27 +8,34 @@ import hashlib
 import json
 import logging
 import threading
+import time
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.contracts.classification import Classification
 from app.contracts.common import Evidence
 from app.contracts.errors import AppError
 from app.contracts.extraction import Clause
 from app.contracts.finding import ClauseFindingRaw, Finding
+from app.contracts.review import ClauseReviewResult, RawReviewObservation
 from app.platform.knowledge.models import KnowledgeBase
 from app.platform.llm.client import LLMClient
 from app.platform.llm.feedback import validation_feedback
 
 from .retriever import chunks_for, traps_for
+from .review import validate_observations
+from .source_notes import merge_notes
 
-PROMPT_VERSION = "clause_analysis.v1"
+PROMPT_VERSION = "clause_analysis.v2"
 log = logging.getLogger(__name__)
 RANK = {"insufficient_basis": 0, "unfavorable": 1, "legal_risk": 2, "fraud_signal": 3}
 
-_cache: dict[str, list[Finding]] = {}
+_cache: dict[str, ClauseReviewResult] = {}
 _cache_lock = threading.Lock()
+_cache_times: dict[str, float] = {}
+CACHE_TTL_S = 300
+CACHE_MAX_ITEMS = 64
 
 
 class ClauseAnalysisOutput(BaseModel):
@@ -36,6 +43,8 @@ class ClauseAnalysisOutput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     findings: list[ClauseFindingRaw]
+    observations: list[RawReviewObservation] = Field(default_factory=list)
+    reviewed_clause_ids: list[str] = Field(default_factory=list)
 
 
 def cache_key(clauses: list[Clause], classification: Classification, model: str = "") -> str:
@@ -43,6 +52,9 @@ def cache_key(clauses: list[Clause], classification: Classification, model: str 
     payload = json.dumps(
         {
             "prompt": PROMPT_VERSION,
+            "prompt_content": (
+                Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md"
+            ).read_text(encoding="utf-8"),
             "model": model,
             "clauses": [c.model_dump(mode="json") for c in clauses],
             "rule_set": classification.rule_set,
@@ -68,7 +80,17 @@ def build_prompt(clauses, traps, chunks) -> str:
             for t in traps
         ],
         "ĐOẠN LUẬT": [{"chunk_id": c.chunk_id, "label": c.label, "text": c.text} for c in chunks],
-        "ĐIỀU KHOẢN": [{"clause_id": c.id, "heading": c.heading, "text": c.text} for c in clauses],
+        "ĐIỀU KHOẢN": [
+            {
+                "clause_id": c.id,
+                "pages": c.pages,
+                "heading": c.heading,
+                "lines": [
+                    {"line": n, "text": line} for n, line in enumerate(c.text.splitlines(), 1)
+                ],
+            }
+            for c in clauses
+        ],
     }
     body = "\n\n".join(
         f"## {name}\n{json.dumps(items, ensure_ascii=False, indent=1)}"
@@ -110,18 +132,41 @@ def _convert(raw_items, clauses, traps, chunk_ids) -> list[Finding]:
     return findings
 
 
-def run(
-    clauses: list[Clause], classification: Classification, llm: LLMClient, kb: KnowledgeBase
-) -> list[Finding]:
+def run_detailed(
+    clauses: list[Clause],
+    classification: Classification,
+    llm: LLMClient,
+    kb: KnowledgeBase,
+    *,
+    use_cache: bool = False,
+) -> ClauseReviewResult:
     if classification.rule_set is None or not clauses:
-        return []
-    key = cache_key(clauses, classification, getattr(llm, "model", ""))
+        return ClauseReviewResult(total_clauses=len(clauses))
+    knowledge_hash = hashlib.sha256(
+        json.dumps(
+            {
+                "traps": [t.model_dump(mode="json") for t in kb.traps.values()],
+                "chunks": [c.model_dump(mode="json") for c in kb.chunks.values()],
+            },
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+    key = cache_key(clauses, classification, getattr(llm, "model", "")) + knowledge_hash
     with _cache_lock:
-        if key in _cache:
-            return [f.model_copy(deep=True) for f in _cache[key]]
+        now = time.monotonic()
+        for stale in list(_cache):
+            if now - _cache_times.get(stale, 0) >= CACHE_TTL_S:
+                _cache.pop(stale, None)
+                _cache_times.pop(stale, None)
+        if use_cache and key in _cache:
+            return _cache[key].model_copy(deep=True)
     traps = traps_for(classification, kb)
     chunks = chunks_for(classification, traps, kb)
     prompt = build_prompt(clauses, traps, chunks)
+    if len(prompt) > 180_000:
+        raise AppError(
+            "CLAUSE_INPUT_LIMIT", "Nội dung vượt giới hạn một lượt rà soát; chưa gửi phân tích."
+        )
     feedback = None
     for attempt in range(2):
         try:
@@ -140,6 +185,34 @@ def run(
                 ) from None
             feedback = validation_feedback(exc, "Chỉ dùng trap_code, clause_id, chunk_id đã cấp.")
     findings = _convert(output.findings, clauses, traps, {c.chunk_id for c in chunks})
-    with _cache_lock:
-        _cache[key] = [f.model_copy(deep=True) for f in findings]
-    return findings
+    observations, invalid = validate_observations(output.observations, clauses)
+    expected = {c.id for c in clauses}
+    supplied = set(output.reviewed_clause_ids)
+    invalid += len(output.findings) - len(findings) + len(supplied - expected)
+    supplied_chunks = {c.chunk_id for c in chunks}
+    invalid += sum(
+        any(cid not in supplied_chunks for cid in f.legal_chunk_ids) for f in output.findings
+    )
+    result = ClauseReviewResult(
+        findings=findings,
+        observations=merge_notes(observations, clauses),
+        sent_clause_ids=[c.id for c in clauses],
+        reviewed_clause_ids=sorted(supplied & expected),
+        total_clauses=len(clauses),
+        invalid_items=invalid,
+        partial=bool(invalid or supplied != expected),
+    )
+    if use_cache:
+        with _cache_lock:
+            while len(_cache) >= CACHE_MAX_ITEMS:
+                oldest = next(iter(_cache))
+                _cache.pop(oldest)
+                _cache_times.pop(oldest, None)
+            _cache[key] = result.model_copy(deep=True)
+            _cache_times[key] = time.monotonic()
+    return result
+
+
+def run(clauses, classification, llm, kb) -> list[Finding]:
+    """Compatibility entry point for existing callers/fixtures."""
+    return run_detailed(clauses, classification, llm, kb, use_cache=True).findings

@@ -97,9 +97,30 @@ def run(
         if th.side(alt_rate) != th.side(rate) and code not in depends:
             depends.append(code)
 
+    uncertain_items = uncertain(confirmed)
+    if len(uncertain_items) > 1:
+        refs = frozenset(ref for _, ref, _ in uncertain_items)
+        combined = build(confirmed, refs)
+        combined_rate, _ = legal_rate(
+            combined.received, combined.start, combined.payments, combined.total_cost
+        )
+        if combined_rate is not None and rate is not None:
+            for code in dict.fromkeys(code for code, _, _ in uncertain_items):
+                sensitivity.append(
+                    Sensitivity(
+                        assumption_code=code,
+                        refs=tuple(sorted(refs)),
+                        legal_rate=combined_rate,
+                        rate_zone=th.zone(combined_rate),
+                    )
+                )
+                if th.side(combined_rate) != th.side(rate) and code not in depends:
+                    depends.append(code)
+
     economic = None
     daily = xirr_daily([(c.date, c.amount) for c in main.cashflows])
-    if daily is not None and daily >= 0:
+    has_adjusted_disbursement = main.received != confirmed.amount_received.value
+    if daily is not None and daily >= 0 and not has_adjusted_disbursement:
         rates = economic_rates(daily)
         economic = EconomicRate(
             periodic=PeriodicRate(rate=rates["monthly"], unit="month"),

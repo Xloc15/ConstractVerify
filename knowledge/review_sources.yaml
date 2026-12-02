@@ -1,0 +1,29 @@
+purpose_recall:
+  label: Bộ luật Dân sự 2015 — Điều 467
+  url: https://datafiles.chinhphu.vn/cpp/files/vbpq/2016/01/91_.pdf
+  summary: Điều 467 gắn quyền đòi tài sản trước hạn do dùng sai mục đích với việc
+    đã nhắc nhở nhưng bên vay vẫn tiếp tục sử dụng trái mục đích.
+  applicability: Cần xác minh thỏa thuận mục đích vay, việc nhắc nhở, phạm vi pháp
+    luật và ngày giao kết. Đây là nguồn để đối chiếu, chưa phải kết luận điều khoản
+    vi phạm.
+  review_status: approve_pending_human
+  retrieved_at: '2026-12-01'
+  source_sha256: dd2c45f8dee4e0d7b0416786b236e9588092863edcef64db07ef2b74954bba50
+  articles:
+  - '467'
+  retrieval_status: retrieved_official_pdf_text_unverified
+102/2017/NĐ-CP:
+  label: Nghị định 99/2022/NĐ-CP — Điều 56 và 57
+  url: https://datafiles.chinhphu.vn/cpp/files/vbpq/2022/12/99-cp.signed.pdf
+  summary: Điều 56 quy định hiệu lực chung từ 15/01/2023, có ngoại lệ; khoản 3 nêu
+    việc thay thế Nghị định 102/2017/NĐ-CP. Điều 57 quy định chuyển tiếp.
+  applicability: Chưa có ngày ký/ngày đăng ký và loại tài sản để xác định quy định
+    áp dụng. Không suy ra toàn bộ hợp đồng vô hiệu chỉ vì dẫn chiếu văn bản cũ; cần
+    rà soát sửa đổi liên quan và người chuyên môn duyệt.
+  review_status: approve_pending_human
+  retrieved_at: '2026-12-01'
+  source_sha256: ed0fd85ba8c1cf78b262a9afc1aa185a4d713a3b2a9f51f11bfdcb248d8cb3f2
+  articles:
+  - '56'
+  - '57'
+  retrieval_status: retrieved_official_text_checked
