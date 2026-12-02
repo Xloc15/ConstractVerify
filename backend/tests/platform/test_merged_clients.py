@@ -62,6 +62,7 @@ def test_compact_crosses_factory_record_and_replay(tmp_path, kb, monkeypatch):
             vision_llm="gemini_native:test",
             llm_env={"GEMINI_API_KEY": "k"},
             record_replay=True,
+            replay_synthetic_only=True,
             replay_dir=tmp_path / "replay",
         )
         client = _real(config, "vision")

@@ -1,9 +1,11 @@
 """Composition root: dựng KnowledgeBase, storage, LLM client và Pipeline từ Settings."""
 
 import logging
+import math
 
 from app.config import Settings
 from app.contracts.errors import AppError
+from app.modules.extraction.config import ExtractionConfig
 from app.platform.knowledge.loader import load_knowledge
 from app.platform.llm.fallback import FallbackLLM
 from app.platform.llm.providers.build import build_client, parse_chain
@@ -29,12 +31,14 @@ def llm_chain(settings: Settings, role: str) -> FallbackLLM | None:
         spec = f"gemini_native:{model}"
         env.setdefault("GEMINI_API_KEY", settings.gemini_api_key)
     entries = parse_chain(role, spec, env)
+    if role == "vision":
+        entries = [e for e in entries if not (e.provider == "groq" and "gpt-oss" in e.model)]
     if len(entries) > 3:
         raise AppError("LLM_CHAIN_TOO_LONG", "Mỗi nhóm chỉ cấu hình tối đa 3 model dự phòng.")
-    if settings.extraction_transport not in {"ocr", "compact", "legacy", "vision_pages"}:
+    if settings.extraction_transport not in {"compact", "legacy", "vision_pages"}:
         raise AppError(
             "LLM_NOT_CONFIGURED",
-            "EXTRACTION_TRANSPORT phải là ocr, compact, legacy hoặc vision_pages.",
+            "EXTRACTION_TRANSPORT phải là compact, legacy hoặc vision_pages.",
         )
     if not 0 <= settings.llm_max_retries <= 2:
         raise AppError("LLM_NOT_CONFIGURED", "LLM_MAX_RETRIES phải trong khoảng 0–2.")
@@ -42,8 +46,6 @@ def llm_chain(settings: Settings, role: str) -> FallbackLLM | None:
     retries = settings.llm_max_retries if len(entries) <= 1 else 0
     paged = role == "vision" and settings.extraction_transport == "vision_pages"
     if paged:
-        import math
-
         allowed = {v.strip() for v in settings.vision_image_models.split(",") if v.strip()}
         if not entries or any(e.label not in allowed for e in entries):
             raise AppError(
@@ -53,10 +55,15 @@ def llm_chain(settings: Settings, role: str) -> FallbackLLM | None:
         if (
             not math.isfinite(settings.vision_request_budget_s)
             or not 10 <= settings.vision_request_budget_s <= 600
-            or not 2 <= settings.vision_request_max_calls <= 64
+            or not (
+                settings.vision_request_max_calls == 0
+                or 2 <= settings.vision_request_max_calls <= 64
+            )
         ):
             raise AppError("VISION_BUDGET_INVALID", "Giới hạn Vision: 10–600 giây, 2–64 lượt gọi.")
         retries = 0
+        if not 1 <= settings.vision_concurrency <= 3:
+            raise AppError("VISION_BUDGET_INVALID", "VISION_CONCURRENCY phải trong khoảng 1–3.")
     clients = []
     for entry in entries:
         try:
@@ -80,7 +87,7 @@ def llm_chain(settings: Settings, role: str) -> FallbackLLM | None:
     chain.request_max_calls = settings.vision_request_max_calls
     chain.request_budget_s = settings.vision_request_budget_s
     chain.compact_extraction = role == "vision" and settings.extraction_transport == "compact"
-    chain.ocr_extraction = role == "vision" and settings.extraction_transport == "ocr"
+
     if role == "vision":
         log.info("Extraction transport: %s", settings.extraction_transport)
     return chain
@@ -89,7 +96,9 @@ def llm_chain(settings: Settings, role: str) -> FallbackLLM | None:
 def _real(settings: Settings, role: str):
     chain = llm_chain(settings, role)
     if chain is not None and settings.record_replay:
-        return RecordingLLM(chain, settings.replay_dir)
+        return RecordingLLM(
+            chain, settings.replay_dir, synthetic_only=settings.replay_synthetic_only
+        )
     return chain
 
 
@@ -100,6 +109,10 @@ def build_pipeline(settings: Settings) -> Pipeline:
     if provider == "real":
         vision = _real(settings, "vision")
         clause = _real(settings, "text")
+        if settings.extraction_transport == "vision_pages" and clause is None:
+            raise AppError(
+                "LLM_NOT_CONFIGURED", "vision_pages cần TEXT_LLM cho bước trích dữ kiện."
+            )
     elif provider == "replay":
         vision = clause = ReplayLLM(settings.replay_dir)
     elif provider != "fake":
@@ -114,6 +127,12 @@ def build_pipeline(settings: Settings) -> Pipeline:
         extraction_mode=settings.extraction_mode,
         provider=provider,
         vision_llm=vision,
+        extraction_config=ExtractionConfig(
+            settings.extraction_transport,
+            settings.vision_request_max_calls or None,
+            settings.vision_request_budget_s,
+            settings.vision_concurrency,
+        ),
         clause_llm=clause,
         explain_llm=clause if settings.explain_use_llm and provider != "fake" else None,
         clause_timeout_s=settings.clause_timeout_s,

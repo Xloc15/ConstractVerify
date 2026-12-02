@@ -1,4 +1,5 @@
 # Context + digits: tránh che nhầm số tiền 10–12 chữ số kèm đơn vị tiền.
 patterns:
+  '[TÀI_KHOẢN]': '(?i)(?:(?:số tài khoản|số TK|STK|account number)[\s:.-]*)(?:\d[ .-]*){6,24}(?!\d)'
   '[CCCD]': '(?i)(?:(?:(?:CCCD|CMND|căn cước(?: công dân)?)[\s:.-]*)(?:\d[\s.-]*){9,12}(?!\d)|(?<!\d)\d{12}(?!\d)(?!\s*(?:đ|đồng|vnd|triệu|tr|tỷ|nghìn|k)\b))'
   '[SĐT]': '(?i)(?:(?:(?:SĐT|điện thoại|số điện thoại|tel|phone)[\s:.-]*)(?:\+84|0)(?:[\s.-]*\d){9,10}(?!\d)|(?<!\d)(?:0\d{9}|\+84\d{9})(?!\d)(?!\s*(?:đ|đồng|vnd|triệu|tr|tỷ|nghìn|k)\b))'

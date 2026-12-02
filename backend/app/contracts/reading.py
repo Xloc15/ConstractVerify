@@ -16,6 +16,8 @@ class PageReadSummary(ContractModel):
     article_labels: list[str] = Field(default_factory=list)
     quality_issues: list[str] = Field(default_factory=list)
     reader_attempts: list[str] = Field(default_factory=list)
+    cache_hit: bool = False
+    reader_metrics: list[dict] = Field(default_factory=list)
     reader_model: str | None = None
     image_sha256: str | None = None
     reader_prompt_version: str | None = None

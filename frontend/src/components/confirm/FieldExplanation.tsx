@@ -11,7 +11,7 @@ const reasons: Record<string, string> = {
   CODE_DERIVED_REQUIRES_CONFIRMATION: "Giá trị được code suy ra từ dữ liệu liên quan và cần được xác nhận.",
   VALUE_UNAVAILABLE: "Chưa có giá trị. Không được hiểu là bằng 0.",
   SOURCE_NEEDS_REVIEW: "Nguồn còn thiếu hoặc mơ hồ; cần đối chiếu.",
-  OCR_NEEDS_REVIEW: "Trang có cảnh báo đọc văn bản; kiểm tra ảnh gốc.",
+  SOURCE_READING_NEEDS_REVIEW: "Trang có cảnh báo đọc văn bản; kiểm tra ảnh gốc.",
   FIELD_RECOVERED_NEEDS_REVIEW: "Trường đã qua xử lý dữ liệu không hợp lệ; cần kiểm tra lại nguồn.",
 };
 export function displayValue(json: string): string {

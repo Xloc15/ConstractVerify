@@ -224,7 +224,10 @@ def test_deleted_extraction_cannot_enqueue(extracted, kb, tmp_path):
     release = threading.Event()
     jobs = []
 
-    def extract(*args):
+    p.extraction_config = None
+    p.clause_llm = None
+
+    def extract(*args, **kwargs):
         started.set()
         assert release.wait(5)
         return extracted

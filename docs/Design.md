@@ -13,6 +13,16 @@
 
 ---
 
+
+## Cập nhật UI theo yêu cầu ngày 02/12/2026
+
+- Người dùng chốt tông nâu, trắng ngà, đen cho workspace. Thay sapphire ở D9 và token thương hiệu; giữ nguyên màu ngữ nghĩa D3/D4/D6, enum và các quy tắc nghiệp vụ.
+- Tải lên: hai cột, vùng chọn tài liệu + thiết lập ở trái, quyền lợi/tiến trình ở phải. Danh sách tệp có chiều cao giới hạn; thao tác thay, bỏ, đổi thứ tự vẫn đầy đủ.
+- Kết quả: các ô số liệu và nhóm chủ đề, kết luận và phạm vi rà soát luôn rõ. Không thêm điểm rủi ro, đồ thị hoặc phần trăm hoàn thành tự tạo. Report vẫn là nguồn dữ liệu duy nhất (ADR 0003).
+- Tiến trình dựa trên callback thật: chuẩn bị tệp → tải tệp → chờ kết quả trích xuất. Thời gian đã chờ là đồng hồ phía trình duyệt, không phải thời gian từng module hay ETA. Phân tích pháp lý diễn ra sau xác nhận.
+- Lỗi hệ thống dùng màu cam; tên trường kỹ thuật được đổi sang tiếng Việt. Màn xác nhận có chỉ dẫn tới mục chưa xử lý và lý do khóa nút.
+- Phạm vi đợt này: UI tải lên/xác nhận/kết quả; không triển khai tài khoản, chatbot, lịch sử lâu dài hoặc thay đổi quy tắc pháp luật. Khung và báo cáo được cập nhật theo yêu cầu trực tiếp của người dùng để bàn giao Lộc review.
+
 ## 0. Quyết định đã chốt
 
 | # | Vấn đề | Chốt | Không dùng |
@@ -120,24 +130,24 @@ Dán nguyên file này vào `frontend/src/styles/tokens.css`. Đây là **nguồ
 ```css
 :root {
   /* ── Trung tính (ink) ── */
-  --color-canvas: #f5f7fa;          /* nền app */
+  --color-canvas: #f4f1ec;          /* nền app */
   --color-surface: #ffffff;         /* nền thẻ, header, panel */
-  --color-surface-sunken: #f2f4f7;  /* hộp trích dẫn, vùng xem tài liệu, hàng bảng xen kẽ */
-  --color-ink: #0e1726;             /* chữ chính; nền dải đậm (16,7:1 trên canvas) */
-  --color-ink-2: #475467;           /* chữ phụ (7,2:1 trên canvas) */
-  --color-ink-3: #667085;           /* chú thích, placeholder có nghĩa (4,6:1 trên canvas) */
-  --color-ink-4: #98a2b3;           /* icon trang trí, viền mạnh. KHÔNG dùng cho chữ */
-  --color-border: #e4e7ec;          /* viền thẻ, đường kẻ */
-  --color-border-strong: #d0d5dd;   /* viền ô nhập, viền dropzone */
+  --color-surface-sunken: #eee9e2;  /* hộp trích dẫn, vùng xem tài liệu, hàng bảng xen kẽ */
+  --color-ink: #27231f;             /* chữ chính; nền dải đậm (16,7:1 trên canvas) */
+  --color-ink-2: #575048;           /* chữ phụ (7,2:1 trên canvas) */
+  --color-ink-3: #70675d;           /* chú thích, placeholder có nghĩa (4,6:1 trên canvas) */
+  --color-ink-4: #a1988c;           /* icon trang trí, viền mạnh. KHÔNG dùng cho chữ */
+  --color-border: #e3dcd2;          /* viền thẻ, đường kẻ */
+  --color-border-strong: #cbbfb0;   /* viền ô nhập, viền dropzone */
   --color-mark: #fde9a8;            /* tô đoạn trích, thuật ngữ đang mở (14,9:1 với ink) */
 
   /* ── Thương hiệu: sapphire ── */
-  --color-brand-50: #eef3ff;        /* nền hover nhẹ, nền tag "suy ra", dropzone khi kéo vào */
-  --color-brand-100: #dce6fe;
-  --color-brand-200: #b9ccfb;       /* viền trường "suy ra" */
-  --color-brand-400: #5b7fe6;       /* viền focus (3,7:1 trên trắng) — không có chữ */
-  --color-primary: #2346b5;         /* nút chính, link, ô đã chọn (trắng 8,0:1) */
-  --color-primary-hover: #1b3890;   /* hover, chữ trên brand-50 (9,4:1) */
+  --color-brand-50: #f5eee5;        /* nền hover nhẹ, nền tag "suy ra", dropzone khi kéo vào */
+  --color-brand-100: #ecdfcf;
+  --color-brand-200: #d6bfa4;       /* viền trường "suy ra" */
+  --color-brand-400: #a9774a;       /* viền focus (3,7:1 trên trắng) — không có chữ */
+  --color-primary: #754b2e;         /* nút chính, link, ô đã chọn (trắng 8,0:1) */
+  --color-primary-hover: #593821;   /* hover, chữ trên brand-50 (9,4:1) */
   --color-on-primary: #ffffff;
 
   /* ── Kết luận tổng: Verdict (nền · viền/icon · nhãn · câu kết luận) ── */
@@ -163,7 +173,7 @@ Dán nguyên file này vào `frontend/src/styles/tokens.css`. Đây là **nguồ
   --field-inferred-bg: var(--color-brand-50); --field-inferred-line: var(--color-brand-200);
 
   /* ── Vùng tô trên DocumentViewer ── */
-  --highlight-fill: rgba(35, 70, 181, 0.12);   /* vùng của trường/finding đang chọn */
+  --highlight-fill: rgba(117, 75, 46, 0.12);   /* vùng của trường/finding đang chọn */
   --highlight-line: var(--color-primary);
   --highlight-fill-muted: rgba(14, 23, 38, 0.06); /* các vùng khác trên cùng trang */
 
@@ -206,7 +216,7 @@ Dán nguyên file này vào `frontend/src/styles/tokens.css`. Đây là **nguồ
   --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
   --shadow-md: 0 6px 16px -4px rgba(16, 24, 40, 0.10), 0 2px 4px -2px rgba(16, 24, 40, 0.05);
   --shadow-lg: 0 20px 40px -8px rgba(16, 24, 40, 0.18);  /* modal, popover, drawer */
-  --shadow-focus: 0 0 0 3px rgba(91, 127, 230, 0.35);
+  --shadow-focus: 0 0 0 3px rgba(169, 119, 74, 0.35);
 
   /* ── Chuyển động ── */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1185,7 +1195,7 @@ Theo Phan_cong §5.7 và §6.1, mỗi module có UI để test thủ công. Tran
 ```
 
 - Khung viewport: iframe hoặc khối có `width` cố định theo nút "Khung" (mặc định **1280×800**), co lại bằng `transform: scale()` cho vừa cột trái; viền border, `--shadow-lg`, nền `--color-canvas`. Panel JSON rộng 420, có nút ẩn/hiện.
-- Nền ngoài khung: `#e4e7ec` (`--color-border`) để phân biệt với nền app.
+- Nền ngoài khung: `#e3dcd2` (`--color-border`) để phân biệt với nền app.
 - `DevToolbar`: `Segmented` và `select`; chữ 14px; được dùng tiếng Anh.
 - Tab "Lệch": liệt kê đường dẫn của trường lệch giữa thực tế và fixture; dòng lệch nền `--color-mark` và vạch trái 3px `--verdict-caution-line`.
 - **Trường bỏ qua khi so lệch** (giữ từ 1.2), có công tắc "Hiện cả trường bỏ qua":

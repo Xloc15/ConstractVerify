@@ -14,6 +14,8 @@ from pydantic import ValidationError
 
 from app.contracts.errors import AppError
 
+from .budget import consume_attempt, event, provider_attempt
+
 log = logging.getLogger(__name__)
 
 COOLDOWN_S = {
@@ -67,28 +69,35 @@ class FallbackLLM:
     def complete(self, *, prompt, response_model, images=(), feedback=None):
         last_error: Exception | None = None
         for index in self._order():
-            from .budget import consume_attempt, event
-
             consume_attempt()
             client = self.clients[index]
+            started = time.monotonic()
             try:
-                result = client.complete(
-                    prompt=prompt, response_model=response_model, images=images, feedback=feedback
-                )
+                with provider_attempt():
+                    result = client.complete(
+                        prompt=prompt,
+                        response_model=response_model,
+                        images=images,
+                        feedback=feedback,
+                    )
+                    event(client.label, "accepted", int((time.monotonic() - started) * 1000))
             except AppError as exc:
-                event(client.label, exc.code)
-                if exc.code in {"VISION_RECITATION", "VISION_CONTENT_BLOCKED"}:
+                event(client.label, exc.code, int((time.monotonic() - started) * 1000))
+                if exc.code in {
+                    "VISION_RECITATION",
+                    "VISION_CONTENT_BLOCKED",
+                    "VISION_BUDGET_EXHAUSTED",
+                }:
                     raise  # A content refusal is not a transient outage.
                 self._cool(index, exc.code)
                 log.warning("LLM %s lỗi %s → thử bên tiếp theo", client.label, exc.code)
                 last_error = exc
                 continue
             except ValidationError as exc:
-                event(client.label, "INVALID_SCHEMA")
+                event(client.label, "INVALID_SCHEMA", int((time.monotonic() - started) * 1000))
                 log.warning("LLM %s trả sai schema → thử bên tiếp theo", client.label)
                 last_error = exc
                 continue
-            event(client.label, "accepted")
             if self.last_used != client.label:
                 log.info("LLM đang dùng: %s", client.label)
             self._last_used.set(client.label)

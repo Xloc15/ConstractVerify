@@ -72,11 +72,13 @@ class Pipeline:
         clause_llm=None,
         explain_llm=None,
         clause_timeout_s: float = 25,
+        extraction_config=None,
     ):
         self.kb = kb
         self.store = store
         self.executor = executor
         self.catalog = catalog
+        self.extraction_config = extraction_config
         self.extraction_mode = extraction_mode
         self.provider = provider
         self.vision_llm = vision_llm
@@ -138,7 +140,14 @@ class Pipeline:
                             "VISION_NOT_CONFIGURED",
                             "Chưa cấu hình dịch vụ đọc ảnh (VISION_LLM và API key trong .env).",
                         )
-                    extraction = extraction_module.run(pages, self.vision_llm, self.kb)
+                    extraction = extraction_module.run(
+                        pages,
+                        self.vision_llm,
+                        self.kb,
+                        config=self.extraction_config,
+                        facts_llm=self.clause_llm,
+                        cache=session.reading_cache,
+                    )
             classification = classify.run(extraction, lender_kind, self.kb)
         except AppError as exc:
             with session.lock:
@@ -358,6 +367,8 @@ class Pipeline:
 
     def _reset(self, session: Session, keep_pages: bool = False) -> None:
         if not keep_pages:
+            session.reading_cache.close()
+            session.reading_cache = type(session.reading_cache)()
             session.page_set, session.upload_hashes = None, []
         session.extraction = session.classification = session.confirmed = None
         session.edits = session.report = session.report_key = session.error = None

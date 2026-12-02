@@ -1,3 +1,5 @@
+> LƯU TRỮ LỊCH SỬ: luồng OCR local đã ngừng hỗ trợ; xem VISION_XAI_PAGES.md và báo cáo Vision hardening.
+
 # FIX010 — OCR extraction timeout và cảnh báo lóa
 
 Ngày: 2026-12-02. Phạm vi: phần Hưng (ingest, extraction, provider Vision, cấu hình và kiểm thử).

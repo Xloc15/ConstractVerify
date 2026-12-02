@@ -20,6 +20,5 @@ httpx>=0.27
 ruff>=0.7
 import-linter>=2.1
 
-# Local Vietnamese OCR (Tesseract vie, model: scripts/prepare_ocr.py)
+# Vision API and PDF text; no local OCR engine required.
 python-dotenv>=1.0
-tesserocr==2.13.0

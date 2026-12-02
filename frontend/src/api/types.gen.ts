@@ -2037,6 +2037,15 @@ export interface components {
             quality_issues: string[];
             /** Reader Attempts */
             reader_attempts: string[];
+            /**
+             * Cache Hit
+             * @default false
+             */
+            cache_hit: boolean;
+            /** Reader Metrics */
+            reader_metrics: {
+                [key: string]: unknown;
+            }[];
             /** Reader Model */
             reader_model: string | null;
             /** Image Sha256 */
@@ -2065,6 +2074,15 @@ export interface components {
             quality_issues?: string[];
             /** Reader Attempts */
             reader_attempts?: string[];
+            /**
+             * Cache Hit
+             * @default false
+             */
+            cache_hit: boolean;
+            /** Reader Metrics */
+            reader_metrics?: {
+                [key: string]: unknown;
+            }[];
             /** Reader Model */
             reader_model?: string | null;
             /** Image Sha256 */
@@ -2097,6 +2115,15 @@ export interface components {
             quality_issues: string[];
             /** Reader Attempts */
             reader_attempts: string[];
+            /**
+             * Cache Hit
+             * @default false
+             */
+            cache_hit: boolean;
+            /** Reader Metrics */
+            reader_metrics: {
+                [key: string]: unknown;
+            }[];
             /** Reader Model */
             reader_model: string | null;
             /** Image Sha256 */

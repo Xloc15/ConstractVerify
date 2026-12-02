@@ -6817,6 +6817,19 @@
             "type": "array",
             "title": "Reader Attempts"
           },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit",
+            "default": false
+          },
+          "reader_metrics": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Reader Metrics"
+          },
           "reader_model": {
             "anyOf": [
               {
@@ -6862,6 +6875,8 @@
           "article_labels",
           "quality_issues",
           "reader_attempts",
+          "cache_hit",
+          "reader_metrics",
           "reader_model",
           "image_sha256",
           "reader_prompt_version"
@@ -6918,6 +6933,19 @@
             },
             "type": "array",
             "title": "Reader Attempts"
+          },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit",
+            "default": false
+          },
+          "reader_metrics": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Reader Metrics"
           },
           "reader_model": {
             "anyOf": [
@@ -7026,6 +7054,19 @@
             "type": "array",
             "title": "Reader Attempts"
           },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit",
+            "default": false
+          },
+          "reader_metrics": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Reader Metrics"
+          },
           "reader_model": {
             "anyOf": [
               {
@@ -7082,6 +7123,8 @@
           "article_labels",
           "quality_issues",
           "reader_attempts",
+          "cache_hit",
+          "reader_metrics",
           "reader_model",
           "image_sha256",
           "reader_prompt_version",

@@ -98,7 +98,7 @@ def field_explanation(extraction, name, value, source, *, version=None):
     if original.status != "found":
         reasons.append("SOURCE_NEEDS_REVIEW")
     if any(s.evidence.page in extraction.evidence_review_pages for s in sources):
-        reasons.append("OCR_NEEDS_REVIEW")
+        reasons.append("SOURCE_READING_NEEDS_REVIEW")
     if any(i.field == path or i.field.startswith(path + ".") for i in extraction.recovery_issues):
         reasons.append("FIELD_RECOVERED_NEEDS_REVIEW")
     dependencies = ()

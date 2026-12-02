@@ -6,3 +6,5 @@ fill blanks or decide legality. Preserve table relationships as labelled text. M
 uncertain if any relevant part is unclear, using [không đọc rõ] at the unclear span without guessing.
 readable=false if the page cannot be read sufficiently or is blank. No bounding boxes or confidence scores.
 The backend assigns the actual source page. Do not generate page IDs or facts in this response.
+
+Block kind: preamble, article, signature_area, note. Keep table rows and columns as text.

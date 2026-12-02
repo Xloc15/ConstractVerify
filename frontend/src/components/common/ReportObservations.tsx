@@ -30,8 +30,9 @@ export default function ReportObservations({ notes }: { notes: Note[] }) {
     const title=n.group === "parties" ? `Thông tin các bên · ${owner(n.owner)}` : n.group === "payment" ? "Thông tin thanh toán" : "Dữ liệu và điều kiện khoản vay";
     groups.set(title,[...(groups.get(title) ?? []),n]);
   }
-  return <section className="panel"><h2>{reviewText.observations}</h2><p>{reviewText.limited}</p>
-    {concerns.map((n,i) => <Item key={i} o={n}/>)}
+  if (!valid.length) return null;
+  return <section className="panel observations-panel"><h2>{reviewText.observations}</h2><p>{reviewText.limited}</p>
+    <div className="observation-grid">{concerns.map((n,i) => <Item key={i} o={n}/>)}</div>
     {Array.from(groups,([title,items]) => <details key={title}><summary>{title} · {items.length} mục cần bổ sung</summary>
       <p>Các mục chưa điền là thông tin cần hoàn thiện, không đồng nghĩa vi phạm pháp luật.</p>
       {items.map((n,i) => <Item key={i} o={n}/>)}</details>)}

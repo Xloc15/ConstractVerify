@@ -17,7 +17,7 @@
 .intake .grid,.intake .schedule-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:var(--space-4); }
 .intake .muted { color:var(--color-ink-3); }
 .intake .notice,.intake .error { padding:var(--space-4); background:var(--verdict-caution-bg); color:var(--verdict-caution-ink); border-radius:var(--radius-md); }
-.intake .error { background:var(--verdict-high-bg); color:var(--verdict-high-ink); }
+.intake .error { background:var(--verdict-caution-bg); color:var(--verdict-caution-ink); border:1px solid var(--field-missing-line); }
 .intake blockquote { margin:var(--space-3) 0; padding:var(--space-3); background:var(--color-surface-sunken); border-left:3px solid var(--color-border-strong); overflow-wrap:anywhere; }
 .intake .split-pane { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:var(--space-6); align-items:start; }
 .intake .source-pane { position:sticky; top:var(--space-4); min-width:0; }

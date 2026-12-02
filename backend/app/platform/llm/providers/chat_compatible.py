@@ -16,6 +16,7 @@ from pydantic import ValidationError
 
 from app.contracts.errors import AppError
 
+from ..budget import active_budget, http_attempt, record_usage, timeout_seconds
 from .openai import DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT_S, _error_for
 from .presets import JSON_MODES
 
@@ -99,25 +100,35 @@ class ChatCompletionsClient:
         return [{"role": "user", "content": content}]
 
     def _call(self, prompt, images, response_model):
+        http_attempt()
+        client = (
+            self.client.with_options(
+                timeout=timeout_seconds(self.client.timeout.read), max_retries=0
+            )
+            if active_budget() and isinstance(self.client, OpenAI)
+            else self.client
+        )
         kwargs = {"max_tokens": self.max_tokens} if self.max_tokens else {}
         if self.json_mode == "schema":
-            completion = self.client.chat.completions.parse(
+            completion = client.chat.completions.parse(
                 model=self.model,
                 messages=self._messages(prompt, images),
                 response_format=response_model,
                 **kwargs,
             )
+            record_usage(getattr(completion, "usage", None))
             message = completion.choices[0].message
             if message.parsed is None:
                 return None
             return message.parsed
         if self.json_mode == "json":
             kwargs["response_format"] = {"type": "json_object"}
-        completion = self.client.chat.completions.create(
+        completion = client.chat.completions.create(
             model=self.model,
             messages=self._messages(prompt + _schema_instruction(response_model), images),
             **kwargs,
         )
+        record_usage(getattr(completion, "usage", None))
         choice = completion.choices[0]
         if choice.finish_reason == "length":
             raise AppError(

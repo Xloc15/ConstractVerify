@@ -12,7 +12,7 @@ export const ui = {
   inconsistencies: "Số liệu cần đối chiếu", capacity: (n: number, bytes: number) => `${n} tệp · ${(bytes / 1024 / 1024).toFixed(1)} MiB`,
   replace: "Thay tệp", quality: "Đang kiểm tra chất lượng…", clear: "Rõ", glare: "Có vùng sáng mạnh",
   progress: ["Đọc tài liệu", "Tìm các khoản tiền", "Kiểm tra điều khoản"],
-  ocrReview: "Một số dòng OCR cần đối chiếu ảnh gốc tại trang:",
+  ocrReview: "Một số dòng văn bản cần đối chiếu ảnh gốc tại trang:",
   templateIncomplete: "Tài liệu có mục chưa điền. Xác nhận thiếu thông tin không biến ô trống thành số liệu đủ để tính lãi.",
   noFeesFound: "Chưa trích xuất được khoản thu khác có đủ thông tin. Không đồng nghĩa hợp đồng không có phí; hãy đối chiếu điều khoản và ảnh gốc.",
   status: { extracted: "Đã trích xuất", blank: "Có mục nhưng chưa điền", not_found: "Chưa tìm thấy trong tài liệu", partial: "Có nội dung nhưng chưa đủ xác định", conflicting: "Nội dung mâu thuẫn, cần đối chiếu", not_applicable: "Không áp dụng theo nội dung đã đọc", found: "Đã đọc được", not_stated: "Chưa tìm thấy thông tin", unreadable: "Ảnh không đọc được", ambiguous: "Hợp đồng ghi không rõ" } as Record<string, string>,

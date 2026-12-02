@@ -185,3 +185,22 @@ Sửa số–chữ do dấu câu, chặn liên kết khoản tiền sai, bao ph�
 - Kiểm chứng cuối: 446 test backend đạt (2 warning cũ); frontend toàn bộ 43 đạt, suite XAI cuối 4 đạt; build, Ruff, 5 quy tắc import và diff check đạt. Chưa gọi API thật, chưa đổi .env hoặc push.
 
 - Đóng gói đợt Vision thành commit riêng sau e07b5d1; báo cáo độc lập: BAO_CAO_VISION_XAI_2026-12-02.md. Giữ nguyên báo cáo XAI đợt trước và các JSON đánh giá cũ tại local.
+
+
+## 2026-12-02 — UI/UX tải hợp đồng và báo cáo
+
+- Nội dung: bố cục upload hai cột; báo cáo dạng ô chủ đề; theme nâu/trắng ngà/đen; danh sách tệp gọn; tiến trình có giai đoạn thật và thời gian đã chờ.
+- Lỗi sửa: lỗi hệ thống màu đỏ; nhãn trường kỹ thuật; lựa chọn khoản tiền khó hiểu; nút khóa không nêu lý do/không dẫn tới mục thiếu; khối ghi chú rỗng; thử lại xác nhận có thể reset edits. Trong lúc triển khai, test bắt được cảnh báo bản sửa lặp, đã gộp lại.
+- Cách khắc phục: error helper tiếng Việt, pending links có focus, giữ edits khi kiểm tra lại, AnalysisProgress nhận callback thực, không tạo %/kết luận/phí mới; Report vẫn là DTO duy nhất.
+- Kiểm chứng: 49/49 frontend tests; TypeScript/Vite build đạt; Edge headless 1440/1024/768/390 px không tràn ngang hoặc pageerror trong các ca fixture. Màn confirm thêm kiểm tra 1440/390 px và focus. Không gọi API AI thật.
+- Giữ backend, luật, schema, provider và .env; báo cáo/khung Lộc được sửa theo yêu cầu trực tiếp để Lộc review. Chưa đo token/latency thực của provider.
+- Báo cáo riêng: BAO_CAO_UI_UX_2026-12-02.md; harness tái chạy: frontend/tests/browser/workspace-check.cjs. Chưa commit/push đợt UI.
+
+
+## 2026-12-02 — Sửa sau review PR #11
+
+- Nội dung: gỡ engine OCR local, giữ PDF text; Vision theo trang có song song giới hạn, cache thuộc Session, TEXT_LLM riêng cho facts, che PII trước facts/feedback; budget khóa đồng thời, đếm schema fallback, timeout theo deadline, giữ kết quả đã hoàn tất; metadata reader_metrics/cache_hit.
+- Lý do: tránh đọc lặp, bỏ kết quả đã trả tiền, gửi PII thừa và vượt giới hạn request; giữ bằng chứng/XAI, schema và thứ tự trang.
+- Lỗi hồi quy trong triển khai: test giả lập còn dựa cấu hình LLM động và ghi replay không điều kiện; chuyển sang ExtractionConfig và synthetic recording opt-in; test cũ engine OCR được chuyển sang Vision/PDF/safety.
+- Kiểm chứng: backend toàn bộ 441 đạt; frontend 49 đạt; build/lint/schema đạt; 5 quy tắc import kiến trúc giữ, 0 vi phạm. Không gọi API thật. API benchmark và thống nhất telemetry A1/A2 với Lộc còn riêng.
+- Báo cáo: BAO_CAO_VISION_HARDENING_2026-12-02.md. Chưa commit/push.

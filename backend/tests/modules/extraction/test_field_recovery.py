@@ -142,10 +142,10 @@ def test_second_attempt_preserves_good_fields_and_all_pages(tmp_path, kb, monkey
             update={"page": 2, "text": "Bên vay trả trước hạn theo thỏa thuận."}
         )
     )
-    monkeypatch.setattr(service, "read_pages", lambda _: (data.clauses, {}))
+    monkeypatch.setattr(service, "read_vision_pages", lambda _, *args, **kwargs: (data.clauses, {}))
 
     class Client:
-        ocr_extraction = True
+        vision_pages_extraction = True
         model = "test"
         calls = 0
 
@@ -172,7 +172,7 @@ def test_independent_interest_survives_multiplier_elsewhere_in_evidence():
 
 def client_for(data, second_error=None):
     class Client:
-        ocr_extraction = True
+        vision_pages_extraction = True
         model = "test"
         calls = 0
 
@@ -195,7 +195,7 @@ def test_grounded_bad_fee_becomes_mandatory_pending_user_decision(tmp_path, kb, 
     data.money_items = [
         ReadMoney(data_json="{}", clause=1, quote=data.clauses[0].text, confidence=1)
     ]
-    monkeypatch.setattr(service, "read_pages", lambda _: (data.clauses, {}))
+    monkeypatch.setattr(service, "read_vision_pages", lambda _, *args, **kwargs: (data.clauses, {}))
     result = service.run(pages(tmp_path, 1), client_for(data), kb)
     assert not result.money_items
     assert len(result.unaccounted_amounts) == 1
@@ -212,7 +212,7 @@ def test_rejected_scope_signal_cannot_authorize_civil_rate_cap(tmp_path, kb, mon
 
     data = payload("Hợp đồng vay tiền.", "loan", "document.kind")
     data.signals = [ReadSignal(code="credit_institution_name", clause=1, quote="unverified bank")]
-    monkeypatch.setattr(service, "read_pages", lambda _: (data.clauses, {}))
+    monkeypatch.setattr(service, "read_vision_pages", lambda _, *args, **kwargs: (data.clauses, {}))
     result = service.run(pages(tmp_path, 1), client_for(data), kb)
     assert not result.contract_type_signals
     assert any(i.field.startswith("contract_type_signals.") for i in result.recovery_issues)
@@ -225,7 +225,7 @@ def test_repair_503_retains_prior_validated_fields_with_explicit_warning(tmp_pat
     from app.contracts.errors import AppError
 
     data = payload("Lãi trả theo thỏa thuận.", interest())
-    monkeypatch.setattr(service, "read_pages", lambda _: (data.clauses, {}))
+    monkeypatch.setattr(service, "read_vision_pages", lambda _, *args, **kwargs: (data.clauses, {}))
     client = client_for(data, AppError("VISION_API_ERROR", "Unavailable", {"http_status": 503}))
     result = service.run(pages(tmp_path, 1), client, kb)
     assert client.calls == 2
@@ -242,7 +242,7 @@ def test_auth_quota_and_content_errors_are_not_masked(tmp_path, kb, monkeypatch,
     from app.contracts.errors import AppError
 
     data = payload("Lãi trả theo thỏa thuận.", interest())
-    monkeypatch.setattr(service, "read_pages", lambda _: (data.clauses, {}))
+    monkeypatch.setattr(service, "read_vision_pages", lambda _, *args, **kwargs: (data.clauses, {}))
     client = client_for(data, AppError(code, "Stop", {"http_status": status}))
     with pytest.raises(AppError, match=code):
         service.run(pages(tmp_path, 1), client, kb)

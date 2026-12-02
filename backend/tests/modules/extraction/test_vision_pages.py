@@ -49,7 +49,7 @@ def setup(data, tmp_path):
 def test_two_stage_preserves_facts_and_source(case, tmp_path, kb, monkeypatch):
     from app.modules.extraction import service
 
-    monkeypatch.setattr(service, "read_pages", lambda p: pytest.fail("must not call local OCR"))
+    assert not hasattr(service, "read_pages")
     data, raw = transport(case)
     pages, chain, client = setup(data, tmp_path)
     result = run(pages, chain, kb)
@@ -143,24 +143,14 @@ def test_invalid_json_repair_is_bounded(tmp_path):
     assert e.value.code == "VISION_PAGE_INVALID" and len(calls) == 2
 
 
-def test_replay_new_transport_isolated(tmp_path):
-    from app.platform.llm.replay import RecordingLLM, ReplayLLM
+def test_recording_does_not_persist_contract_text(tmp_path):
+    from app.platform.llm.replay import RecordingLLM
 
     data, _ = transport()
     pages, chain, client = setup(data, tmp_path)
     recorded = RecordingLLM(chain, tmp_path / "cache")
     read_pages(pages, recorded)
-    replay = ReplayLLM(tmp_path / "cache")
-    assert replay.vision_pages_extraction and not replay.ocr_extraction
-    result = read_pages(pages, replay)
-    assert result.clauses
-    # An altered image must never reuse a different document's reading.
-    from pathlib import Path
-
-    Path(pages.pages[0].image_path).write_bytes(b"different")
-    with pytest.raises(AppError) as e:
-        read_pages(pages, replay)
-    assert e.value.code == "LLM_REPLAY_MISS"
+    assert not (tmp_path / "cache").exists()
 
 
 def test_uncertain_source_is_not_accepted_as_found(tmp_path, kb):
