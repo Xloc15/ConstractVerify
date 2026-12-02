@@ -235,3 +235,49 @@ Tái hiện AttributeError do timeout SDK là số; sửa chung Chat Completions
 - Note theo thứ tự: xử lý khoản chưa rõ → kiểm tra/sửa/xác nhận số liệu và phí →
   kiểm tra phần suy ra/cảnh báo, tích ô cuối và xác nhận. Nếu trường đích sai/thiếu,
   hướng dẫn sửa trường rồi quay lại liên kết, tránh tạo ngõ cụt thao tác.
+
+
+## 02/12/2026 — Logo CVfy ở đầu trang và tab trình duyệt
+
+- Thêm ảnh gốc do người dùng cung cấp: frontend/public/brand/logocvfy.jpg.
+- BrandLogo dùng chung cho SiteHeader và AppShell, giữ liên kết về trang chủ,
+  tên truy cập cho trình đọc màn hình và kích thước responsive.
+- Favicon SVG dùng viewport phần tay ký, nhúng nguyên ảnh gốc để không phụ thuộc
+  tải ảnh ngoài; index.html khai báo biểu tượng tab. Không vẽ lại hoặc sửa pixel logo.
+- Điều chỉnh khoảng cách header màn nhỏ để logo và nút chính không chen lấn.
+- Thay đổi chỉ ở giao diện, không thay đổi pipeline/API/quy tắc hợp đồng.
+- Kiểm chứng: production build đạt; Edge headless tải logo ở trang chủ/upload tại 320, 390, 1440 px, không tràn ngang hoặc lỗi JavaScript; SVG favicon tải và giải mã được. Đã kiểm tra ảnh chụp header desktop/mobile và favicon.
+
+
+## 02/12/2026 — Ảnh minh họa bên phải phần giới thiệu trang chủ
+
+- Người dùng gọi tên chen.pdf; file thực tế tìm thấy là Downloads/chen.jpg.
+  Dùng nguyên ảnh bắt tay bên hợp đồng, lưu public/images/contract-handshake.jpg.
+- HomeHero có hai cột nội dung/ảnh trên desktop; một cột ở màn <=900px.
+  Ảnh giữ tỷ lệ, có kích thước khai báo và alt, không phải dữ liệu báo cáo mẫu.
+- Viền và bóng theo token nâu/trắng hiện có. Hiệu ứng xuất hiện một lần,
+  nâng nhẹ ảnh/nút/thẻ khi hover; tắt chuyển động khi prefers-reduced-motion.
+- Giữ nguyên CTA, quyền riêng tư, luồng upload/confirm/report và các quy tắc nghiệp vụ.
+- Kiểm chứng: production build đạt; Edge headless kiểm tra 1440/1024/768/390/320 px, ảnh tải đúng, desktop hai cột/mobile xếp dọc, không tràn ngang hoặc lỗi JavaScript; reduced-motion tắt animation, CTA chuyển được tới /upload. Đã xem screenshot desktop/mobile.
+
+### 2026-12-02 — Nền trắng xám
+- Yêu cầu: đổi tông nền sang trắng xám.
+- Cách sửa: đồng bộ token trong Design.md và tokens.css; nền app xám nhạt, thẻ trắng, vùng trích dẫn và viền xám. Khung ảnh và khối kêu gọi hành động trang chủ dùng cùng hệ màu.
+- Giữ màu nâu thương hiệu cho logo/nút và các màu trạng thái cảnh báo; không thay đổi luồng xử lý dữ liệu.
+
+- Kiểm tra: production build thành công; trình duyệt desktop 1440px/mobile 390px nhận nền RGB(245,246,248), không tràn ngang và không có lỗi JavaScript.
+
+
+### 2026-12-02 — Thu gọn trang chủ và hướng dẫn xác nhận
+- Theo yêu cầu mới: thay ba liên kết điều hướng bằng About this ▾; logo trang chủ và nút About this mở cùng hộp thông tin, đóng bằng nút Đóng, Escape hoặc nền ngoài. Hai khối giới thiệu không hiện ở nội dung chính; giữ Cách hoạt động và nút bắt đầu.
+- Bỏ ba ví dụ trong thẻ tính năng. Luồng trình duyệt → máy chủ → AI trong About this có ảnh brw.jpg, logocvfy.jpg, rb.jpg do người dùng cung cấp (giữ nguyên ảnh).
+- Đổi khẩu hiệu cố định ở màn thao tác thành lời nhắc khi bắt đầu điền/chọn, không chiếm focus, có nút đóng và tự ẩn sau 7 giây. Bỏ dòng chú thích phiên phía dưới nút tải lên theo yêu cầu.
+- Màn xác nhận hiển thị Khoản 1, Khoản 2… theo thứ tự tài liệu ở tiêu đề và nút chuyển mục. Giữ nguyên ID nội bộ, quyết định xác nhận và payload API; không đổi quy tắc nghiệp vụ.
+- Kiểm chứng: 55/55 frontend tests đạt; sau khi bổ sung kiểm thử nhãn và chuyển mục đã chạy lại 21/21 upload-confirm tests đạt (bao gồm giữ ID trong payload). Production build cuối cùng đạt. Browser Edge headless ở 1440/390/320px: About this đóng/mở và trả focus đúng, đủ 3 ảnh, không tràn ngang; lời nhắc một lần tự ẩn, không thay đổi lựa chọn; không lỗi JavaScript. git diff --check không phát hiện lỗi whitespace. Không gọi API AI trong đợt kiểm tra UI này.
+
+
+### 2026-12-02 — Animation Cách hoạt động
+- Thêm khung ảnh minh họa chuyển mờ/trượt nhẹ theo ba bước mỗi 4,5 giây, đồng bộ bước được đánh dấu. Có thể chọn bước trực tiếp và tạm dừng/tiếp tục; chọn thủ công sẽ dừng tự chuyển để đọc.
+- Tạm ngưng khi rê chuột/đặt focus vào nội dung, ngoài vùng nhìn hoặc tab bị ẩn; không tự chạy hay chuyển động khi bật giảm chuyển động. Khung ảnh cố định để tránh xô lệch bố cục.
+- Gỡ khối CTA cuối trang theo ảnh người dùng đánh dấu; giữ nút bắt đầu ở hero/header. Thu khoảng trống trước footer. Không thay đổi dữ liệu hay luồng phân tích.
+- Kiểm chứng: production build đạt; Edge headless xác nhận tự chuyển ảnh, tạm dừng/tiếp tục, chọn bước, ngừng khi hover và chế độ giảm chuyển động. Desktop 1440px/mobile 390px và 320px không tràn ngang, không lỗi JavaScript; khối CTA cuối đã không còn render. Kiểm tra này không gọi API AI.

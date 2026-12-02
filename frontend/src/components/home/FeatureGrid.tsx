@@ -16,7 +16,6 @@ export default function FeatureGrid() {
           <span className={s.iconTile} aria-hidden><Icon size={20} strokeWidth={1.75} /></span>
           <h3 className={s.cardTitle}>{f.title}</h3>
           <p className={s.cardBody}>{f.body}</p>
-          <p className={s.example}>{f.example}</p>
         </article>;
       })}</div>
     </div>

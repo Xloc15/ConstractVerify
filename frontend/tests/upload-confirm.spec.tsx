@@ -290,6 +290,14 @@ it("requires decisions beyond the final checkbox and reaches report after explic
   api.confirm.mockResolvedValue({...snapshot,status:"confirmed",draft:null,confirmed:previous});
   render(<MemoryRouter initialEntries={["/sessions/s1/confirm"]}><Routes><Route path="/sessions/:sessionId/confirm" element={<ConfirmScreen/>}/></Routes></MemoryRouter>);
   const link=await screen.findByRole("button",{name:/Liên kết với Gốc/});
+  expect(screen.getByRole("heading", {name: /^Khoản 1:/})).toBeInTheDocument();
+  expect(screen.getByRole("heading", {name: /^Khoản 2:/})).toBeInTheDocument();
+  const pending = within(screen.getByLabelText("Chuyển đến mục cần xác nhận"));
+  expect(pending.getByRole("button", {name: "Khoản 1"})).toBeInTheDocument();
+  fireEvent.click(pending.getByRole("button", {name: "Khoản 2"}));
+  await waitFor(() => expect(document.getElementById("unaccounted[u2]")).toHaveFocus());
+  expect(screen.queryByText(/Khoản u[12]/)).not.toBeInTheDocument();
+
   const submit=()=>screen.getByRole("button",{name:text.confirm.submit});
   fireEvent.click(screen.getByLabelText(text.confirm.confirmAll));
   expect(submit()).toBeDisabled(); expect(api.confirm).not.toHaveBeenCalled();

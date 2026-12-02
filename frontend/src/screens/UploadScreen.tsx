@@ -99,7 +99,6 @@ export default function UploadScreen() {
         <div className="upload-actions"><div className="actions"><button className="primary" disabled={busy || !!blockReason} aria-describedby={blockReason ? "analyze-reason" : undefined} onClick={start}>{busy ? vi.upload.reading : vi.upload.start}{!busy && <ArrowRight size={17} aria-hidden="true" />}</button>
           {busy && <button onClick={() => controller.current?.abort()}>{vi.upload.cancel}</button>}</div>
           {blockReason && !busy && <p id="analyze-reason" className="muted">{blockReason}</p>}
-          <p className="muted fine-print">{vi.upload.sessionNotice}</p>
         </div>
       </section>
       <aside className="upload-aside">

@@ -173,3 +173,13 @@
   .intake .dropzone.has-files { grid-template-columns: auto minmax(0,1fr); }
   .intake .dropzone.has-files .file-trigger { grid-column: 1 / -1; grid-row: 3; justify-content: center; }
 }
+
+/* Reminder appears once on form interaction, without taking focus. */
+.intake .reading-toast { position: fixed; z-index: 50; top: var(--space-4); right: var(--space-4);
+  display: flex; align-items: flex-start; gap: var(--space-3); width: min(380px, calc(100vw - 32px));
+  padding: var(--space-4); color: var(--color-ink); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+.intake .reading-toast p { margin: 0; font-size: var(--text-sm); }
+.intake .reading-toast strong, .intake .reading-toast span { display: block; }
+.intake .reading-toast span { color: var(--color-ink-2); margin-top: var(--space-1); }
+.intake .reading-toast button { flex: none; min-width: var(--control-md); padding: var(--space-1); }
