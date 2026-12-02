@@ -8,6 +8,7 @@ export const chatText = {
   intro: "Trợ lý chỉ trả lời dựa trên hợp đồng bạn vừa kiểm tra và báo cáo ở trên. Mỗi câu trả lời kèm nguồn để bạn tự đối chiếu.",
   empty: "Chưa có câu hỏi nào. Chọn một gợi ý bên dưới hoặc tự đặt câu hỏi.",
   placeholder: "Ví dụ: Khoản phí nào làm tăng chi phí vay của tôi?",
+  placeholderRental: "Ví dụ: Nếu tôi trả nhà sớm thì có mất tiền cọc không?",
   send: "Gửi",
   thinking: "Đang soạn câu trả lời và kiểm tra nguồn, con số trước khi hiển thị…",
   sources: "Nguồn",
@@ -30,6 +31,12 @@ const VERDICT: Record<Report["verdict"], string> = {
 /** Tối đa 4 câu, ưu tiên điều người dùng thường muốn hỏi ngay sau khi đọc kết luận. */
 export function suggestedQuestions(report: Report): string[] {
   const out = [`Vì sao hợp đồng được đánh giá là "${VERDICT[report.verdict]}"?`];
+  if (report.contract_type === "rental_housing") {
+    for (const f of report.findings.slice(0, 2)) out.push(`Giải thích giúp tôi điểm "${f.title}".`);
+    out.push("Nếu tôi trả nhà trước hạn thì tiền cọc được xử lý thế nào?");
+    out.push("Tôi nên đề nghị sửa điều khoản nào trước khi ký?");
+    return out.slice(0, 4);
+  }
   for (const f of report.findings.slice(0, 2)) out.push(`Giải thích giúp tôi điểm "${f.title}".`);
   if (report.numbers) out.push("Chi phí vay thực tế của tôi được tính như thế nào?");
   out.push("Tôi nên hỏi lại bên cho vay điều gì trước khi ký?");

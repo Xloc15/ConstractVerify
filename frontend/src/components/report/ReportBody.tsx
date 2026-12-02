@@ -18,6 +18,27 @@ const percent = (n: string | null) => n === null ? "Chưa tính được" : `${(
 const meaningful = (text: string | null | undefined) => (text?.match(/\p{L}/gu)?.length ?? 0) >= 3;
 const safeUrl = (url: string) => /^https?:\/\//i.test(url);
 
+type Rental = NonNullable<Report["rental"]>;
+const day = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+// Số liệu chính của hợp đồng thuê nhà (ADR 0005): code tính từ số liệu đã xác nhận.
+function RentalMetrics({ rental: r }: { rental: Rental }) {
+  return <dl className="metrics-grid" aria-label="Số liệu hợp đồng thuê">
+    {r.monthly_rent != null && <div className="metric-card"><dt>Tiền thuê mỗi tháng</dt><dd>{money(r.monthly_rent)}</dd>
+      <span>{r.payment_cycle_months ? `Trả ${r.payment_cycle_months} tháng một lần` : "Theo hợp đồng"}</span></div>}
+    {r.deposit != null && <div className="metric-card"><dt>Tiền đặt cọc</dt><dd>{money(r.deposit)}</dd>
+      <span>{r.deposit_months ? `Bằng ${Number(r.deposit_months).toLocaleString("vi-VN")} tháng tiền thuê` : "—"}</span></div>}
+    {r.upfront_total != null && <div className="metric-card"><dt>Cần chuẩn bị khi nhận nhà</dt><dd>{money(r.upfront_total)}</dd>
+      <span>Tiền cọc + tiền thuê kỳ đầu</span></div>}
+    <div className="metric-card"><dt>Thời hạn thuê</dt><dd>{r.term_months ? `${r.term_months} tháng` : "Không ghi"}</dd>
+      <span>{r.start_date ? `Từ ${day(r.start_date)}${r.end_date ? ` đến ${day(r.end_date)}` : ""}` : "Chưa rõ ngày bắt đầu"}</span></div>
+    <div className="metric-card"><dt>Báo trước khi chấm dứt</dt><dd>{r.tenant_notice_days != null ? `${r.tenant_notice_days} ngày` : "Không ghi"}</dd>
+      <span>Bạn báo trước · chủ nhà: {r.landlord_notice_days != null ? `${r.landlord_notice_days} ngày` : "không ghi"}</span></div>
+    <div className="metric-card"><dt>Hoàn cọc sau khi trả nhà</dt><dd>{r.deposit_refund_days != null ? `${r.deposit_refund_days} ngày` : "Không ghi"}</dd>
+      <span>Thời hạn bên cho thuê trả lại cọc</span></div>
+  </dl>;
+}
+
 // Phần thân báo cáo, dùng chung cho màn Báo cáo của phiên và màn xem lại từ lịch sử.
 // Report là nguồn duy nhất cho kết luận, con số, phát hiện (ADR 0003); không tự tính gì ở đây.
 export default function ReportBody({ report, busy = false, onRetry }: { report: Report; busy?: boolean; onRetry?: () => void }) {
@@ -31,7 +52,7 @@ export default function ReportBody({ report, busy = false, onRetry }: { report: 
         {incomplete && onRetry && <div className="notice"><p>Phân tích điều khoản chưa hoàn tất. Kết quả hiện tại chưa bao phủ toàn bộ hồ sơ.</p>
           <button disabled={busy} onClick={onRetry}>Thử lại phân tích điều khoản</button>
         </div>}
-        {!report.numbers && report.branch_status.clause_analysis !== "skipped" && <p>{reviewText.missingMoney}</p>}
+        {!report.numbers && !report.rental && report.branch_status.clause_analysis !== "skipped" && <p>{reviewText.missingMoney}</p>}
       </section><section className="panel review-scope" aria-label={reviewText.heading}>
         <h2>{reviewText.heading}</h2>
         <p>{reviewStatus ? reviewText.states[reviewStatus] : reviewText.legacy}</p>
@@ -48,6 +69,7 @@ export default function ReportBody({ report, busy = false, onRetry }: { report: 
           {report.clause_review.evidence_needs_review && <p className="notice">{reviewText.uncertain}</p>}
         </>}
       </section></div>
+      {report.rental && <RentalMetrics rental={report.rental} />}
       {report.numbers && <dl className="metrics-grid" aria-label="Số liệu khoản vay">
         <div className="metric-card"><dt>Tiền thực nhận</dt><dd>{money(report.numbers.amount_received)}</dd><span>Số tiền bạn nhận khi giải ngân</span></div>
         <div className="metric-card"><dt>Tổng tiền trả theo dữ liệu đã xác nhận</dt><dd>{money(report.numbers.total_paid)}</dd><span>Theo lịch thanh toán đã xác nhận</span></div>
@@ -73,7 +95,7 @@ export default function ReportBody({ report, busy = false, onRetry }: { report: 
         <p>Dấu âm/dương theo chiều dòng tiền của bên cho vay.</p>
         <ul>{report.breakdown.cost_items.map((c, i) => <li key={i}>{c.label}: {money(c.amount_total)} — {c.reason}</li>)}</ul>
       </details>}
-      <div className="report-side-notes">{!!report.questions_for_lender.length && <section className="panel"><h2>Câu hỏi dành cho bên cho vay</h2><ul>{report.questions_for_lender.map((q, i) => <li key={i}>{q}</li>)}</ul></section>}
+      <div className="report-side-notes">{!!report.questions_for_lender.length && <section className="panel"><h2>{report.contract_type === "rental_housing" ? "Câu hỏi dành cho bên cho thuê" : "Câu hỏi dành cho bên cho vay"}</h2><ul>{report.questions_for_lender.map((q, i) => <li key={i}>{q}</li>)}</ul></section>}
       {!!report.glossary.length && <details className="panel"><summary>Giải thích thuật ngữ</summary><dl>{report.glossary.map(g => <div key={g.term}><dt>{g.term}</dt><dd>{g.meaning}{g.example && <p>{g.example}</p>}</dd></div>)}</dl></details>}
       </div></div></div>
   </>;

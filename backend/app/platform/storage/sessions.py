@@ -21,6 +21,7 @@ from app.contracts.errors import AppError
 from app.contracts.extraction import ExtractionResult
 from app.contracts.ingest import PageSet
 from app.contracts.loan import ConfirmEdits, ConfirmedLoanInfo
+from app.contracts.rental import RentalConfirmed, RentalExtraction
 from app.contracts.report import Report
 from app.contracts.session_api import ProgressEvent, StepTiming
 
@@ -40,6 +41,10 @@ class Session:
     status: str = "created"
     deleted: bool = False
     owner_id: str | None = None
+    contract_type: str = "loan"
+    """"loan" | "rental_housing" (ADR 0005); chọn lúc bắt đầu đọc hợp đồng."""
+    rental: RentalExtraction | None = None
+    rental_confirmed: RentalConfirmed | None = None
     """Người dùng đã đăng nhập tạo/nhận phiên này; None = phiên khách (capability URL)."""
     generation: int = 0
     """Tăng mỗi lần upload: kết quả trích xuất của lượt cũ bị bỏ."""

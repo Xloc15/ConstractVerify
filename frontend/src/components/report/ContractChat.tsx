@@ -82,6 +82,7 @@ export default function ContractChat({ chatPath, report, saved = false }: { chat
 
   const suggestions = suggestedQuestions(report).filter(q => !turns.some(t => t.role === "user" && t.content === q));
   const exhausted = left === 0;
+  const placeholder = report.contract_type === "rental_housing" ? chatText.placeholderRental : chatText.placeholder;
   return <section className="panel contract-chat" aria-labelledby="chat-heading">
     <div className="section-heading"><h2 id="chat-heading"><MessageSquare size={20} aria-hidden="true" />{chatText.heading}</h2>
       {left !== null && <span className="count-tag">{chatText.left(left)}</span>}</div>
@@ -103,9 +104,9 @@ export default function ContractChat({ chatPath, report, saved = false }: { chat
     {error && <p className="error" role="alert">{error}</p>}
     {exhausted ? <p className="notice">{chatText.exhausted}</p> :
       <form className="chat-form" onSubmit={submit}>
-        <label className="visually-hidden" htmlFor="chat-input">{chatText.placeholder}</label>
+        <label className="visually-hidden" htmlFor="chat-input">{placeholder}</label>
         <textarea id="chat-input" rows={2} maxLength={MAX_CHARS} value={draft} disabled={!!pending}
-          placeholder={chatText.placeholder} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} />
+          placeholder={placeholder} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} />
         <div className="chat-form-actions">
           <span className="muted">{draft.length}/{MAX_CHARS}</span>
           <button className="primary" type="submit" disabled={!!pending || !draft.trim()}><Send size={16} aria-hidden="true" />{chatText.send}</button>

@@ -10,7 +10,12 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from app.contracts.errors import AppError
-from app.contracts.extraction import ExtractionRecovery, ExtractionResult, UnaccountedAmount
+from app.contracts.extraction import (
+    Clause,
+    ExtractionRecovery,
+    ExtractionResult,
+    UnaccountedAmount,
+)
 from app.contracts.ingest import PageSet
 from app.contracts.reading import PageReading
 from app.platform.knowledge.models import KnowledgeBase
@@ -56,6 +61,40 @@ def run(
                 budget.finish()
         result.meta.llm_metrics = metrics()
         return result
+
+
+def read_clauses(pages: PageSet, llm: LLMClient, kb: KnowledgeBase, *, config=None, cache=None):
+    """Bước đọc trang dùng chung cho mọi loại hợp đồng (ADR 0005).
+
+    PDF có lớp chữ hợp lệ → dùng chữ; ảnh → AI đọc từng trang. Trả (clauses đã che dữ liệu cá
+    nhân, page_readings, llm_metrics). Không trích trường của hợp đồng vay.
+    """
+    config = config or ExtractionConfig("vision_pages", None, 300, 2)
+    if (
+        not pages.pages
+        or pages.total_pages != len(pages.pages)
+        or [p.page_no for p in pages.pages] != list(range(1, pages.total_pages + 1))
+    ):
+        raise AppError("EXTRACTION_PAGE_MISMATCH", "Số trang không nhất quán.")
+    calls = config.max_calls or (2 * len(pages.pages) + 2)
+    with attempt_log(), scope(calls, config.budget_s) as budget:
+        reading = read_vision_pages(pages, llm, concurrency=config.concurrency, cache=cache)
+        budget.finish()
+        measured = metrics()
+    patterns = kb.intake.pii_patterns
+    clauses = [
+        Clause(id=f"c{i}", kind=c.kind, pages=[c.page], text=redact(c.text, patterns))
+        for i, c in enumerate(reading.clauses, 1)
+    ]
+    readings = []
+    for page in reading.readings:
+        data = page.model_dump()
+        for key in ("raw_text", "uncertain_lines"):
+            data[key] = redact(data[key], patterns)
+        data["sha256"] = hashlib.sha256(data["raw_text"].encode()).hexdigest()
+        data["characters"] = len(data["raw_text"])
+        readings.append(PageReading.model_validate(data))
+    return clauses, readings, measured
 
 
 FIRST_PASS_MAX_ISSUES = 2

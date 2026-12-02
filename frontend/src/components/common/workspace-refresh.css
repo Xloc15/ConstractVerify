@@ -243,3 +243,30 @@
 .intake .danger-zone { margin-top: var(--space-8); border: 1px solid var(--verdict-high-hatch); background: var(--verdict-high-bg); }
 .intake .danger-zone button.danger { border-color: var(--verdict-high-line); color: var(--verdict-high-label); }
 @media (max-width: 640px) { .intake .history-row { grid-template-columns: 1fr; } }
+
+/* ── Chọn loại hợp đồng (ADR 0005) ── */
+.intake .contract-type-cards .radio-card span small { display: block; font-size: var(--text-xs); color: var(--color-ink-3); font-weight: 400; }
+.intake .contract-type-cards .contract-type-soon { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-1); margin: 0; font-size: var(--text-xs); }
+
+/* ── Kiểm tra số liệu hợp đồng thuê nhà (ADR 0005) ── */
+.intake .rental-confirm { display: grid; gap: var(--space-4); }
+.intake .rental-group h2 { margin-top: 0; }
+.intake .rental-group { display: grid; gap: var(--space-4); }
+.intake .rental-field { padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-left: 3px solid var(--verdict-safe-line); border-radius: var(--radius-md); background: var(--color-surface); display: grid; gap: var(--space-2); }
+.intake .rental-field.status-ambiguous { border-left-color: var(--verdict-caution-line); background: var(--field-missing-bg); }
+.intake .rental-field.status-missing { border-left-color: var(--color-border-strong); }
+.intake .rental-field-head { display: flex; justify-content: space-between; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.intake .rental-field-head label { font-weight: 600; }
+.intake .rental-badge { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); padding: 2px var(--space-2); border-radius: var(--radius-sm); }
+.intake .rental-badge.found { color: var(--verdict-safe-label); background: var(--verdict-safe-bg); }
+.intake .rental-badge.ambiguous { color: var(--verdict-caution-label); background: var(--verdict-caution-bg); }
+.intake .rental-badge.missing { color: var(--color-ink-3); background: var(--color-surface-sunken); }
+.intake .rental-input { display: flex; align-items: center; gap: var(--space-2); }
+.intake .rental-input input { max-width: 220px; }
+.intake .rental-field input, .intake .rental-field textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); width: 100%; }
+.intake .rental-note { margin: 0; font-size: var(--text-xs); color: var(--verdict-caution-label); }
+.intake .rental-quote { margin: 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--color-brand-400); background: var(--color-surface-sunken); font-size: var(--text-sm); display: flex; justify-content: space-between; gap: var(--space-3); align-items: flex-start; }
+.intake .rental-quote p { margin: 0; white-space: pre-line; }
+.intake button.rental-page { min-height: 0; padding: 2px var(--space-2); font-size: var(--text-xs); display: inline-flex; align-items: center; gap: var(--space-1); flex: 0 0 auto; justify-self: start; }
+.intake .rental-type-warning { display: flex; gap: var(--space-3); align-items: flex-start; }
+.intake .rental-type-warning p { margin: var(--space-1) 0 0; }

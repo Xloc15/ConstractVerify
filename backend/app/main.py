@@ -12,6 +12,7 @@ from app.api.routes.chat import router as chat_router
 from app.api.routes.dev import router as dev_router
 from app.api.routes.history import router as history_router
 from app.api.routes.hung import router as hung_router
+from app.api.routes.rental import router as rental_router
 from app.api.routes.report import router as report_router
 from app.api.routes.sessions import router as sessions_router
 from app.config import Settings, settings
@@ -82,6 +83,7 @@ def create_app(config: Settings = settings) -> FastAPI:
     app.include_router(chat_router)
     app.include_router(auth_router)
     app.include_router(history_router)
+    app.include_router(rental_router)
     app.middleware("http")(auth_middleware)
     if config.app_env == "dev":
         app.include_router(dev_router)

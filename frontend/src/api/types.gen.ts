@@ -400,6 +400,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{session_id}/rental": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rental Snapshot */
+        get: operations["rental_snapshot_api_sessions__session_id__rental_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/rental/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rental Confirm */
+        post: operations["rental_confirm_api_sessions__session_id__rental_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dev/cases": {
         parameters: {
             query?: never;
@@ -1360,6 +1394,12 @@ export interface components {
         /** ExtractRequest */
         ExtractRequest: {
             lender_kind: components["schemas"]["LenderKind"];
+            /**
+             * Contract Type
+             * @default loan
+             * @enum {string}
+             */
+            contract_type: "loan" | "rental_housing";
         };
         /** ExtractionMeta */
         "ExtractionMeta-Input": {
@@ -2184,6 +2224,14 @@ export interface components {
             page_urls: string[];
             /** Page Quality */
             page_quality: components["schemas"]["PageQuality"][];
+            /**
+             * Contract Type
+             * @default loan
+             * @enum {string}
+             */
+            contract_type: "loan" | "rental_housing";
+            /** Confirmed Hash */
+            confirmed_hash: string | null;
         };
         /**
          * InterestKind
@@ -2672,6 +2720,170 @@ export interface components {
          * @enum {string}
          */
         RateZone: "within_cap" | "near_cap_below" | "near_cap_above" | "above_cap" | "near_criminal" | "criminal_level" | "unknown";
+        /** RentalConfirmed */
+        RentalConfirmed: {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Version */
+            version: number;
+            /** Hash */
+            hash: string;
+            /** Extraction Id */
+            extraction_id: string;
+            /** Values */
+            values: {
+                [key: string]: number | string | null;
+            };
+            /** Sources */
+            sources: {
+                [key: string]: "extracted" | "edited" | "not_stated";
+            };
+        };
+        /** RentalEdits */
+        RentalEdits: {
+            /** Values */
+            values: {
+                [key: string]: number | string | null;
+            };
+            /** Reviewed */
+            reviewed: boolean;
+            /** Based On Version */
+            based_on_version?: number | null;
+        };
+        /** RentalExtraction */
+        RentalExtraction: {
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Extraction Id */
+            extraction_id: string;
+            /**
+             * Contract Type
+             * @default rental_housing
+             * @constant
+             */
+            contract_type: "rental_housing";
+            /** Model */
+            model: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Clauses */
+            clauses: components["schemas"]["Clause-Output"][];
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["RentalFieldValue"];
+            };
+            type_check: components["schemas"]["TypeCheck"];
+            /**
+             * Page Readings
+             * @default []
+             */
+            page_readings: components["schemas"]["PageReading-Output"][];
+            /**
+             * Llm Metrics
+             * @default []
+             */
+            llm_metrics: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * RentalFieldSpec
+         * @description Nhãn và kiểu của một trường, lấy từ knowledge/rental (giao diện không tự định nghĩa).
+         */
+        RentalFieldSpec: {
+            /** Path */
+            path: string;
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "money" | "count" | "date" | "text";
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+        };
+        /** RentalFieldValue */
+        RentalFieldValue: {
+            /** Value */
+            value: number | string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "found" | "ambiguous" | "not_stated";
+            evidence: components["schemas"]["Evidence-Output"] | null;
+            /** Note */
+            note: string | null;
+        };
+        /** RentalSnapshot */
+        RentalSnapshot: {
+            /**
+             * Schema Version
+             * @default 1.0
+             */
+            schema_version: string;
+            /** Session Id */
+            session_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "uploaded" | "extracting" | "ready" | "confirmed" | "failed";
+            /**
+             * Contract Type
+             * @default rental_housing
+             * @constant
+             */
+            contract_type: "rental_housing";
+            extraction: components["schemas"]["RentalExtraction"] | null;
+            confirmed: components["schemas"]["RentalConfirmed"] | null;
+            /** Page Urls */
+            page_urls: string[];
+            /** Page Quality */
+            page_quality: components["schemas"]["PageQuality"][];
+            /** Field Specs */
+            field_specs: components["schemas"]["RentalFieldSpec"][];
+        };
+        /**
+         * RentalSummary
+         * @description Con số chính trên báo cáo thuê nhà (code tính từ số liệu đã xác nhận).
+         */
+        RentalSummary: {
+            /** Monthly Rent */
+            monthly_rent: number | null;
+            /** Deposit */
+            deposit: number | null;
+            /** Deposit Months */
+            deposit_months: string | null;
+            /** Term Months */
+            term_months: number | null;
+            /** Payment Cycle Months */
+            payment_cycle_months: number | null;
+            /** Upfront Total */
+            upfront_total: number | null;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Tenant Notice Days */
+            tenant_notice_days: number | null;
+            /** Landlord Notice Days */
+            landlord_notice_days: number | null;
+            /** Deposit Refund Days */
+            deposit_refund_days: number | null;
+        };
         /**
          * Repayment
          * @description Có `schedule`, `rule` hoặc cả hai.
@@ -2698,6 +2910,13 @@ export interface components {
              * @constant
              */
             schema_version: "1.0";
+            /**
+             * Contract Type
+             * @default loan
+             * @enum {string}
+             */
+            contract_type: "loan" | "rental_housing";
+            rental: components["schemas"]["RentalSummary"] | null;
             /** Input Hash */
             input_hash: string;
             verdict: components["schemas"]["Verdict"];
@@ -3446,6 +3665,24 @@ export interface components {
          * @enum {string}
          */
         TriState: "yes" | "no" | "unclear";
+        /**
+         * TypeCheck
+         * @description Kiểm tra chéo loại hợp đồng người dùng chọn với từ khóa trong văn bản (không dùng LLM).
+         */
+        TypeCheck: {
+            /**
+             * Detected
+             * @enum {string}
+             */
+            detected: "rental_housing" | "loan" | "deposit_sale" | "unclear";
+            /** Matches Choice */
+            matches_choice: boolean;
+            /**
+             * Keywords
+             * @default []
+             */
+            keywords: string[];
+        };
         /**
          * UnaccountedAction
          * @enum {string}
@@ -4338,6 +4575,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rental_snapshot_api_sessions__session_id__rental_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rental_confirm_api_sessions__session_id__rental_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentalEdits"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalSnapshot"];
                 };
             };
             /** @description Validation Error */

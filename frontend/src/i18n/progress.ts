@@ -12,6 +12,7 @@ const STEP_TEXT: Record<string, string> = {
   read_page: "đọc nội dung trang",
   extract: "đọc toàn bộ hợp đồng từ ảnh",
   extract_facts: "trích số liệu và điều khoản từ văn bản",
+  extract_rental: "trích tiền thuê, tiền cọc, thời hạn từ văn bản",
 };
 
 const OUTCOME_TEXT: Record<string, string> = {
@@ -110,7 +111,7 @@ export function describeProgress(events: ProgressEvent[]): ProgressView {
   const has = (code: string) => events.some(e => e.code === code);
   const readsPages = events.some(e => e.code === "llm_start" && e.step === "read_page");
   const whole = events.some(e => e.code === "llm_start" && e.step === "extract");
-  const facts = events.some(e => e.code === "llm_start" && e.step === "extract_facts");
+  const facts = events.some(e => e.code === "llm_start" && (e.step === "extract_facts" || e.step === "extract_rental"));
   const validated = has("validate");
   const classified = has("classify");
   const finished = has("done");

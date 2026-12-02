@@ -28,17 +28,25 @@ class IntakeSnapshot(ContractModel):
     # Only relative URLs to session-authorized image endpoints; no disk paths.
     page_urls: list[str] = Field(default_factory=list)
     page_quality: list[PageQuality] = Field(default_factory=list)
+    contract_type: Literal["loan", "rental_housing"] = "loan"
+    """ADR 0005: phiên thuê nhà dùng GET /rental cho dữ liệu chi tiết; trường này để giao diện
+    chọn đúng màn Kiểm tra số liệu."""
+    confirmed_hash: str | None = None
+    """Hash số liệu đã xác nhận (vay hoặc thuê nhà): màn Báo cáo dùng để chống báo cáo cũ."""
 
 
 class ExtractRequest(ContractModel):
     lender_kind: LenderKind
+    contract_type: Literal["loan", "rental_housing"] = "loan"
 
 
 class IntakePipeline(Protocol):
     def upload(
         self, session_id: str, files: list[UploadPayload], order: list[int]
     ) -> IntakeSnapshot: ...
-    def extract(self, session_id: str, lender_kind: LenderKind) -> IntakeSnapshot: ...
+    def extract(
+        self, session_id: str, lender_kind: LenderKind, contract_type: str = "loan"
+    ) -> IntakeSnapshot: ...
     def snapshot(self, session_id: str) -> IntakeSnapshot: ...
     def review(self, session_id: str, edits: ConfirmEdits): ...
     def confirm(self, session_id: str, edits: ConfirmEdits) -> IntakeSnapshot: ...

@@ -287,6 +287,14 @@ Frontend tự chuyển mọi request `/api/*` sang backend cổng 8000, nên **p
 
 Dữ liệu phiên chỉ lưu tạm trên máy chạy backend và tự xoá sau 30 phút.
 
+### Hợp đồng thuê nhà ở
+
+Ở màn **Tải lên**, chọn **Loại hợp đồng → Hợp đồng thuê nhà ở** (không cần chọn bên cho vay).
+Hệ thống đọc tiền thuê, tiền cọc, thời hạn, số ngày báo trước, điều kiện mất cọc..., cho bạn đối
+chiếu với câu trích nguyên văn, rồi rà soát điều khoản theo Luật Nhà ở 2023 và Bộ luật Dân sự 2015.
+Cần dịch vụ AI thật (`VISION_LLM`, `TEXT_LLM`); chế độ giả lập chưa có dữ liệu mẫu cho loại này.
+Thiết kế: `docs/decisions/0005-rental-contract-plugin.md`. Đặt cọc mua nhà đất: sắp hỗ trợ.
+
 ### 5. Tài khoản và lịch sử (không bắt buộc)
 
 **Không cần cài hay dựng CSDL khi chạy ở máy dev.** Để trống `DATABASE_URL` thì backend tự dùng

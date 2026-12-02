@@ -5,9 +5,10 @@ import { errorMessage } from "../i18n/errors";
 import { ApiError } from "../api/client";
 import { useNavigate } from "react-router-dom";
 import { ACCEPT, checkFile, DEFAULT_LIMITS, loadLimits, type Limits } from "../api/config";
-import { retryExtraction, scan, type LenderKind } from "../api/intake";
+import { retryExtraction, scan, type ContractType, type LenderKind } from "../api/intake";
 import IntakeLayout from "../components/common/IntakeLayout";
 import LenderTypePicker from "../components/upload/LenderTypePicker";
+import ContractTypePicker from "../components/upload/ContractTypePicker";
 import type { PreparedUpload } from "../upload/prepare";
 import PageList from "../components/upload/PageList";
 import { useProgress } from "../upload/useProgress";
@@ -18,6 +19,8 @@ import { vi } from "../i18n/vi";
 export default function UploadScreen() {
   const [files, setFiles] = useState<File[]>([]);
   const [lender, setLender] = useState<LenderKind | null>(null);
+  const [contractType, setContractType] = useState<ContractType>("loan");
+  const rental = contractType === "rental_housing";
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -57,10 +60,11 @@ export default function UploadScreen() {
   }
 
   async function start() {
-    if (!lender || busy || !consent || !files.length) return;
+    if ((!lender && !rental) || busy || !consent || !files.length) return;
+    const kind: LenderKind = rental ? "unknown" : lender!;
     setBusy(true); setError(""); controller.current = new AbortController();
     try {
-      const result = uploaded ? await retryExtraction(uploaded.session_id, lender, controller.current.signal) : await scan(files, lender, controller.current.signal, pages => { setUploaded(pages); setQualityWarning(pages.page_quality?.some(q => q.warnings.length > 0) ?? false); }, setPrepared);
+      const result = uploaded ? await retryExtraction(uploaded.session_id, kind, controller.current.signal, contractType) : await scan(files, kind, controller.current.signal, pages => { setUploaded(pages); setQualityWarning(pages.page_quality?.some(q => q.warnings.length > 0) ?? false); }, setPrepared, contractType);
       navigate(`/sessions/${result.session_id}/confirm`);
     } catch (err) {
       if (err instanceof ApiError && ["SESSION_EXPIRED", "SESSION_NOT_FOUND"].includes(err.code)) {
@@ -71,7 +75,7 @@ export default function UploadScreen() {
   }
 
   // Lý do tắt nút, xét theo thứ tự (Design.md §9.1 "Panel thiết lập phân tích").
-  const blockReason = !files.length ? vi.upload.needFile : !lender ? vi.upload.needLender : !consent ? vi.upload.needConsent : "";
+  const blockReason = !files.length ? vi.upload.needFile : !lender && !rental ? vi.upload.needLender : !consent ? vi.upload.needConsent : "";
 
   const bytes = files.reduce((sum, file) => sum + file.size, 0);
   return <IntakeLayout step={1}>
@@ -93,7 +97,8 @@ export default function UploadScreen() {
               else { setFiles(next); setPrepared(undefined); setError(""); setUploaded(undefined); setQualityWarning(false); }
             }} />
           </div>}
-          <LenderTypePicker value={lender} onChange={setLender} />
+          <ContractTypePicker value={contractType} onChange={setContractType} />
+          {!rental && <LenderTypePicker value={lender} onChange={setLender} />}
           <label className="consent-line"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>{vi.upload.consent}</span></label>
         </fieldset>
         {error && <div role="alert" className="error"><strong>Chưa thể tiếp tục</strong><p>{error}</p><p className="muted">{files.length ? "Các tệp đã chọn vẫn được giữ. " : ""}Kiểm tra thông báo rồi thử lại.</p></div>}

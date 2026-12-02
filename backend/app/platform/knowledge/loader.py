@@ -20,6 +20,7 @@ from .models import (
     GuardConfig,
     KnowledgeBase,
     LegalChunk,
+    RentalKnowledge,
     ReportLabels,
     Rules,
     Templates,
@@ -99,12 +100,21 @@ def _load(root: Path) -> KnowledgeBase:
 
     confirm_glossary = _glossary(root / "glossary/confirm.vi.yaml")
     legal_glossary = _glossary(root / "glossary/legal.vi.yaml")
-    dup_keys = set(confirm_glossary) & set(legal_glossary)
-    dup_terms = {_norm(t.term) for t in confirm_glossary.values()} & {
-        _norm(t.term) for t in legal_glossary.values()
-    }
-    if dup_keys or dup_terms:
-        raise KnowledgeError(f"Thuật ngữ trùng giữa hai glossary: {dup_keys | dup_terms}")
+    rental_path = root / "glossary/rental.vi.yaml"
+    rental_glossary = _glossary(rental_path) if rental_path.exists() else {}
+    parts = [confirm_glossary, legal_glossary, rental_glossary]
+    seen_keys: set[str] = set()
+    seen_terms: set[str] = set()
+    for part in parts:
+        keys, terms = set(part), {_norm(t.term) for t in part.values()}
+        if keys & seen_keys or terms & seen_terms:
+            raise KnowledgeError(
+                f"Thuật ngữ trùng giữa các glossary: {(keys & seen_keys) | (terms & seen_terms)}"
+            )
+        seen_keys |= keys
+        seen_terms |= terms
+    rental_file = root / "rental/rental.vi.yaml"
+    rental = RentalKnowledge(**_yaml(rental_file)) if rental_file.exists() else None
 
     findings = {
         k: FindingTemplate(**v) for k, v in _yaml(root / "templates/findings.vi.yaml").items()
@@ -129,13 +139,15 @@ def _load(root: Path) -> KnowledgeBase:
         ),
         guard=GuardConfig(**_yaml(root / "templates/guard.yaml")),
         display=DisplayRules(**(product.get("display") or {})),
-        glossary={**confirm_glossary, **legal_glossary},
+        glossary={**confirm_glossary, **legal_glossary, **rental_glossary},
+        rental=rental,
     )
 
 
 def _cross_check(kb: KnowledgeBase) -> None:
     errors: list[str] = []
     chunk_ids = set(kb.chunks)
+    errors += _rental_errors(kb)
 
     for name in RuleSet:
         if name.value not in kb.rules.rule_sets:
@@ -203,3 +215,33 @@ def _cross_check(kb: KnowledgeBase) -> None:
 
     if errors:
         raise KnowledgeError("knowledge/ không hợp lệ:\n- " + "\n- ".join(errors))
+
+
+def _rental_errors(kb: KnowledgeBase) -> list[str]:
+    """Hợp đồng thuê nhà (ADR 0005): mọi trích dẫn phải là đoạn luật thuộc phạm vi rental_housing;
+    chưa có người duyệt thì không được phát legal_risk (ADR 0002)."""
+    rental = kb.rental
+    if rental is None:
+        return []
+    errors: list[str] = []
+    if rental.max_type_unverified is FindingType.LEGAL_RISK:
+        errors.append("rental: chưa verified không được phát legal_risk")
+    paths = [f.path for f in rental.fields]
+    if len(paths) != len(set(paths)):
+        errors.append("rental: trùng path trong fields")
+    codes = [t.code for t in rental.traps]
+    if len(codes) != len(set(codes)):
+        errors.append("rental: trùng mã bẫy")
+    refs = [(t.code, c) for t in rental.traps for c in t.chunk_ids] + [
+        (rid, c) for rid, r in rental.rules.items() for c in r.chunk_ids
+    ]
+    for owner, chunk_id in refs:
+        chunk = kb.chunks.get(chunk_id)
+        if chunk is None:
+            errors.append(f"rental/{owner}: chunk_id {chunk_id} không có trong legal_chunks.jsonl")
+        elif "rental_housing" not in chunk.pham_vi:
+            errors.append(f"rental/{owner}: {chunk_id} không thuộc phạm vi rental_housing")
+    for key in ("safe", "caution", "insufficient"):
+        if key not in rental.headline:
+            errors.append(f"rental: thiếu headline.{key}")
+    return errors
