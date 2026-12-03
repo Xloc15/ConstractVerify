@@ -27,6 +27,25 @@ uploads/
 data/
 *.heic
 *.HEIC
+# Hợp đồng thật (PDF, ảnh chụp, Word) ở BẤT KỲ đâu trong repo: không commit, kể cả khi lỡ
+# `git add -A`. Ngoại lệ duy nhất: dữ liệu GIẢ LẬP trong fixtures test và ảnh giao diện.
+*.[pP][dD][fF]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[wW][eE][bB][pP]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[hH][eE][iI][fF]
+*.doc
+*.docx
+*.odt
+!backend/tests/fixtures/cases/*/images/**
+!frontend/public/**
+# Bộ ảnh đánh giá có thể chứa hợp đồng thật: chỉ giữ cấu trúc thư mục.
+evaluation/dataset/**
+!evaluation/dataset/**/
+!evaluation/dataset/**/.gitkeep
 
 # IDE / OS
 .vscode/
