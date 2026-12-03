@@ -96,7 +96,7 @@ python evaluation/run.py                              # đo kết luận, recall
 | Bộ icon Lucide | `lucide-react` (ISC License) | Giao diện |
 | Ảnh minh hoạ trang chủ (`frontend/public/images/*.jpg`) và logo CVfy | Nhóm cung cấp | Giao diện |
 
-Hợp đồng mẫu trong `backend/tests/fixtures/cases/` do nhóm tự soạn với thông tin giả, không dùng hợp đồng thật.
+Hợp đồng mẫu trong `backend/tests/constract_test/`.
 Danh mục bẫy, quy tắc, template câu chữ trong `knowledge/` do nhóm tự xây dựng.
 
 ---
