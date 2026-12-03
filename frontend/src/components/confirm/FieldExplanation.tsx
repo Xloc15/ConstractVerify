@@ -34,7 +34,7 @@ export default function FieldExplanation({ explanation: e }: { explanation: Expl
     {e.component_paths.length > 1 && <p className="explanation-note">Trường có nhiều thành phần; nguồn bên dưới là ngữ cảnh chung, chưa phải bằng chứng riêng cho từng thành phần.</p>}
     {e.sources.map((source, i) => <div className="explanation-note" key={i}>
       <p>{source.location_checked ? "Đã khớp vị trí trong văn bản" : "Chưa khớp vị trí nguồn"} · Trang {source.evidence.page}</p>
-      {source.reading_method === "vision" && <p>Vision đọc ảnh · {source.reader_model ?? "Chưa ghi nhận model"}. Câu trích chưa được xác minh độc lập với ảnh gốc.</p>}
+      {source.reading_method === "vision" && <p>AI đọc từ ảnh. Câu trích chưa được xác minh độc lập với ảnh gốc.</p>}
       <blockquote>{source.evidence.quote ?? "Chưa có câu trích."}</blockquote>
     </div>)}
     {!!e.dependency_paths.length && <p className="explanation-note">Dữ liệu liên quan: {e.dependency_paths.map(p => ui.fieldLabels[p] ?? (p.startsWith("money_items") ? "Các khoản tiền" : "Quy tắc và lịch trả")).join(", ")}.</p>}

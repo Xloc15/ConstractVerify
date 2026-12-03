@@ -35,7 +35,7 @@ const FAILED_TEXT: Record<string, string> = {
   EXTRACTION_INTERNAL_ERROR: "lỗi xử lý nội bộ",
 };
 
-/** "dịch vụ AI chính" hoặc "dịch vụ dự phòng 1/2"; tên model hiển thị riêng, cho minh bạch. */
+/** "dịch vụ AI chính" hoặc "dịch vụ dự phòng 1/2"; không hiện tên model cho người dùng. */
 export function serviceName(index?: number | null) {
   return !index ? "dịch vụ AI chính" : `dịch vụ dự phòng ${index}`;
 }
@@ -88,7 +88,6 @@ const LOG_LINES = 12;
 
 export type ProgressView = {
   current: string | null;
-  currentModel: string | null;
   pages: number | null;
   pagesDone: number;
   steps: SubStep[];
@@ -139,10 +138,8 @@ export function describeProgress(events: ProgressEvent[]): ProgressView {
     else if (last.code === "llm_result" && last.step === "read_page" && last.outcome === "accepted" && pages && pagesDone < pages) current = `Đang đọc nội dung trang (đã xong ${pagesDone}/${pages})`;
     else current = sentence(last, pagesDone, pages);
   }
-  const lastCall = [...events].reverse().find(e => e.code === "llm_start");
   return {
     current,
-    currentModel: lastCall && last?.code === "llm_start" ? lastCall.model ?? null : null,
     pages,
     pagesDone,
     steps,
