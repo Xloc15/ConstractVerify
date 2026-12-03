@@ -70,27 +70,41 @@ def _assumption_questions(finding, calc: CalculationResult | None, kb: Knowledge
 
 def draft_finding(finding, calc, kb: KnowledgeBase) -> tuple[DraftFinding, list[str]]:
     variant = finding.params.get("variant")
-    template = kb.finding_template(
+    keys = (
         f"{finding.rule_id}.{variant}" if finding.rule_id and variant else None,
         finding.rule_id,
         finding.trap_code,
     )
     values = render_params(finding.params, kb.templates.report.field_labels)
-    questions = [q.format(**values) for q in template.questions]
-    questions += _assumption_questions(finding, calc, kb)
-    return (
-        DraftFinding(
-            finding_id=finding.id,
-            title=template.title.format(**values),
-            explanation=template.explanation.format(**values),
-            impact=template.impact.format(**values),
-            questions_for_lender=list(dict.fromkeys(questions)),
-            action=finding.action,
-            citations=citations(finding.legal_basis, kb),
-            calc_text=template.calc.format(**values) if template.calc else None,
-        ),
-        template.glossary,
-    )
+    # Template theo rule cần số liệu do rule_engine tính. Finding chỉ đến từ clause_analysis
+    # (LLM nhận ra bẫy, rule_engine không phát hiện) mang rule_id của bẫy nhưng không có params:
+    # khi đó dùng template kế tiếp (theo trap_code, không cần số liệu) thay vì làm hỏng báo cáo.
+    for key in dict.fromkeys(k for k in keys if k):
+        template = kb.templates.findings.get(key)
+        if template is None:
+            continue
+        try:
+            draft = DraftFinding(
+                finding_id=finding.id,
+                title=template.title.format(**values),
+                explanation=template.explanation.format(**values),
+                impact=template.impact.format(**values),
+                questions_for_lender=list(
+                    dict.fromkeys(
+                        [q.format(**values) for q in template.questions]
+                        + _assumption_questions(finding, calc, kb)
+                    )
+                ),
+                action=finding.action,
+                citations=citations(finding.legal_basis, kb),
+                calc_text=template.calc.format(**values) if template.calc else None,
+            )
+        except KeyError as exc:
+            log.warning("explain: template %s thiếu tham số %s, thử template kế tiếp", key, exc)
+            continue
+        return draft, template.glossary
+    kb.finding_template(*keys)  # không có template nào → lỗi rõ ràng như trước
+    raise KeyError(f"Không template nào của {keys} đủ tham số cho finding {finding.id}")
 
 
 def _llm_headline(llm: LLMClient, aggregated: AggregatedResult, base: str) -> str:
