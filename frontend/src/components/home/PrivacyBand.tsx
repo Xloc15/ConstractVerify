@@ -6,7 +6,7 @@ import s from "./home.module.css";
 // Luồng dữ liệu, dùng chung bộ ảnh minh họa với phần Cách hoạt động.
 export default function PrivacyBand({ ttlMin }: { ttlMin: number }) {
   const flow = vi.home.flow(ttlMin);
-  const images = HOW_IMAGES;
+  const images = [HOW_IMAGES[0], HOW_IMAGES[1], "/brand/logocvfy.jpg"];
   return <section id="privacy" className={s.section} aria-labelledby="privacy-title">
     <div className={s.container}>
       <div className={`${s.card} ${s.privacy}`}>

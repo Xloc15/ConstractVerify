@@ -488,3 +488,16 @@
 .intake .manual-choice { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 .intake .manual-choice > button { justify-self: start; }
 .intake .money-missing { margin: var(--space-2) 0 0; font-size: var(--text-sm); font-weight: 600; color: var(--verdict-high-label); }
+
+/* Explanations are grouped by idea; source quotes stay intact. */
+.intake .field-explanation { margin-top: var(--space-4); border: 1px solid var(--field-missing-line); border-radius: var(--radius-md); background: var(--field-missing-bg); padding: var(--space-3); overflow-wrap: anywhere; }
+.intake .field-explanation > summary { color: var(--color-ink); }
+.intake .explanation-logo { display: block; width: 90px; height: 30px; object-fit: contain; margin-bottom: var(--space-2); mix-blend-mode: multiply; }
+.intake .explanation-content { display: grid; gap: var(--space-2); }
+.intake .explanation-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: var(--space-2); margin: 0; }
+.intake .explanation-note { min-width: 0; padding: var(--space-3); background: var(--verdict-caution-bg); border: 1px solid var(--field-missing-line); border-radius: var(--radius-sm); }
+.intake .explanation-values dt { font-weight: 600; }
+.intake .explanation-values dd { margin: var(--space-1) 0 0; }
+.intake .explanation-content > ul { list-style: none; display: grid; gap: var(--space-2); padding: 0; margin: 0; }
+.intake .explanation-content > ul > li { margin: 0; }
+.intake .explanation-content > p { margin: 0; }

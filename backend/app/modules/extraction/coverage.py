@@ -5,6 +5,18 @@ from app.contracts.extraction import ExtractionResult, UnaccountedAmount
 from .vn_money import parse_money
 
 
+def amount_context(text: str, start: int, end: int) -> str:
+    """Keep complete source sentences around a matched amount, never slice words.
+
+    Dots inside money/date tokens are not sentence boundaries. Semicolons stay
+    with the sentence because the following part can qualify a fee or obligation.
+    """
+    boundaries = list(re.finditer(r"[.!?](?=\s|$)|\n+", text))
+    left = max((m.end() for m in boundaries if m.end() <= start), default=0)
+    right = next((m.end() for m in boundaries if m.start() >= end), len(text))
+    return text[left:right].strip()
+
+
 def find_unaccounted(result: ExtractionResult, units: list[str]) -> list[UnaccountedAmount]:
     # An amount is covered by an evidence span, not by a global set of numbers.
     spans: dict[str, list[tuple[int, int]]] = {}
@@ -84,7 +96,7 @@ def find_unaccounted(result: ExtractionResult, units: list[str]) -> list[Unaccou
                     amount=amount,
                     page=clause.pages[0],
                     clause_id=clause.id,
-                    context=clause.text[max(0, match.start() - 45) : match.end() + 45],
+                    context=amount_context(clause.text, match.start(), match.end()),
                 )
             )
     return missing

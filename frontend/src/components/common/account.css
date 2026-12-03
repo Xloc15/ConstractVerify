@@ -73,3 +73,11 @@
 }
 
 .account-menu.account-menu .account-card { width: min(280px, calc(100vw - 32px)); }
+
+/* Popovers must wrap independently from the single-line account toolbar. */
+.account-menu.account-menu .account-panel,
+.account-menu.account-menu .account-nudge { white-space: normal; overflow-wrap: anywhere; max-height: calc(100dvh - 100px); overflow-y: auto; }
+.account-menu.account-menu .account-panel > *,
+.account-menu.account-menu .account-benefits li > *,
+.account-menu.account-menu .account-nudge > div { min-width: 0; }
+.account-menu.account-menu .account-facts div { grid-template-columns: 64px minmax(0, 1fr); }

@@ -1540,3 +1540,10 @@ Theo yêu cầu người dùng: tối đa 10 tệp, tổng 10 trang, tổng 10 M
 - Thêm khung ảnh minh họa chuyển mờ/trượt nhẹ theo ba bước mỗi 4,5 giây, đồng bộ bước được đánh dấu. Có thể chọn bước trực tiếp và tạm dừng/tiếp tục; chọn thủ công sẽ dừng tự chuyển để đọc.
 - Tạm ngưng khi rê chuột/đặt focus vào nội dung, ngoài vùng nhìn hoặc tab bị ẩn; không tự chạy hay chuyển động khi bật giảm chuyển động. Khung ảnh cố định để tránh xô lệch bố cục.
 - Gỡ khối CTA cuối trang theo ảnh người dùng đánh dấu; giữ nút bắt đầu ở hero/header. Thu khoảng trống trước footer. Không thay đổi dữ liệu hay luồng phân tích.
+
+
+### 03/12/2026 — Sửa tràn popover, ngữ cảnh khoản tiền và trình bày giải thích
+- Khung đăng nhập/tài khoản kế thừa nowrap từ toolbar: cho xuống dòng, co nội dung flex/grid, bọc chuỗi dài và cuộn khi màn thấp.
+- Ngữ cảnh khoản tiền bị cắt giữa từ vì lấy cố định 45 ký tự hai phía. Thay bằng ranh giới câu/dòng, giữ dấu chấm trong số và mệnh đề sau dấu chấm phẩy, không xóa ký tự nguồn hay thay đổi số liệu. Các phiên trích xuất mới dùng cách lấy ngữ cảnh này.
+- Giải thích từng trường được gom vào các ô vàng theo từng ý, kèm logo CVfy phía trên bên trái; giữ nguyên giá trị gốc/hiện tại và bằng chứng.
+- Riêng mục Dịch vụ AI đọc ảnh dùng logo CVfy; hai ảnh luồng dữ liệu còn lại giữ nguyên.
