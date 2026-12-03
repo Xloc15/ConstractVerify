@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Bot, ChevronDown, History, LogIn, LogOut, ShieldCheck, Sparkles, X } from "lucide-react";
 import { googleLoginUrl, listHistory } from "../../api/account";
 import { useAuth } from "../../auth/AuthProvider";
-import { errorMessage } from "../../i18n/errors";
 import "./account.css";
 
 const NUDGE_KEY = "cvfy-login-nudge-dismissed";
@@ -70,12 +69,9 @@ function UserCard({ name, onNavigate }: { name: string; onNavigate: () => void }
 
 // Đăng nhập không bắt buộc để kiểm tra hợp đồng (ADR 0004); tài khoản mở thêm chatbot và lịch sử.
 export default function AccountMenu() {
-  const { state, loginError, loginDev, logout } = useAuth();
+  const { state, loginError, logout } = useAuth();
   const location = useLocation();
   const { open, setOpen, root, hover, toggle } = usePopover();
-  const [name, setName] = useState("Người dùng thử");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [nudge, setNudge] = useState(false);
 
   useEffect(() => { if (loginError) setOpen(true); }, [loginError, setOpen]);
@@ -98,7 +94,7 @@ export default function AccountMenu() {
   const user = state.user;
 
   if (user) return <div className="account-menu">
-    <Link to="/history" className="account-btn" aria-current={location.pathname.startsWith("/history") ? "page" : undefined}><History size={16} aria-hidden="true" />Lịch sử</Link>
+    <Link to="/history" className="account-btn" aria-current={location.pathname.startsWith("/history") ? "page" : undefined}><History size={16} aria-hidden="true" /><span className="account-label">Lịch sử</span></Link>
     <div className="account-user-wrap" ref={root} {...hover}>
       <button type="button" className="account-btn account-user" aria-expanded={open} aria-controls="account-card" aria-haspopup="dialog" onClick={toggle}>
         <span className="account-avatar" aria-hidden="true">{initial(user.display_name)}</span>
@@ -107,15 +103,8 @@ export default function AccountMenu() {
       </button>
       {open && <UserCard name={user.display_name} onNavigate={() => setOpen(false)} />}
     </div>
-    <button type="button" className="account-btn account-logout" onClick={() => void logout()} title="Đăng xuất"><LogOut size={16} aria-hidden="true" /><span>Đăng xuất</span></button>
+    <button type="button" className="account-btn account-logout" onClick={() => void logout()} title="Đăng xuất"><LogOut size={16} aria-hidden="true" /><span className="account-label">Đăng xuất</span></button>
   </div>;
-
-  async function dev(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setError("");
-    try { await loginDev(name.trim() || "Người dùng thử"); setOpen(false); }
-    catch (err) { setError(errorMessage(err)); }
-    finally { setBusy(false); }
-  }
 
   return <div className="account-menu" ref={root} {...hover}>
     <button type="button" className="account-login" aria-expanded={open} aria-controls="account-panel" onClick={() => { toggle(); dismissNudge(); }}>
@@ -130,17 +119,12 @@ export default function AccountMenu() {
       <p className="account-panel-title">Đăng nhập để dùng thêm tính năng</p>
       <ul className="account-benefits">{LOGIN_BENEFITS.map(({ icon: Icon, text }) => <li key={text}><Icon size={16} aria-hidden="true" />{text}</li>)}</ul>
       <p className="account-muted">Không đăng nhập bạn vẫn tải lên, kiểm tra số liệu và xem đầy đủ kết quả.</p>
-      {(loginError || error) && <p className="account-error" role="alert">{error || loginError}</p>}
+      {loginError && <p className="account-error" role="alert">{loginError}</p>}
       {state.google_enabled && <a className="account-google" href={googleLoginUrl(returnTo)}>
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
         Tiếp tục với Google
       </a>}
-      {state.dev_login_enabled && <form className="account-dev" onSubmit={dev}>
-        <label htmlFor="dev-name" className="account-muted">Đăng nhập thử (chỉ khi phát triển)</label>
-        <div><input id="dev-name" value={name} maxLength={40} onChange={e => setName(e.target.value)} />
-          <button type="submit" disabled={busy}>Đăng nhập thử</button></div>
-      </form>}
-      {!state.google_enabled && !state.dev_login_enabled && <p className="account-muted">Máy chủ này chưa bật đăng nhập.</p>}
+      {!state.google_enabled && <p className="account-muted">Máy chủ này chưa bật đăng nhập.</p>}
       <p className="account-muted">Chỉ lưu khi bạn bấm "Lưu vào lịch sử": báo cáo và số liệu đã che thông tin cá nhân, không lưu ảnh, tự xóa sau {state.retention_days} ngày.</p>
     </div>}
   </div>;

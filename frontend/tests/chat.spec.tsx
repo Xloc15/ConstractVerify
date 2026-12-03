@@ -9,8 +9,8 @@ const api = vi.hoisted(() => ({ apiRequest: vi.fn() }));
 vi.mock("../src/api/client", async original => ({ ...await original<object>(), ...api }));
 const auth = vi.hoisted(() => ({ user: { id: "u1", display_name: "Lan", provider: "dev" } as null | { id: string; display_name: string; provider: string } }));
 vi.mock("../src/auth/AuthProvider", () => ({
-  useAuth: () => ({ state: { user: auth.user, google_enabled: false, dev_login_enabled: true, retention_days: 90 }, loginError: null,
-    refresh: async () => {}, loginDev: async () => {}, logout: async () => {} }),
+  useAuth: () => ({ state: { user: auth.user, google_enabled: true, dev_login_enabled: false, retention_days: 90 }, loginError: null,
+    refresh: async () => {}, logout: async () => {} }),
 }));
 
 const report = {
@@ -116,6 +116,8 @@ it("asks a guest to log in before using the assistant and keeps the question", a
     askAssistant("Tất toán là gì?");
     expect(await screen.findByText("Đăng nhập để trò chuyện với trợ lý AI")).toBeInTheDocument();
     expect(screen.getByText("Tất toán là gì?")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Đăng nhập bằng Google/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Đăng nhập thử/ })).toBeNull();
     expect(api.apiRequest).not.toHaveBeenCalled();
   } finally { auth.user = { id: "u1", display_name: "Lan", provider: "dev" }; }
 });

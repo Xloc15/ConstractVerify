@@ -1,18 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { authMe, devLogin, logout as apiLogout, type AuthState } from "../api/account";
+import { authMe, logout as apiLogout, type AuthState } from "../api/account";
 
 type Auth = {
   state: AuthState | null;
   /** Lỗi trả về từ Google (?auth_error=...) — hiển thị một lần ở thanh tài khoản. */
   loginError: string | null;
   refresh: () => Promise<void>;
-  loginDev: (name: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
 const GUEST: AuthState = { user: null, google_enabled: false, dev_login_enabled: false, retention_days: 90 };
 const AuthContext = createContext<Auth>({
-  state: GUEST, loginError: null, refresh: async () => {}, loginDev: async () => {}, logout: async () => {},
+  state: GUEST, loginError: null, refresh: async () => {}, logout: async () => {},
 });
 
 const LOGIN_ERRORS: Record<string, string> = {
@@ -42,7 +41,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
   const value: Auth = {
     state, loginError, refresh,
-    loginDev: async name => { setState(await devLogin(name)); setLoginError(null); },
     logout: async () => { try { await apiLogout(); } finally { await refresh(); } },
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

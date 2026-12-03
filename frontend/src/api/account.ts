@@ -12,7 +12,6 @@ const json = (method: string, body?: unknown): RequestInit => ({
 });
 
 export const authMe = () => apiRequest<AuthState>("/auth/me");
-export const devLogin = (name: string) => apiRequest<AuthState>("/auth/dev-login", json("POST", { name }));
 export const logout = () => apiRequest<void>("/auth/logout", { method: "POST" });
 export const deleteAccount = () => apiRequest<void>("/auth/me", { method: "DELETE" });
 /** Chuyển cả trang sang Google; sau khi đăng nhập, backend đưa người dùng về `returnTo`. */

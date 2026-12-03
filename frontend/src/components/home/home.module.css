@@ -134,7 +134,6 @@
   .grid3, .steps, .privacy { grid-template-columns: 1fr; }
   .step::after { display: none; }
   .nav { display: none; }
-  .headerInner > :global(.account-menu) { margin-left: auto; }
   .headerCta { margin-left: var(--space-2); }
 }
 @media (max-width: 767px) {
@@ -246,3 +245,8 @@
 
 /* Logo trong luồng dữ liệu: hiện trọn chữ, không cắt như ảnh minh họa. */
 .flowLogo { object-fit: contain; padding: var(--space-1); mix-blend-mode: multiply; }
+
+/* Header trang chủ: cụm tài khoản sát lề phải; nút "Bắt đầu kiểm tra" (khi hiện) đứng ngay trước. */
+.headerAccount { display: flex; justify-content: flex-end; }
+.headerCtaHidden { display: none; }
+@media (max-width: 1023px) { .headerAccount { margin-left: auto; } }

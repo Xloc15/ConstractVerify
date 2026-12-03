@@ -32,11 +32,12 @@ export default function SiteHeader({ showCta }: { showCta: boolean }) {
       <nav className={s.nav} aria-label="Các phần của trang">
         {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={active === id ? "true" : undefined}>{label}</a>)}
       </nav>
-      <AccountMenu />
       <Link to="/upload" className={`${s.btn} ${s.md} ${s.primary} ${s.headerCta} ${showCta ? "" : s.headerCtaHidden}`}
         aria-hidden={!showCta} tabIndex={showCta ? undefined : -1}>
         {vi.home.start}<ArrowRight size={16} strokeWidth={1.75} aria-hidden />
       </Link>
+      {/* Cụm tài khoản luôn sát lề phải của header. */}
+      <div className={s.headerAccount}><AccountMenu /></div>
     </div>
   </header>;
 }
