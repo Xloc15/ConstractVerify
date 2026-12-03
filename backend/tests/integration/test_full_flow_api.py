@@ -189,7 +189,7 @@ def test_http_cannot_bypass_review_and_preview_does_not_save(client):
 def test_http_upload_accepts_ten_files_but_rejects_eleven(client):
     config = client.get("/api/config").json()
     assert config["max_pages"] == 10
-    assert config["max_upload_mb"] == 10
+    assert config["max_upload_mb"] == 30
     sid = client.post("/api/sessions").json()["session_id"]
     image = (CASES / "case01_clean/images/sample.png").read_bytes()
     files = [("files", (f"page{i}.png", image, "image/png")) for i in range(10)]

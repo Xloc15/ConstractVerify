@@ -700,16 +700,16 @@ Dưới bảng, căn phải: "1–10 trong 24" 13 ink-3 · `IconButton` `Chevron
 │  ╎        (◯ CloudUpload)                ╎   │  Bên cho vay là ai? *         │
 │  ╎  Kéo thả ảnh hoặc PDF hợp đồng vào đây ╎   │  [RadioCard ×5]               │
 │  ╎  hoặc [Chọn tệp từ máy] · Ctrl+V để dán ╎   │  ☐ Tôi đồng ý gửi tệp tới AI  │
-│  ╎  JPG, PNG, HEIC, PDF · ≤ 10 trang · 10 MB╎   │  🔒 PrivacyNote               │
+│  ╎  JPG, PNG, HEIC, PDF · ≤ 10 trang · 30 MB╎   │  🔒 PrivacyNote               │
 │  └ - - - - - - - - - - - - - - - - - - - ┘   │  [ Phân tích hợp đồng ]       │
-│ CapacityMeter  3/10 trang · 4,2/10 MB         │  lý do khi tắt                │
+│ CapacityMeter  3/10 trang · 4,2/30 MB         │  lý do khi tắt                │
 │ FileList (FileRow …)                         │                               │
 └──────────────────────────────────────────────┴───────────────────────────────┘
 ```
 
 **`Dropzone`** (`common/`, props `size: 'lg' | 'compact'`; `lg` ở màn này, `compact` ở `QuickStart` §9.5)
 - Là vùng `<div role="button" tabindex="0">` bọc `<input type="file" multiple accept="…">` ẩn; Enter/Space mở hộp chọn tệp. **Không dùng `capture`** (D1). `accept` lấy từ cấu hình; giới hạn số trang, dung lượng lấy từ `GET /api/config` (`AppConfig.max_pages`, `max_upload_mb`, đã có). Hiện tại `accept` là: `image/jpeg,image/png,image/heic,image/heif,application/pdf,.heic,.heif`.
-- Rỗng: cao 300, viền đứt 1.5px border-strong, bo `xl`, nền surface; nội dung căn giữa: vòng 64 nền brand-50 + `CloudUpload` 28 primary · "Kéo thả ảnh hoặc PDF hợp đồng vào đây" 18/600 · "hoặc" + nút `secondary md` "Chọn tệp từ máy" · dòng 13 ink-3 "JPG, PNG, HEIC, PDF · tối đa 10 trang · 10 MB" (số lấy từ cấu hình) · dòng 13 ink-3 "Mẹo: chụp thẳng, đủ sáng, không lóa" (thêm "; có thể dán ảnh bằng Ctrl+V" khi đã làm P2).
+- Rỗng: cao 300, viền đứt 1.5px border-strong, bo `xl`, nền surface; nội dung căn giữa: vòng 64 nền brand-50 + `CloudUpload` 28 primary · "Kéo thả ảnh hoặc PDF hợp đồng vào đây" 18/600 · "hoặc" + nút `secondary md` "Chọn tệp từ máy" · dòng 13 ink-3 "JPG, PNG, HEIC, PDF · tối đa 10 trang · 30 MB" (số lấy từ cấu hình) · dòng 13 ink-3 "Mẹo: chụp thẳng, đủ sáng, không lóa" (thêm "; có thể dán ảnh bằng Ctrl+V" khi đã làm P2).
 - Kéo tệp vào (`dragover`): viền liền 2px primary, nền brand-50, icon nhảy lên 4px, chữ đổi thành "Thả tệp để tải lên". Chuyển bằng `--motion-base`.
 - Đã có tệp: thu gọn thành dải cao 88 nằm ngang (icon 20 + "Thêm trang · kéo thả hoặc [chọn tệp]"). Đủ giới hạn: dải bị tắt, chữ "Đã đủ 10 trang".
 - **Dán (Ctrl+V)** (P2): lắng nghe `paste` trên trang khi đang ở màn Tải lên; ảnh trong clipboard thêm như một tệp "Ảnh dán lúc HH:MM".
@@ -717,7 +717,7 @@ Dưới bảng, căn phải: "1–10 trong 24" 13 ink-3 · `IconButton` `Chevron
 - Tệp không hợp lệ (sai loại, vượt dung lượng, vượt số trang): **không thêm**, hiện dòng lỗi 14 `--verdict-caution-label` + icon dưới dropzone, liệt kê tên tệp và lý do; đồng thời `Toast`.
 - Frontend nén ảnh về cạnh dài ~2000px trước khi gửi (Phan_cong §6.3). HEIC không xem trước được trên trình duyệt thì hiện icon `FileImage` thay ảnh thu nhỏ.
 
-**`CapacityMeter`**: hàng 14 ink-2 "3/10 trang · 4,2 MB/10 MB" + `ProgressBar` mảnh 4px theo **trang**; khi ≥ 80% dung lượng thì chữ dung lượng đổi màu `--verdict-caution-label`. Số trang của PDF chỉ biết sau khi backend render → trước đó hiện "PDF · đang đếm trang".
+**`CapacityMeter`**: hàng 14 ink-2 "3/10 trang · 4,2 MB/30 MB" + `ProgressBar` mảnh 4px theo **trang**; khi ≥ 80% dung lượng thì chữ dung lượng đổi màu `--verdict-caution-label`. Số trang của PDF chỉ biết sau khi backend render → trước đó hiện "PDF · đang đếm trang".
 
 **`FileList`** + **`FileRow`**
 - Tiêu đề "Tệp đã thêm" 16/600 + số đếm; bên phải link `ghost sm` "Bỏ tất cả".
@@ -1526,7 +1526,7 @@ Thiết kế kết hợp các **mẫu hình** sau, không chép giao diện củ
 
 ## Cập nhật giới hạn ngày 30/11/2026
 
-Theo yêu cầu người dùng: tối đa 10 tệp, tổng 10 trang, tổng 10 MiB mỗi lượt. Các ví dụ tải lên ở trên dùng giới hạn mới; file dùng chung backend là contracts/upload_limits.py. Số ảnh không phụ thuộc việc tổng dung lượng mới 0,8 MB. Chưa nghiệm thu latency/model trên tài liệu 10 trang.
+Theo yêu cầu người dùng: tối đa 10 tệp, tổng 10 trang, tổng 10 MiB mỗi lượt (03/12/2026 nâng lên 30 MiB: bản scan và ảnh chụp điện thoại thường vượt 10 MiB; mỗi trang vẫn được thu về ≤ 2000 px nên chi phí xử lý không đổi). Các ví dụ tải lên ở trên dùng giới hạn mới; file dùng chung backend là contracts/upload_limits.py. Số ảnh không phụ thuộc việc tổng dung lượng mới 0,8 MB. Chưa nghiệm thu latency/model trên tài liệu 10 trang.
 
 
 ### 2026-12-02 — Thu gọn trang chủ và hướng dẫn xác nhận

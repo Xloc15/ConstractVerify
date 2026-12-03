@@ -8,7 +8,12 @@ from uuid import uuid4
 
 from app.contracts.errors import AppError
 from app.contracts.ingest import Page, PageSet, UploadedFile
-from app.contracts.upload_limits import MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MAX_UPLOAD_PAGES
+from app.contracts.upload_limits import (
+    MAX_UPLOAD_BYTES,
+    MAX_UPLOAD_FILES,
+    MAX_UPLOAD_MB,
+    MAX_UPLOAD_PAGES,
+)
 
 from .images import read_image
 from .pdf import RenderedPage, read_document
@@ -22,7 +27,7 @@ def run(files: list[UploadedFile], order: list[int]) -> PageSet:
         )
     paths = [Path(file.path).resolve(strict=True) for file in files]
     if sum(path.stat().st_size for path in paths) > MAX_UPLOAD_BYTES:
-        raise AppError("INGEST_TOO_LARGE", "Tổng dung lượng tối đa là 10 MB.")
+        raise AppError("INGEST_TOO_LARGE", f"Tổng dung lượng tối đa là {MAX_UPLOAD_MB} MB.")
     pages, created = [], []
     try:
         for index in order:

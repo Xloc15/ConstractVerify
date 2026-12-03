@@ -58,6 +58,11 @@ export const vi = {
     lenders: { individual: "Cá nhân", pawn_shop: "Tiệm cầm đồ", app_lender: "App vay", credit_institution: "Ngân hàng / Công ty tài chính", unknown: "Tôi chưa rõ" },
     up: "Đưa lên", down: "Đưa xuống", remove: "Bỏ",
     limits: (pages: number, mb: number) => `Tối đa ${pages} tệp / ${mb} MB; PDF cũng chỉ được tối đa ${pages} trang tổng cộng.`,
+    tooManyFiles: (count: number, max: number) => `Đã chọn ${count} tệp, vượt giới hạn ${max} tệp mỗi lượt. Hãy bỏ bớt tệp không cần thiết.`,
+    tooLarge: (bytes: number, mb: number, oversized: string[]) =>
+      `Tổng dung lượng ${(bytes / 1048576).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} MB, vượt giới hạn ${mb} MB.`
+      + (oversized.length ? ` Tệp quá lớn: ${oversized.join(", ")}.` : " Hãy bỏ bớt tệp.")
+      + " Với bản scan, hãy scan lại ở 150–200 DPI hoặc nén PDF; với ảnh, chụp từng trang thay vì gửi ảnh gốc độ phân giải cao.",
     wordNotSupported: (names: string) => `Tệp Word chưa được hỗ trợ (${names}). Hãy lưu thành PDF rồi tải lên.`,
     invalidType: (names: string) => `Định dạng chưa được hỗ trợ (${names}). Chỉ nhận JPG, PNG, HEIC hoặc PDF.`,
     consent: "Tôi đồng ý gửi tệp hợp đồng tới dịch vụ AI để đọc nội dung.", start: "Phân tích hợp đồng", reading: "Đang đọc hợp đồng…", cancel: "Dừng chờ", failed: "Không đọc được hợp đồng.",
