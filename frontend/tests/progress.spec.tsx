@@ -55,14 +55,14 @@ it("failure is explained in plain Vietnamese", () => {
   expect(view.steps.every(s => s.state !== "active")).toBe(true);
 });
 
-it("panel shows what the server is doing, the model, a heartbeat and warns when updates stop", () => {
+it("panel shows what the server is doing (without model names), a heartbeat and warns when updates stop", () => {
   vi.useFakeTimers();
   vi.setSystemTime(T0 + 6000);
   const data = { session_id: "s", status: "extracting", generation: 2, server_time: new Date(T0 + 6000).toISOString(),
     events: [...photoRun.slice(0, 4)] };
   const { container, unmount } = render(<AnalysisProgress stage={2} progress={{ data, lastContact: T0 + 6000, clockOffsetMs: 0 }} />);
   expect(screen.getByRole("status")).toHaveTextContent("Đang đọc nội dung trang (đã xong 1/3)");
-  expect(screen.getByText(/Mô hình: gemini:a/)).toBeInTheDocument();
+  expect(screen.queryByText(/Mô hình|gemini:a/)).toBeNull();
   expect(screen.getByText(/Máy chủ đang hoạt động/)).toBeInTheDocument();
   expect(container.querySelector('[aria-current="step"]')).toHaveTextContent("Đọc và trích xuất dữ liệu");
   expect(container.querySelector('[role="progressbar"]')).toBeNull(); // không có phần trăm giả

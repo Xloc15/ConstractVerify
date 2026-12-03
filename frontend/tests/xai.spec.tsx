@@ -45,6 +45,7 @@ it("identifies Vision transcription without claiming image verification", () => 
     reading_method: "vision", reader_model: "test:vision", image_sha256: "a".repeat(64) })) };
   render(<FieldExplanation explanation={vision} onPage={vi.fn()} />);
   fireEvent.click(screen.getByText(/Vì sao có giá trị này/));
-  expect(screen.getByText(/Vision đọc ảnh/)).toHaveTextContent("test:vision");
+  expect(screen.getByText(/AI đọc từ ảnh/)).toBeInTheDocument();
+  expect(screen.queryByText(/test:vision/)).toBeNull();
   expect(screen.getByText(/Câu trích chưa được xác minh độc lập/)).toBeInTheDocument();
 });

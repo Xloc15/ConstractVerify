@@ -38,7 +38,6 @@ export default function AnalysisProgress({ stage, progress }: { stage: number; p
       {view.current && <p className="progress-current" role="status" aria-live="polite">
         <strong>{view.current}</strong>
         {stepElapsed != null && stepElapsed >= 3000 && <span className="muted"> · {formatSeconds(Math.floor(stepElapsed / 1000) * 1000)}</span>}
-        {view.currentModel && <small className="muted">Mô hình: {view.currentModel}</small>}
       </p>}
     </div>}
 
