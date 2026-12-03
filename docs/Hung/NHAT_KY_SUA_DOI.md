@@ -281,3 +281,11 @@ Tái hiện AttributeError do timeout SDK là số; sửa chung Chat Completions
 - Tạm ngưng khi rê chuột/đặt focus vào nội dung, ngoài vùng nhìn hoặc tab bị ẩn; không tự chạy hay chuyển động khi bật giảm chuyển động. Khung ảnh cố định để tránh xô lệch bố cục.
 - Gỡ khối CTA cuối trang theo ảnh người dùng đánh dấu; giữ nút bắt đầu ở hero/header. Thu khoảng trống trước footer. Không thay đổi dữ liệu hay luồng phân tích.
 - Kiểm chứng: production build đạt; Edge headless xác nhận tự chuyển ảnh, tạm dừng/tiếp tục, chọn bước, ngừng khi hover và chế độ giảm chuyển động. Desktop 1440px/mobile 390px và 320px không tràn ngang, không lỗi JavaScript; khối CTA cuối đã không còn render. Kiểm tra này không gọi API AI.
+
+
+### 03/12/2026 — Sửa tràn popover, ngữ cảnh khoản tiền và trình bày giải thích
+- Khung đăng nhập/tài khoản kế thừa nowrap từ toolbar: cho xuống dòng, co nội dung flex/grid, bọc chuỗi dài và cuộn khi màn thấp.
+- Ngữ cảnh khoản tiền bị cắt giữa từ vì lấy cố định 45 ký tự hai phía. Thay bằng ranh giới câu/dòng, giữ dấu chấm trong số và mệnh đề sau dấu chấm phẩy, không xóa ký tự nguồn hay thay đổi số liệu. Các phiên trích xuất mới dùng cách lấy ngữ cảnh này.
+- Giải thích từng trường được gom vào các ô vàng theo từng ý, kèm logo CVfy phía trên bên trái; giữ nguyên giá trị gốc/hiện tại và bằng chứng.
+- Riêng mục Dịch vụ AI đọc ảnh dùng logo CVfy; hai ảnh luồng dữ liệu còn lại giữ nguyên.
+- Kiểm chứng: build thành công; 11/11 test backend (ngữ cảnh và extraction), 31/31 test frontend (XAI, xác nhận, lịch sử) đạt. Edge headless kiểm tra khung đăng nhập tại 1440/390/320px không tràn, thẻ giải thích tại 900/320px, logo AI đúng; không lỗi JavaScript. Kiểm thử dùng dữ liệu mô phỏng, không gọi API AI. Phiên cũ giữ ngữ cảnh đã lưu; cần tạo lượt phân tích mới để nhận cách lấy câu đã sửa.

@@ -1,0 +1,113 @@
+/* Hiệu ứng cho 3 màn làm việc: Tải lên · Kiểm tra số liệu · Kết quả.
+   - Khối hiện dần khi vào trang (lệch nhịp theo thứ tự).
+   - Rê chuột: khối nổi lên, đoạn văn/câu trích được tô sáng, nút có hiệu ứng nhấn và vệt sáng.
+   Không đổi kích thước bố cục (chỉ dùng transform, shadow, màu) để không làm nhảy trang.
+   Tắt toàn bộ khi người dùng bật giảm chuyển động; hiệu ứng rê chuột chỉ trên thiết bị có chuột. */
+
+@keyframes ws-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes ws-pop { 0% { transform: scale(.92); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ws-shine { from { left: -60%; } to { left: 130%; } }
+@keyframes ws-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes ws-ring { 0% { box-shadow: 0 0 0 0 rgb(117 75 46 / 40%); } 100% { box-shadow: 0 0 0 10px rgb(117 75 46 / 0%); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ── Vào trang: các khối hiện dần ── */
+  .intake .page-heading { animation: ws-rise 500ms var(--ease-out) backwards; }
+  .intake .upload-workspace > *, .intake .upload-aside > *,
+  .intake .confirm-content > *, .intake .source-pane,
+  .intake .report-workspace > *, .intake .report-overview > *, .intake .metrics-grid > *,
+  .intake .report-topic-grid > *, .intake .finding-grid > *, .intake .observation-grid > * {
+    animation: ws-rise 560ms var(--ease-out) backwards; }
+  .intake .upload-workspace > :nth-child(2), .intake .upload-aside > :nth-child(2), .intake .confirm-content > :nth-child(2),
+  .intake .report-workspace > :nth-child(2), .intake .report-overview > :nth-child(2), .intake .metrics-grid > :nth-child(2),
+  .intake .report-topic-grid > :nth-child(2), .intake .finding-grid > :nth-child(2), .intake .observation-grid > :nth-child(2) { animation-delay: 80ms; }
+  .intake .confirm-content > :nth-child(3), .intake .report-workspace > :nth-child(3), .intake .metrics-grid > :nth-child(3),
+  .intake .report-topic-grid > :nth-child(3), .intake .finding-grid > :nth-child(3) { animation-delay: 160ms; }
+  .intake .confirm-content > :nth-child(4), .intake .report-workspace > :nth-child(4), .intake .metrics-grid > :nth-child(4),
+  .intake .finding-grid > :nth-child(4) { animation-delay: 240ms; }
+  .intake .confirm-content > :nth-child(n + 5), .intake .report-workspace > :nth-child(n + 5) { animation-delay: 300ms; }
+  .intake .steps li[aria-current] .step-number { animation: ws-ring 1.8s ease-out 3; }
+  .intake .status-badge.confirmed { animation: ws-pop 260ms var(--ease-out); }
+
+  /* Chuyển mượt cho mọi thứ có hiệu ứng rê chuột bên dưới. */
+  .intake .panel, .intake .money-card, .intake .review-field, .intake .rental-field, .intake .finding-card,
+  .intake .metric-card, .intake .radio-card, .intake .dropzone, .intake .file-row, .intake .benefits-panel li,
+  .intake .upload-tips li, .intake .xai-strip li, .intake .legal-basis, .intake blockquote, .intake .verdict-panel,
+  .intake .history-row, .intake .glossary-panel dl > div, .intake tbody tr, .intake .chat-suggestions button {
+    transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 220ms var(--ease-out),
+      background-color 220ms var(--ease-out), color 220ms var(--ease-out); }
+  .intake :is(.panel, .money-card, .finding-card, .observation-card, .review-field, .rental-field) :is(p, li):not(.status-badge) {
+    transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), color 180ms; border-radius: 4px; }
+  .intake button, .intake a.button, .intake .report-actions a, .intake .file-trigger {
+    transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms, border-color 160ms, color 160ms; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* ── Khối: nổi nhẹ khi rê chuột ── */
+  .intake .panel:not(.sticky):not(.chat-drawer .panel):hover,
+  .intake .rental-field:hover, .intake .history-row:hover {
+    transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--color-brand-200); }
+  .intake .focus-panel:hover { transform: translateY(-2px); }
+  .intake .money-card:hover, .intake .review-field:hover {
+    transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgb(39 35 31 / 35%); }
+  .intake .review-field.is-pending:hover, .intake .money-card.is-pending:hover, .intake .rental-field.is-pending:hover { border-left-color: #b42318; }
+  .intake .review-field.is-confirmed:hover, .intake .money-card.is-confirmed:hover, .intake .rental-field.is-confirmed:hover { border-left-color: var(--verdict-safe-label); }
+
+  /* ── Đoạn văn, mục danh sách: tô nền nhạt (không đổi bố cục) ── */
+  .intake :is(.panel, .money-card, .finding-card, .observation-card, .review-field, .rental-field) :is(p, li):not(.status-badge):not(.chat-msg p):hover {
+    background-color: rgb(245 238 229 / 75%); box-shadow: 0 0 0 4px rgb(245 238 229 / 75%); color: var(--color-ink); }
+  .intake .is-pending :is(p, li):hover, .intake .is-confirmed :is(p, li):hover {
+    background-color: rgb(255 255 255 / 70%); box-shadow: 0 0 0 4px rgb(255 255 255 / 70%); }
+
+  /* ── Câu trích nguồn: viền đậm, nền ấm ── */
+  .intake blockquote:hover { border-left-color: var(--color-primary); background-color: var(--color-brand-50); }
+
+  /* ── Nút: nhô lên, nhấn xuống, vệt sáng cho nút chính ── */
+  .intake button:not(:disabled):hover, .intake a.button:hover, .intake .file-trigger:hover {
+    transform: translateY(-1px); box-shadow: 0 6px 14px -6px rgb(117 75 46 / 45%); border-color: var(--color-primary); }
+  .intake button:not(:disabled):active, .intake a.button:active { transform: translateY(0) scale(.97); box-shadow: none; }
+  .intake button.primary, .intake a.button.primary { position: relative; overflow: hidden; isolation: isolate; }
+  .intake button.primary::after, .intake a.button.primary::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; z-index: -1;
+    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 30%), transparent); transform: skewX(-20deg); opacity: 0; pointer-events: none; }
+  .intake button.primary:not(:disabled):hover::after, .intake a.button.primary:hover::after { opacity: 1; animation: ws-shine 800ms var(--ease-out); }
+  .intake button.primary:not(:disabled):hover svg { transform: translateX(3px); }
+  .intake button.primary svg { transition: transform 200ms var(--ease-out); }
+  .intake .report-actions a:hover { transform: translateX(2px); }
+  .intake .report-actions a:first-child:hover { transform: translateX(-2px); }
+
+  /* ── Tải lên ── */
+  .intake .dropzone:hover { border-color: var(--color-primary); background-color: var(--color-brand-50); box-shadow: inset 0 0 0 4px rgb(255 255 255 / 60%); }
+  .intake .dropzone:hover > svg { animation: ws-bob 900ms ease-in-out infinite; }
+  .intake .radio-card:hover { transform: translateY(-2px); border-color: var(--color-brand-400); box-shadow: var(--shadow-sm); }
+  .intake .radio-card:hover > svg { color: var(--color-primary); }
+  .intake .file-row:hover { background-color: var(--color-brand-50); }
+  .intake .benefits-panel li:hover { transform: translateX(6px); }
+  .intake .benefits-panel li:hover > svg { color: var(--color-on-primary); }
+  .intake .benefits-panel li:hover h3 { color: var(--color-brand-200); }
+  .intake .upload-tips li:hover { transform: translateX(4px); color: var(--color-ink); }
+  .intake .consent-line:hover { color: var(--color-ink); }
+
+  /* ── Kiểm tra số liệu ── */
+  .intake .document-viewer img { transition: box-shadow 220ms var(--ease-out); }
+  .intake .document-viewer img:hover { box-shadow: 0 10px 30px -10px rgb(39 35 31 / 40%); }
+  .intake .page-tabs button[aria-current] { box-shadow: inset 0 -2px 0 var(--color-primary); }
+  .intake .suggestion:hover { border-style: solid; box-shadow: var(--shadow-sm); }
+
+  /* ── Kết quả ── */
+  .intake .verdict-panel:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .intake .metric-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -12px rgb(39 35 31 / 55%); }
+  .intake .metric-card:hover dd { color: var(--color-brand-200); }
+  .intake .metric-card:hover .rate-value { filter: brightness(1.15); }
+  .intake .xai-strip li:hover { transform: translateY(-2px); background-color: rgb(255 255 255 / 14%); }
+  .intake .finding-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+  .intake .legal-basis:hover { border-color: var(--color-brand-400); box-shadow: var(--shadow-sm); transform: translateX(2px); }
+  .intake .observation-card:hover { border-left-color: var(--color-primary); }
+  .intake tbody tr:hover { background-color: var(--color-brand-50); }
+  .intake .glossary-panel dl > div { border-radius: var(--radius-md); }
+  .intake .glossary-panel dl > div:hover { background-color: var(--color-brand-50); box-shadow: 0 0 0 6px var(--color-brand-50); }
+  .intake .glossary-panel dt { transition: color 180ms; }
+  .intake .glossary-panel dl > div:hover dt { color: var(--color-primary); }
+  .intake .chat-suggestions button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--color-primary); }
+  .intake .count-tag { transition: transform 200ms var(--ease-out); }
+  .intake .section-heading:hover .count-tag { transform: scale(1.08); }
+}

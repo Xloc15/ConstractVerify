@@ -35,7 +35,10 @@
 @keyframes account-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
 
 .account-menu.account-menu .account-panel { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 30; width: min(340px, calc(100vw - 32px)); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 12px 32px rgba(39, 35, 31, 0.14); padding: var(--space-4); display: grid; gap: var(--space-3); text-align: left; }
-.account-menu.account-menu .account-panel::before { content: ""; position: absolute; top: -10px; left: 0; right: 0; height: 10px; } /* cầu nối cho rê chuột */
+/* Cầu nối cho rê chuột từ nút xuống khung. Đặt trên phần tử bao (không phải trên khung) để khung
+   cuộn được (overflow) mà cầu nối không bị cắt. */
+.account-menu:has(> .account-panel)::after, .account-user-wrap:has(> .account-panel)::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--space-3); }
 .account-menu.account-menu .account-panel-title { margin: 0; font-weight: 600; color: var(--color-ink); }
 .account-menu.account-menu .account-muted { margin: 0; font-size: var(--text-xs); color: var(--color-ink-3); }
 .account-menu.account-menu .account-error { margin: 0; font-size: var(--text-xs); color: var(--verdict-high-label); background: var(--verdict-high-bg); padding: var(--space-2); border-radius: var(--radius-sm); }
@@ -73,3 +76,21 @@
 }
 
 .account-menu.account-menu .account-card { width: min(280px, calc(100vw - 32px)); }
+
+/* Popovers must wrap independently from the single-line account toolbar. */
+.account-menu.account-menu .account-panel,
+.account-menu.account-menu .account-nudge { white-space: normal; overflow-wrap: anywhere; }
+/* Chỉ khung (dài) mới cuộn; bong bóng gợi ý ngắn giữ overflow mặc định để không cắt mũi tên ::before. */
+.account-menu.account-menu .account-panel { max-height: calc(100dvh - 100px); overflow-y: auto; }
+.account-menu.account-menu .account-panel > *,
+.account-menu.account-menu .account-benefits li > *,
+.account-menu.account-menu .account-nudge > div { min-width: 0; }
+.account-menu.account-menu .account-facts div { grid-template-columns: 64px minmax(0, 1fr); }
+
+/* Màn rất hẹp: các nút tài khoản chỉ còn biểu tượng (tên đọc qua aria/title), không tràn header. */
+@media (max-width: 480px) {
+  .account-menu.account-menu { gap: var(--space-1); }
+  .account-menu.account-menu .account-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .account-menu.account-menu .account-btn { padding: 0 var(--space-2); min-height: 36px; }
+  .account-menu.account-menu .account-user { padding-left: 3px; }
+}

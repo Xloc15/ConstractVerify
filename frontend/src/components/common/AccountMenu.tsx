@@ -98,7 +98,7 @@ export default function AccountMenu() {
   const user = state.user;
 
   if (user) return <div className="account-menu">
-    <Link to="/history" className="account-btn" aria-current={location.pathname.startsWith("/history") ? "page" : undefined}><History size={16} aria-hidden="true" />Lịch sử</Link>
+    <Link to="/history" className="account-btn" aria-current={location.pathname.startsWith("/history") ? "page" : undefined}><History size={16} aria-hidden="true" /><span className="account-label">Lịch sử</span></Link>
     <div className="account-user-wrap" ref={root} {...hover}>
       <button type="button" className="account-btn account-user" aria-expanded={open} aria-controls="account-card" aria-haspopup="dialog" onClick={toggle}>
         <span className="account-avatar" aria-hidden="true">{initial(user.display_name)}</span>
@@ -107,7 +107,7 @@ export default function AccountMenu() {
       </button>
       {open && <UserCard name={user.display_name} onNavigate={() => setOpen(false)} />}
     </div>
-    <button type="button" className="account-btn account-logout" onClick={() => void logout()} title="Đăng xuất"><LogOut size={16} aria-hidden="true" /><span>Đăng xuất</span></button>
+    <button type="button" className="account-btn account-logout" onClick={() => void logout()} title="Đăng xuất"><LogOut size={16} aria-hidden="true" /><span className="account-label">Đăng xuất</span></button>
   </div>;
 
   async function dev(e: FormEvent) {
