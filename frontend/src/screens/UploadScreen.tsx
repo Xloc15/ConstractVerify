@@ -4,7 +4,7 @@ import AnalysisProgress from "../components/upload/AnalysisProgress";
 import { errorMessage } from "../i18n/errors";
 import { ApiError } from "../api/client";
 import { useNavigate } from "react-router-dom";
-import { ACCEPT, checkFile, DEFAULT_LIMITS, loadLimits, type Limits } from "../api/config";
+import { ACCEPT, checkFile, DEFAULT_LIMITS, limitProblem, loadLimits, type Limits } from "../api/config";
 import { retryExtraction, scan, type ContractType, type LenderKind } from "../api/intake";
 import IntakeLayout from "../components/common/IntakeLayout";
 import LenderTypePicker from "../components/upload/LenderTypePicker";
@@ -64,6 +64,14 @@ export default function UploadScreen() {
   const progress = useProgress(uploaded?.session_id, busy && stage === 2);
   useEffect(() => { loadLimits().then(setLimits); return () => controller.current?.abort(); }, []);
 
+  function limitMessage(next: File[]): string {
+    const problem = limitProblem(next, limits);
+    if (!problem) return "";
+    return problem.kind === "files"
+      ? vi.upload.tooManyFiles(problem.count, limits.max_pages)
+      : vi.upload.tooLarge(problem.bytes, limits.max_upload_mb, problem.oversized);
+  }
+
   function add(selected: FileList | File[] | null) {
     const incoming = Array.from(selected ?? []);
     const word = incoming.filter(f => checkFile(f) === "word").map(f => f.name);
@@ -74,8 +82,9 @@ export default function UploadScreen() {
       other.length ? vi.upload.invalidType(other.join(", ")) : "",
     ].filter(Boolean);
     const next = [...files, ...accepted];
-    if (next.length > limits.max_pages || next.reduce((sum, f) => sum + f.size, 0) > limits.max_upload_mb * 1024 * 1024) {
-      messages.push(vi.upload.limits(limits.max_pages, limits.max_upload_mb));
+    const problem = limitMessage(next);
+    if (problem) {
+      messages.push(problem);
     } else if (accepted.length) {
       setFiles(next); setPrepared(undefined); setUploaded(undefined); setQualityWarning(false);
     }
@@ -122,7 +131,8 @@ export default function UploadScreen() {
           {!!files.length && <div className="upload-files"><div className="section-heading"><h2>Tài liệu đã chọn</h2><span className="muted">{ui.capacity(files.length, bytes)}</span></div>
             <progress aria-label={vi.upload.limits(limits.max_pages, limits.max_upload_mb)} max={limits.max_upload_mb * 1024 * 1024} value={bytes} />
             <PageList files={files} onChange={next => {
-              if (next.reduce((n, f) => n + f.size, 0) > limits.max_upload_mb * 1024 * 1024 || next.some(f => checkFile(f) !== "ok")) setError(vi.upload.limits(limits.max_pages, limits.max_upload_mb));
+              const problem = limitMessage(next);
+              if (problem || next.some(f => checkFile(f) !== "ok")) setError(problem || vi.upload.limits(limits.max_pages, limits.max_upload_mb));
               else { setFiles(next); setPrepared(undefined); setError(""); setUploaded(undefined); setQualityWarning(false); }
             }} />
           </div>}

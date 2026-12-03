@@ -6,7 +6,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.contracts.intake_api import IntakeSnapshot, UploadPayload
-from app.contracts.upload_limits import MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES
+from app.contracts.upload_limits import MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MAX_UPLOAD_MB
 
 from .intake_gateway import gateway, invoke
 
@@ -45,7 +45,7 @@ async def upload_pages(
                         413,
                         detail={
                             "code": "INGEST_TOO_LARGE",
-                            "message_vi": "Tổng dung lượng tối đa 10 MB.",
+                            "message_vi": f"Tổng dung lượng tối đa {MAX_UPLOAD_MB} MB.",
                         },
                     )
                 data.extend(chunk)

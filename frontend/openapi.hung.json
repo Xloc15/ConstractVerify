@@ -898,7 +898,7 @@
           "max_upload_mb": {
             "type": "integer",
             "title": "Max Upload Mb",
-            "default": 10
+            "default": 30
           },
           "extraction_mode": {
             "type": "string",

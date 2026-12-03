@@ -20,9 +20,9 @@ www.{$DOMAIN} {
 	}
 
 	handle /api/* {
-		# Backend tự giới hạn 10 MB/hồ sơ; để dư cho phần đầu multipart.
+		# Backend tự giới hạn 30 MB/hồ sơ (contracts/upload_limits.py); để dư cho phần đầu multipart.
 		request_body {
-			max_size 25MB
+			max_size 40MB
 		}
 		reverse_proxy backend:8000 {
 			# Một lượt đọc hợp đồng có thể tới vài phút (VISION_REQUEST_BUDGET_S=300).

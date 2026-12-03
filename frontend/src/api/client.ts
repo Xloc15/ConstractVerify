@@ -23,7 +23,9 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     const body = await res.json().catch(() => null);
     const detail = body?.detail;
     throw new ApiError(detail?.code ?? `HTTP_${res.status}`,
-      detail?.message_vi ?? (res.status === 404 ? "Phiên không tồn tại hoặc khung phiên chưa được kết nối." : "Không thực hiện được yêu cầu. Vui lòng thử lại."),
+      detail?.message_vi ?? (res.status === 404 ? "Phiên không tồn tại hoặc khung phiên chưa được kết nối."
+        : res.status === 413 ? "Tệp quá lớn, máy chủ từ chối nhận. Hãy bỏ bớt tệp hoặc nén PDF/ảnh rồi thử lại."
+        : "Không thực hiện được yêu cầu. Vui lòng thử lại."),
       detail?.detail ?? {});
   }
   if (res.status === 204) return undefined as T;
