@@ -492,7 +492,8 @@
 /* Explanations are grouped by idea; source quotes stay intact. */
 .intake .field-explanation { margin-top: var(--space-4); border: 1px solid var(--field-missing-line); border-radius: var(--radius-md); background: var(--field-missing-bg); padding: var(--space-3); overflow-wrap: anywhere; }
 .intake .field-explanation > summary { color: var(--color-ink); }
-.intake .explanation-logo { display: block; width: 90px; height: 30px; object-fit: contain; margin-bottom: var(--space-2); mix-blend-mode: multiply; }
+/* Logo trang trí nằm cùng dòng với dấu mở/đóng và chữ của summary. */
+.intake .explanation-logo { display: inline-block; vertical-align: middle; width: 72px; height: 24px; object-fit: contain; margin-right: var(--space-2); mix-blend-mode: multiply; }
 .intake .explanation-content { display: grid; gap: var(--space-2); }
 .intake .explanation-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: var(--space-2); margin: 0; }
 .intake .explanation-note { min-width: 0; padding: var(--space-3); background: var(--verdict-caution-bg); border: 1px solid var(--field-missing-line); border-radius: var(--radius-sm); }

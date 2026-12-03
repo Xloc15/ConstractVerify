@@ -243,3 +243,6 @@
   transform-origin: left; animation: howProgress var(--how-interval, 4500ms) linear both; }
 @keyframes howProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .howStepProgress { display: none; } }
+
+/* Logo trong luồng dữ liệu: hiện trọn chữ, không cắt như ảnh minh họa. */
+.flowLogo { object-fit: contain; padding: var(--space-1); mix-blend-mode: multiply; }

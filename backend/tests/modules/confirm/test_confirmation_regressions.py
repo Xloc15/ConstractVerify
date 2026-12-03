@@ -123,3 +123,13 @@ def test_unaccounted_errors_are_targeted_and_not_duplicated(extracted, kb):
     edits.unaccounted_decisions[0].reason = "Nguồn ghi phí bằng 0, không phát sinh khoản thu."
     view = run(extracted, classification, edits, None, preview=True)
     assert "unaccounted_amounts[u_zero]" not in view.pending
+
+
+def test_link_reads_keywords_only_from_the_semicolon_clause_of_the_amount():
+    # Ngữ cảnh hiển thị là cả câu; từ "phí" ở vế khác không biến tiền gốc thành phí.
+    context = "Số tiền vay 100.000.000 đồng; lãi suất 12%/năm; phí trả nợ trước hạn 1.000.000 đồng."
+    principal = SimpleNamespace(amount=100_000_000, raw_text="100.000.000 đồng", context=context)
+    fee = SimpleNamespace(amount=1_000_000, raw_text="1.000.000 đồng", context=context)
+    assert valid_link(principal, "fields.principal_stated", 100_000_000)
+    assert not valid_link(fee, "fields.principal_stated", 1_000_000)
+    assert not valid_link(fee, "fields.interest", {"amount": 1_000_000})
