@@ -3,19 +3,22 @@ import pytest
 from app.modules.extraction.coverage import MAX_CONTEXT, amount_context, sentence_bounds
 
 
-@pytest.mark.parametrize("sentence,amount", [
-    (
-        "Phí hồ sơ, phí dịch vụ, bảo hiểm bắt buộc, tiền cọc và các khoản phí khác liên quan "
-        "khoản vay: đều bằng 0 đồng; không có khoản thu riêng.",
-        "0 đồng",
-    ),
-    (
-        "Lãi suất 12%/năm, lãi đơn trên gốc 100.000.000 đồng; không nhập lãi vào gốc.",
-        "100.000.000 đồng",
-    ),
-    ("Trả 12.500,50 đồng vào ngày 02/12/2026.", "12.500,50 đồng"),
-    ("Phí dịch vụ bằng 0 đồng, không phải thanh toán", "0 đồng"),
-])
+@pytest.mark.parametrize(
+    "sentence,amount",
+    [
+        (
+            "Phí hồ sơ, phí dịch vụ, bảo hiểm bắt buộc, tiền cọc và các khoản phí khác liên quan "
+            "khoản vay: đều bằng 0 đồng; không có khoản thu riêng.",
+            "0 đồng",
+        ),
+        (
+            "Lãi suất 12%/năm, lãi đơn trên gốc 100.000.000 đồng; không nhập lãi vào gốc.",
+            "100.000.000 đồng",
+        ),
+        ("Trả 12.500,50 đồng vào ngày 02/12/2026.", "12.500,50 đồng"),
+        ("Phí dịch vụ bằng 0 đồng, không phải thanh toán", "0 đồng"),
+    ],
+)
 def test_amount_context_preserves_complete_sentence(sentence, amount):
     text = "Điều khoản trước.\n" + sentence + "\nĐiều khoản sau."
     start = text.index(amount)
@@ -43,11 +46,14 @@ def test_wrapped_lines_are_joined_into_one_sentence():
     )
 
 
-@pytest.mark.parametrize("text,expected_start", [
-    ("Phí công chứng tại TP. Hồ Chí Minh là 500.000 đồng.", "Phí công chứng"),
-    ("Ông Nguyễn V. An nhận 500.000 đồng.", "Ông Nguyễn"),
-    ("Các khoản phí, lệ phí v.v. bằng 500.000 đồng.", "Các khoản phí"),
-])
+@pytest.mark.parametrize(
+    "text,expected_start",
+    [
+        ("Phí công chứng tại TP. Hồ Chí Minh là 500.000 đồng.", "Phí công chứng"),
+        ("Ông Nguyễn V. An nhận 500.000 đồng.", "Ông Nguyễn"),
+        ("Các khoản phí, lệ phí v.v. bằng 500.000 đồng.", "Các khoản phí"),
+    ],
+)
 def test_abbreviations_do_not_end_the_sentence(text, expected_start):
     assert _context(text, "500.000 đồng").startswith(expected_start)
 

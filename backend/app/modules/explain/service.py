@@ -1,6 +1,6 @@
 """Cửa vào duy nhất của module `explain` (người làm: Lộc).
 
-Chữ ký hàm: docs/ConstractVerify_Phan_cong.md §3.2, `calc` được `None` cho ca out_of_scope.
+Chữ ký hàm: docs/02_Kien_truc_ky_thuat.md §2, `calc` được `None` cho ca out_of_scope.
 Mặc định dùng template. LLM #3 (tùy chọn) chỉ viết lại `headline` từ danh sách sự kiện
 được phép; output_guard kiểm số và thay bằng template nếu sai. Trích dẫn do CODE dựng.
 """

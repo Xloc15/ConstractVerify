@@ -1,6 +1,6 @@
 """Cửa vào duy nhất của module `ingest` (người làm: Hưng).
 
-Chữ ký hàm: docs/ConstractVerify_Phan_cong.md §3.2. File nội bộ của module do người làm tự quyết.
+Chữ ký hàm: docs/02_Kien_truc_ky_thuat.md §2. File nội bộ của module do người làm tự quyết.
 """
 
 from pathlib import Path

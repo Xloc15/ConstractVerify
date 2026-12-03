@@ -1,6 +1,6 @@
 """Standalone Hưng evaluation harness; not an application pipeline.
 Run with backend/.venv/Scripts/python evaluation/run_extraction.py --mode replay.
-Real mode uses the selected vendor key/model; see docs/GEMINI_SETUP.md.
+Real mode uses the selected vendor key/model; see docs/05_Van_hanh_va_trien_khai.md.
 """
 
 import argparse
@@ -29,6 +29,8 @@ from app.platform.knowledge.loader import load_knowledge
 
 
 def main():
+    # Terminal Windows mặc định không phải UTF-8: in tiếng Việt không bị lỗi mã hoá.
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["real", "replay"], default="replay")
     parser.add_argument(

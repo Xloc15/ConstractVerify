@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "review_status": "approve_pending_human",
-  "note": "Danh mục bẫy T01–T14 (bản nháp của Lộc, cần đối chiếu docs/TrapCheck.md khi có). Bẫy do LLM #2 phát hiện tối đa unfavorable theo ADR 0002; mức lãi do rule_engine kết luận bằng code.",
+  "note": "Danh mục bẫy T01–T14 (bản nháp của Lộc, cần đối chiếu docs/03_Tri_thuc_phap_ly_va_quy_tac.md §4 khi có). Bẫy do LLM #2 phát hiện tối đa unfavorable theo ADR 0002; mức lãi do rule_engine kết luận bằng code.",
   "traps": [
     {
       "code": "T01",
