@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import type { components } from "../../api/types.gen";
 import { googleLoginUrl } from "../../api/account";
 import { useAuth } from "../../auth/AuthProvider";
+import { errorMessage } from "../../i18n/errors";
 import { LOGIN_BENEFITS } from "../common/AccountMenu";
 import ContractChat from "./ContractChat";
 import { ASK_CHAT_EVENT } from "./chatEvents";
@@ -14,8 +15,9 @@ type Queued = { id: number; text: string };
 
 /** Khách mở trợ lý: giải thích vì sao cần đăng nhập và mời đăng nhập ngay tại chỗ. */
 function LoginGate({ question }: { question?: string }) {
-  const { state } = useAuth();
+  const { state, loginDev } = useAuth();
   const location = useLocation();
+  const [error, setError] = useState("");
   return <section className="panel contract-chat chat-gate" aria-labelledby="chat-heading">
     <div className="section-heading"><h2 id="chat-heading"><span className="chat-avatar bot" aria-hidden="true"><BotMessageSquare size={18} /></span>{chatText.heading}</h2></div>
     <div className="chat-gate-body">
@@ -26,8 +28,10 @@ function LoginGate({ question }: { question?: string }) {
       <ul className="chat-gate-benefits">{LOGIN_BENEFITS.map(({ icon: Icon, text }) => <li key={text}><Icon size={16} aria-hidden="true" />{text}</li>)}</ul>
       <div className="actions">
         {state?.google_enabled && <a className="button primary" href={googleLoginUrl(location.pathname)}><LogIn size={16} aria-hidden="true" />Đăng nhập bằng Google</a>}
-        {state && !state.google_enabled && <span className="muted">Máy chủ này chưa bật đăng nhập.</span>}
+        {state?.dev_login_enabled && <button type="button" className="primary" onClick={() => void loginDev("Người dùng thử").catch(err => setError(errorMessage(err)))}><LogIn size={16} aria-hidden="true" />Đăng nhập thử (dev)</button>}
+        {state && !state.google_enabled && !state.dev_login_enabled && <span className="muted">Máy chủ này chưa bật đăng nhập.</span>}
       </div>
+      {error && <p className="error" role="alert">{error}</p>}
     </div>
   </section>;
 }

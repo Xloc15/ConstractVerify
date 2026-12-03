@@ -8,7 +8,7 @@ import { errorMessage } from "../../i18n/errors";
 // Lưu lịch sử là lựa chọn chủ động, có đồng ý riêng (ADR 0004 §2.2). Khách không thấy checkbox
 // mà thấy lời mời đăng nhập; không đăng nhập vẫn dùng đủ báo cáo và chatbot.
 export default function SaveToHistory({ sessionId }: { sessionId: string }) {
-  const { state } = useAuth();
+  const { state, loginDev } = useAuth();
   const location = useLocation();
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,8 @@ export default function SaveToHistory({ sessionId }: { sessionId: string }) {
       <p className="muted">Đăng nhập để lưu báo cáo này và xem lại, hỏi tiếp trợ lý sau khi phiên tạm hết hạn. Không đăng nhập thì dữ liệu tự xóa theo phiên như bình thường.</p>
       <div className="actions">
         {state.google_enabled && <a className="button primary" href={googleLoginUrl(location.pathname)}>Đăng nhập bằng Google để lưu</a>}
-        {!state.google_enabled && <span className="muted">Máy chủ này chưa bật đăng nhập.</span>}
+        {state.dev_login_enabled && <button type="button" onClick={() => void loginDev("Người dùng thử").catch(err => setError(errorMessage(err)))}>Đăng nhập thử (dev)</button>}
+        {!state.google_enabled && !state.dev_login_enabled && <span className="muted">Máy chủ này chưa bật đăng nhập.</span>}
       </div>
     </> : <>
       <label className="consent-line"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />

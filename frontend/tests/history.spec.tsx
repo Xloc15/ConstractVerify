@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({ apiRequest: vi.fn() }));
 vi.mock("../src/api/client", async original => ({ ...await original<object>(), ...api }));
 
 const user = { id: "u1", display_name: "Lan", provider: "dev" };
-const base = { google_enabled: true, dev_login_enabled: false, retention_days: 90 };
+const base = { google_enabled: true, dev_login_enabled: true, retention_days: 90 };
 const item = { id: "a1", title: "Hợp đồng vay 10.000.000 đ · Rủi ro cao", verdict: "high_risk",
   created_at: "2026-12-02T08:00:00Z", expires_at: "2027-03-02T08:00:00Z" };
 
@@ -49,23 +49,18 @@ it("saving requires explicit consent and links to the saved record", async () =>
   expect(JSON.parse(post![1].body)).toEqual({ session_id: "s1", consent: true });
 });
 
-it("account menu: guests only see Google sign-in (no trial login)", async () => {
-  serve(false);
-  mount(<AccountMenu />);
-  fireEvent.click(await screen.findByRole("button", { name: "Đăng nhập" }));
-  expect(screen.getByRole("link", { name: /Tiếp tục với Google/ })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Đăng nhập thử/ })).toBeNull();
-  expect(screen.queryByText(/Người dùng thử/)).toBeNull();
-});
-
-it("account menu: name, history link and logout when signed in", async () => {
-  let signedIn = true;
-  serve(true, path => {
+it("account menu: dev login for guests, name + history link + logout when signed in", async () => {
+  let signedIn = false;
+  serve(false, path => {
+    if (path === "/auth/dev-login") { signedIn = true; return { ...base, user }; }
     if (path === "/auth/me") return { ...base, user: signedIn ? user : null };
     if (path === "/auth/logout") { signedIn = false; return null; }
     return undefined;
   });
   mount(<AccountMenu />);
+  fireEvent.click(await screen.findByRole("button", { name: "Đăng nhập" }));
+  expect(screen.getByRole("link", { name: /Tiếp tục với Google/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Đăng nhập thử" }));
   expect(await screen.findByText("Lan")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Lịch sử" })).toHaveAttribute("href", "/history");
   fireEvent.click(screen.getByRole("button", { name: "Đăng xuất" }));
