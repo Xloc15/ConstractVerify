@@ -2,7 +2,7 @@
 
 Dữ liệu tri thức (không phải code), nạp lúc khởi động bởi `backend/app/platform/knowledge`.
 
-Mỗi người **tự thêm file thuộc phần của mình** theo `docs/ConstractVerify_Phan_cong.md` §2, §3.5 và cây thư mục ở `docs/ConstractVerify_Kien_truc_va_cau_truc_repo.md` §4:
+Mô tả nội dung: `docs/03_Tri_thuc_phap_ly_va_quy_tac.md`. Người phụ trách:
 
 - **Hưng:** `scope.yaml` (Lộc duyệt), `lexicon/`, `templates/extraction.vi.yaml`, `glossary/confirm.vi.yaml`
 - **Lộc:** `rules.yaml`, `traps.json`, `legal_chunks.jsonl`, `SOURCES.md`, `templates/{findings,verdicts,assumptions}.vi.yaml`, `glossary/legal.vi.yaml`
