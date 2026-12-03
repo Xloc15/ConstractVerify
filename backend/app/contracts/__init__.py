@@ -1,6 +1,6 @@
 """Dữ liệu chuyển giữa các module.
 
-Đặc tả: docs/ConstractVerify_Data_Contracts.md (nguồn sự thật). Sửa qua PR có người kia duyệt
+Đặc tả: docs/02_Kien_truc_ky_thuat.md (nguồn sự thật). Sửa qua PR có người kia duyệt
 (Phan_cong.md §5.1); đổi schema thì sửa mọi fixture trong cùng PR.
 
 - base.py: ContractModel (extra=forbid), FrozenContractModel (§0.2)

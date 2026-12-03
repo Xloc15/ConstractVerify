@@ -188,6 +188,8 @@ def markdown(summary: dict) -> str:
 
 
 def main():
+    # Terminal Windows mặc định không phải UTF-8: in tiếng Việt không bị lỗi mã hoá.
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--provider", choices=["fake", "real", "replay"], default="fake")
     parser.add_argument("--extraction", choices=["fixture", "real"], default="fixture")

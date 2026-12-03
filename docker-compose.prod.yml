@@ -1,4 +1,4 @@
-# Chạy thật trên máy chủ. Xem docs/deploy.md.
+# Chạy thật trên máy chủ. Xem docs/05_Van_hanh_va_trien_khai.md.
 #   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
 # (hoặc: sh deploy/deploy.sh)
 services:

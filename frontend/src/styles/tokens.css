@@ -1,4 +1,4 @@
-/* Nguồn duy nhất cho màu, chữ, khoảng cách, bo góc. Chép nguyên từ docs/Design.md §3.
+/* Nguồn duy nhất cho màu, chữ, khoảng cách, bo góc. Chép nguyên từ docs/02_Kien_truc_ky_thuat.md §7.
    Sửa token thì sửa Design.md trước, rồi chép lại vào đây. */
 :root {
   /* ── Trung tính (ink) ── */

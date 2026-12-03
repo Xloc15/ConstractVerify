@@ -1,6 +1,6 @@
 """Cửa vào duy nhất của module `clause_analysis` (người làm: Lộc).
 
-Chữ ký hàm: docs/ConstractVerify_Phan_cong.md §3.2. LLM #2 + RAG lọc metadata.
+Chữ ký hàm: docs/02_Kien_truc_ky_thuat.md §2. LLM #2 + RAG lọc metadata.
 LLM chỉ đọc và phân loại; mọi kiểm chứng cuối cùng nằm ở `aggregate`.
 """
 

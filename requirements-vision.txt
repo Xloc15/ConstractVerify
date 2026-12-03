@@ -1,2 +1,0 @@
-# Compatibility alias: all installs now use Vision, without a local OCR engine.
--r requirements.txt

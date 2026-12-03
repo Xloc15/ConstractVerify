@@ -1,6 +1,6 @@
 """Cửa vào duy nhất của module `aggregate` (người làm: Lộc).
 
-Chữ ký hàm: docs/ConstractVerify_Phan_cong.md §3.2, có một nới lỏng: `calc` là `None` khi
+Chữ ký hàm: docs/02_Kien_truc_ky_thuat.md §2, có một nới lỏng: `calc` là `None` khi
 hợp đồng out_of_scope (pipeline vẫn gọi aggregate để ra kết luận ❓ OUT_OF_SCOPE_*).
 `clause_findings=None` nghĩa là nhánh clause_analysis lỗi/timeout; trạng thái cụ thể truyền
 qua `clause_status`. Không tạo finding mới, không đổi con số.

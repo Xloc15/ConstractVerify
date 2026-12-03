@@ -1,4 +1,4 @@
-# Quy tắc cứng cho rule_engine (Lộc). Đặc tả: docs/ConstractVerify_Rule.md §6.1, ADR 0002.
+# Quy tắc cứng cho rule_engine (Lộc). Đặc tả: docs/03_Tri_thuc_phap_ly_va_quy_tac.md §3, ADR 0002.
 #
 # QUAN TRỌNG
 # - Mọi quy tắc pháp lý đang `verified: false`: CHƯA có người có chuyên môn luật duyệt.

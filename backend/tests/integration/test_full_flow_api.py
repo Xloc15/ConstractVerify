@@ -407,7 +407,9 @@ def test_report_exposes_evaluation_trace_and_provenance(client):
 
 def test_chat_requires_login(client):
     sid, _ = scan(client, "case02_deduction", "individual")
-    assert client.post(f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")).is_success
+    assert client.post(
+        f"/api/sessions/{sid}/confirm", json=edits_for("case02_deduction")
+    ).is_success
     for r in (
         client.get(f"/api/sessions/{sid}/chat"),
         client.post(f"/api/sessions/{sid}/chat", json={"message": "Phí hồ sơ bao nhiêu?"}),

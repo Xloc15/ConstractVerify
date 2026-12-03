@@ -1,4 +1,4 @@
-# Quy tắc phụ thuộc: docs/ConstractVerify_Kien_truc_va_cau_truc_repo.md §5
+# Quy tắc phụ thuộc: docs/02_Kien_truc_ky_thuat.md
 [importlinter]
 root_package = app
 
