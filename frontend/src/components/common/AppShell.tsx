@@ -4,6 +4,7 @@ import { House } from "lucide-react";
 import { vi } from "../../i18n/vi";
 import "./intake-workspace.css";
 import "./workspace-refresh.css";
+import "./workspace-motion.css";
 import AccountMenu from "./AccountMenu";
 import BrandLogo from "./BrandLogo";
 
