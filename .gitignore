@@ -41,6 +41,8 @@ data/
 *.docx
 *.odt
 !backend/tests/fixtures/cases/*/images/**
+# Hợp đồng mẫu tự soạn (thông tin giả) để thử tải lên
+!backend/tests/constract_test/**
 !frontend/public/**
 # Bộ ảnh đánh giá có thể chứa hợp đồng thật: chỉ giữ cấu trúc thư mục.
 evaluation/dataset/**
