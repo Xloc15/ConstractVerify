@@ -7,7 +7,7 @@ hình, khấu trừ trước), chỉ ra điều khoản bất lợi, dấu hiệ
 |---|---|
 | **Link sản phẩm** | **https://constractverify.online** (dùng trên trình duyệt máy tính: Chrome, Edge) |
 | **Tài khoản** | **Không cần đăng nhập** để phân tích và hỏi trợ lý. Đăng nhập Google (bất kỳ tài khoản nào) chỉ cần để lưu lịch sử |
-| **Hợp đồng để thử** | Ảnh/PDF hợp đồng vay hoặc thuê nhà tiếng Việt; mẫu có sẵn trong mã nguồn: `backend/tests/fixtures/cases/*/images/` |
+| **Hợp đồng để thử** | Ảnh/PDF hợp đồng vay hoặc thuê nhà tiếng Việt; mẫu có sẵn trong mã nguồn: `backend/tests/constract_test/` |
 
 ## Các bước
 
