@@ -17,6 +17,7 @@ frontend/dist/
 .env
 .env.*
 !.env.example
+!deploy/.env.production.example
 
 # Dữ liệu phiên, ảnh hợp đồng thật (KHÔNG commit)
 tmp/

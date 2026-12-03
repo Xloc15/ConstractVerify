@@ -1,0 +1,44 @@
+# DOMAIN lấy từ biến môi trường (docker-compose.prod.yml). Caddy tự xin/gia hạn chứng chỉ
+# Let's Encrypt khi DNS của DOMAIN và www.DOMAIN đã trỏ về IP máy chủ và cổng 80/443 mở.
+{
+	email {$ACME_EMAIL}
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	handle /api/* {
+		# Backend tự giới hạn 10 MB/hồ sơ; để dư cho phần đầu multipart.
+		request_body {
+			max_size 25MB
+		}
+		reverse_proxy backend:8000 {
+			# Một lượt đọc hợp đồng có thể tới vài phút (VISION_REQUEST_BUDGET_S=300).
+			transport http {
+				read_timeout 10m
+				write_timeout 10m
+			}
+		}
+	}
+
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# SPA: đường dẫn không phải file → index.html (React Router xử lý).
+		try_files {path} /index.html
+		file_server
+	}
+}

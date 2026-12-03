@@ -422,6 +422,7 @@ Makefile            lệnh tắt: install, dev-backend, dev-frontend, test, llm-
 | [`docs/ConstractVerify_Kien_truc_va_cau_truc_repo.md`](docs/ConstractVerify_Kien_truc_va_cau_truc_repo.md) | Kiến trúc module, cấu trúc repo, quy tắc phụ thuộc |
 | [`docs/ConstractVerify_Data_Contracts.md`](docs/ConstractVerify_Data_Contracts.md) | Schema dữ liệu giữa các module và enum |
 | [`docs/Design.md`](docs/Design.md) | Thiết kế giao diện và trải nghiệm |
+| [`docs/deploy.md`](docs/deploy.md) | Deploy lên https://constractverify.online (AWS Lightsail + Docker + Caddy) |
 | [`docs/ConstractVerify_Phan_cong.md`](docs/ConstractVerify_Phan_cong.md) | Phân công, quy ước nhóm |
 | [`docs/Loc/Problem.md`](docs/Loc/Problem.md) | Các vấn đề đã ghi nhận và trạng thái khắc phục |
 | [`docs/decisions/`](docs/decisions/) | ADR: 0002 cổng kiểm duyệt pháp lý, 0004 tài khoản – lịch sử – chatbot, 0005 hợp đồng thuê nhà |
